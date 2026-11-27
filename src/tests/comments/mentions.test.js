@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitMentions } from '@/lib/mentions'
+import { splitMentions, mentionsIn, removeMentionText } from '@/lib/mentions'
 
 describe('splitMentions', () => {
   it('returns empty array for empty body', () => {
@@ -44,5 +44,20 @@ describe('splitMentions', () => {
     const body = 'hi @Bob Lee, cc @Ann Marie ok'
     const segs = splitMentions(body, ['@Bob Lee', '@Ann Marie'])
     expect(segs.map((s) => s.text).join('')).toBe(body)
+  })
+})
+
+describe('names that start the same', () => {
+  const names = ['Ann', 'Ann Marie']
+  const ann = { id: 'a', name: 'Ann' }
+
+  it('does not count "@Ann Marie" as mentioning Ann', () => {
+    expect(mentionsIn('hi @Ann Marie', [ann], names)).toEqual([])
+    expect(mentionsIn('hi @Ann and @Ann Marie', [ann], names)).toEqual([ann])
+  })
+
+  it('removes only the exact name', () => {
+    expect(removeMentionText('@Ann Marie and @Ann here', 'Ann', names)).toBe('@Ann Marie and here')
+    expect(removeMentionText('hi @Ann Marie', 'Ann', names)).toBe('hi @Ann Marie')
   })
 })
