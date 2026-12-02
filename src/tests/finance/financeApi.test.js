@@ -47,7 +47,7 @@ describe('finance key factories', () => {
 
 describe('invoice plain functions', () => {
   it('createInvoice numbers it from the agency counter, then advances the counter', async () => {
-    sb.answer('agency_subscriptions', 'select', { data: { next_invoice_number: 7 }, error: null })
+    sb.answer('agency_usage', 'select', { data: { next_invoice_number: 7 }, error: null })
     sb.answer('invoices', 'insert', { data: { id: 'i1' }, error: null })
     await createInvoice({
       invoice: { client_id: 'c1', due_date: '2026-12-01' },
@@ -56,7 +56,7 @@ describe('invoice plain functions', () => {
     const [row] = sb.writes('invoices', 'insert')[0].args
     expect(row).toMatchObject({ user_id: 'ws-1', status: 'DRAFT', subtotal: 100, total: 100 })
     expect(row.invoice_number).toMatch(/^INV-\d{4}-007$/)
-    expect(sb.writes('agency_subscriptions', 'update')[0].args[0]).toEqual({ next_invoice_number: 8 })
+    expect(sb.writes('agency_usage', 'update')[0].args[0]).toEqual({ next_invoice_number: 8 })
   })
 
   it('marking an invoice PAID records the income transaction', async () => {
@@ -121,7 +121,7 @@ describe('finance hooks own their invalidation', () => {
   })
 
   it('creating an invoice also refreshes the subscription row (its number counter)', async () => {
-    sb.answer('agency_subscriptions', 'select', { data: { next_invoice_number: 1 }, error: null })
+    sb.answer('agency_usage', 'select', { data: { next_invoice_number: 1 }, error: null })
     sb.answer('invoices', 'insert', { data: { id: 'i1' }, error: null })
     const { result, invalidated } = renderMutation(useCreateInvoice)
     await result.current.mutateAsync({ invoice: { client_id: 'c1' }, items: [] })

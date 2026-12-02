@@ -53,7 +53,7 @@ export const collection = (id, extra = {}) => ({
 })
 
 export function answerSubscription(sb, { collections = true } = {}) {
-  sb.answer('agency_subscriptions', 'select', {
+  sb.answerAgency({
     data: {
       plan_name: collections ? 'velocity' : 'ignite',
       documents_collections: collections,

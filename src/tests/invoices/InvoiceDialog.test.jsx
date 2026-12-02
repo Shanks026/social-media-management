@@ -64,7 +64,7 @@ beforeEach(() => {
   sb.answer('auth.getUser', { data: { user: { id: 'owner-uid' } }, error: null })
   sb.answer('agency_members', 'select', { data: [{ agency_user_id: 'owner-uid', is_active: true }], error: null })
   sb.answer('clients', 'select', { data: CLIENTS, error: null })
-  sb.answer('agency_subscriptions', 'select', { data: { next_invoice_number: 7 }, error: null })
+  sb.answer('agency_usage', 'select', { data: { next_invoice_number: 7 }, error: null })
   sb.answer('campaigns', 'select', { data: [{ id: 'camp-1', name: 'Spring launch' }], error: null })
   sb.answer('invoices', 'insert', { data: { id: 'inv-new' }, error: null })
   sb.answer('invoices', 'update', { data: { id: 'inv-1', client: { name: 'Acme' } }, error: null })

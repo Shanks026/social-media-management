@@ -98,6 +98,14 @@ export function createSupabaseStub() {
       const [key, value] = args.length === 2 ? args : [`${args[0]}.${args[1]}`, args[2]]
       answers[key] = value
     },
+    /**
+     * Answer a select on agency_plan, agency_profile and agency_usage with the
+     * same value: what the old single agency_subscriptions row used to answer
+     * (spec #232). The readers merge the three, so one object serves all.
+     */
+    answerAgency(value) {
+      for (const t of ['agency_plan', 'agency_profile', 'agency_usage']) answers[`${t}.select`] = value
+    },
     reset() {
       calls.length = 0
       storageCalls.length = 0

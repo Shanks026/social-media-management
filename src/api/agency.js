@@ -1,22 +1,42 @@
 // Agency API (ADR 0007): the agency's own identity (branding, signatory,
-// onboarding state), stored on its internal client and its agency_subscriptions
-// row. Plain async functions plus hooks that own the cache invalidation.
+// onboarding state), stored on its internal client and on the Workspace's
+// agency_profile row; its Plan and counters live in agency_plan and
+// agency_usage (spec #232). Plain async functions plus hooks that own the
+// cache invalidation.
 import { supabase } from '@/lib/supabase'
 import { resolveWorkspace } from '@/lib/workspace'
 import { useApiMutation } from '@/api/mutation'
 import { clientKeys, subscriptionKeys } from '@/api/queryKeys'
 
+/**
+ * The Workspace's profile, plan and usage as one object with the old
+ * column names of the old combined row (spec #232), or null when the Workspace
+ * has no plan row. The three tables share no relationship PostgREST can
+ * embed, so they are read in parallel and merged; the plan's columns win the
+ * shared ones (user_id, created_at), and updated_at is the latest of the
+ * three, as the compatibility view gave it.
+ */
+export async function fetchAgencyRow(workspaceUserId) {
+  const [plan, profile, usage] = await Promise.all([
+    supabase.from('agency_plan').select('*').eq('user_id', workspaceUserId).maybeSingle(),
+    supabase.from('agency_profile').select('*').eq('user_id', workspaceUserId).maybeSingle(),
+    supabase.from('agency_usage').select('*').eq('user_id', workspaceUserId).maybeSingle(),
+  ])
+  for (const r of [plan, profile, usage]) if (r.error) throw r.error
+  if (!plan.data) return null
+
+  const stamps = [profile.data?.updated_at, plan.data.updated_at, usage.data?.updated_at].filter(Boolean)
+  return {
+    ...profile.data,
+    ...usage.data,
+    ...plan.data,
+    updated_at: stamps.sort().at(-1) ?? null,
+  }
+}
+
 export async function fetchAgencySettings() {
   const { workspaceUserId } = await resolveWorkspace()
-
-  const { data, error } = await supabase
-    .from('agency_subscriptions')
-    .select('*')
-    .eq('user_id', workspaceUserId)
-    .maybeSingle()
-
-  if (error) throw error
-  return data
+  return fetchAgencyRow(workspaceUserId)
 }
 
 /**
@@ -25,10 +45,10 @@ export async function fetchAgencySettings() {
  * Replaces the old two-path (full setup / branding only) fork for the
  * onboarding path — there is now one flow, and it always provisions the
  * internal agency account (which consumes no client slot). Writes branding,
- * contact details and the invoice signatory to agency_subscriptions, then
+ * contact details and the invoice signatory to agency_profile, then
  * creates-or-updates the internal client row.
  *
- * Address and website are written to BOTH tables: agency_subscriptions so the
+ * Address and website are written to BOTH tables: agency_profile so the
  * values survive independently of the internal client row, and clients so
  * useSubscription's existing internal-client-first lookup keeps working.
  *
@@ -42,7 +62,7 @@ export async function completeAgencyOnboarding(payload) {
   // exists from signup, and signed-in users may write only these profile
   // columns (E6 billing hotfix), not insert rows.
   const { error: subError } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update(
       {
         agency_name: payload.agency_name,
@@ -83,7 +103,7 @@ export async function completeAgencyOnboarding(payload) {
     logo_url: payload.logo_url || null,
     // The internal account is always stamped 'Internal' so it stays visually
     // separate from real clients; the user's real industry lives on
-    // agency_subscriptions.industry.
+    // agency_profile.industry.
     industry: 'Internal',
     status: 'ACTIVE',
     tier: 'INTERNAL',
@@ -143,7 +163,7 @@ export async function markOnboardingComplete({ skippedSteps = [] } = {}) {
   const clean = skippedSteps.filter((k) => ONBOARDING_STEP_KEYS.includes(k))
 
   const { error } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update({
       onboarding_completed_at: new Date().toISOString(),
       onboarding_skipped_steps: clean,
@@ -161,7 +181,7 @@ export async function dismissSetupChecklist() {
   const { workspaceUserId } = await resolveWorkspace()
 
   const { error } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update({
       onboarding_skipped_steps: [],
       updated_at: new Date().toISOString(),
@@ -188,7 +208,7 @@ export async function reconcileLegacyOnboardingFlag(userId) {
 
   const { workspaceUserId } = await resolveWorkspace()
   const { error } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update({ onboarding_completed_at: new Date().toISOString() })
     .eq('user_id', workspaceUserId)
     .is('onboarding_completed_at', null)
@@ -315,7 +335,7 @@ export async function saveAgencyLogo({ internalClientId, logoUrl, previousUrl })
   if (clientError) throw clientError
 
   const { error: subError } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update({ logo_url: dbUrl, updated_at: new Date().toISOString() })
     .eq('user_id', workspaceUserId)
   if (subError) throw subError
@@ -327,7 +347,7 @@ export async function saveAgencyLogo({ internalClientId, logoUrl, previousUrl })
 export async function saveHorizontalLogo({ logoUrl, previousUrl }) {
   const { workspaceUserId } = await resolveWorkspace()
   const { error } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update({ logo_horizontal_url: logoUrl || null, updated_at: new Date().toISOString() })
     .eq('user_id', workspaceUserId)
   if (error) throw error
@@ -339,7 +359,7 @@ export async function saveHorizontalLogo({ logoUrl, previousUrl }) {
 export async function saveInvoiceSignatory({ name, designation, signatureUrl }) {
   const { workspaceUserId } = await resolveWorkspace()
   const { error } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update({
       signatory_name: name || null,
       signatory_designation: designation || null,

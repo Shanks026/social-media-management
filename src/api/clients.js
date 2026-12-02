@@ -440,7 +440,7 @@ export function useInternalClient() {
 async function syncAgencyBranding(internalClient) {
   const { workspaceUserId } = await resolveWorkspace()
   const { error } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_profile')
     .update({
       agency_name: internalClient.name,
       logo_url: internalClient.logo_url ?? null,

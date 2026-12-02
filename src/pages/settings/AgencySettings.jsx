@@ -667,7 +667,7 @@ export default function AgencySettings() {
                 )}
               </div>
 
-              {/* Horizontal logo — editable (saves directly to agency_subscriptions) */}
+              {/* Horizontal logo — editable (saves directly to agency_profile) */}
               <div className="shrink-0 space-y-1.5">
                 <div
                   onClick={() => horizontalLogoInputRef.current?.click()}

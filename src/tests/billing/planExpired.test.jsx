@@ -24,14 +24,14 @@ import PlanExpired from '@/pages/PlanExpired'
 
 const daysFromNow = (n) => addDays(new Date(), n).toISOString()
 
-// The agency_subscriptions row useSubscription reads.
+// The Workspace's profile, plan and usage useSubscription reads.
 const TRIAL_LOCKED = { plan_name: 'trial', trial_ends_at: daysFromNow(-5), agency_name: 'Northwind Social' }
 const TRIAL_ACTIVE = { plan_name: 'trial', trial_ends_at: daysFromNow(10), agency_name: 'Northwind Social' }
 const SUB_LOCKED = { plan_name: 'velocity', subscription_ends_at: daysFromNow(-10), agency_name: 'Northwind Social' }
 const SUB_ACTIVE = { plan_name: 'velocity', subscription_ends_at: daysFromNow(30), agency_name: 'Northwind Social' }
 
 function renderScreen(variant, row) {
-  sb.answer('agency_subscriptions', 'select', { data: row, error: null })
+  sb.answerAgency({ data: row, error: null })
   const Wrapper = createWrapper()
   return render(
     <MemoryRouter initialEntries={['/expired']}>

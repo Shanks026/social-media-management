@@ -94,14 +94,14 @@ describe('sales key factories', () => {
 
 describe('proposal plain functions', () => {
   it('createProposal refuses at the plan limit', async () => {
-    answers['agency_subscriptions.select'] = { data: { proposals_limit: 5 }, error: null }
+    answers['agency_plan.select'] = { data: { proposals_limit: 5 }, error: null }
     answers['proposals.select'] = { count: 5, data: null, error: null }
     await expect(createProposal({ title: 'X' })).rejects.toBeInstanceOf(ProposalLimitError)
     expect(writes('proposals', 'insert')).toEqual([])
   })
 
   it('createProposal stamps the workspace and inserts line items in order', async () => {
-    answers['agency_subscriptions.select'] = { data: { proposals_limit: null }, error: null }
+    answers['agency_plan.select'] = { data: { proposals_limit: null }, error: null }
     answers['proposals.insert'] = { data: { id: 'pr1' }, error: null }
     await createProposal({ title: 'X', line_items: [{ description: 'A', amount: 10 }] })
     expect(writes('proposals', 'insert')[0].args[0]).toEqual({ title: 'X', agency_user_id: 'ws-1' })

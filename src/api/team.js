@@ -220,7 +220,7 @@ export function useGenerateInvite() {
       label = null,
     } = {}) => {
       const { data: sub, error: subError } = await supabase
-        .from('agency_subscriptions')
+        .from('agency_plan')
         .select('max_team_members')
         .eq('user_id', workspaceUserId)
         .single()

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { subscriptionKeys } from '@/api/queryKeys'
+import { fetchAgencyRow } from '@/api/agency'
 
 export { subscriptionKeys }
 
@@ -25,11 +26,17 @@ export function useSubscription() {
     queryFn: async () => {
       if (!workspaceUserId) return null
 
-      const { data: sub, error: subError } = await supabase
-        .from('agency_subscriptions')
-        .select('*')
-        .eq('user_id', workspaceUserId)
-        .single()
+      // The Workspace's profile, plan and usage, merged into the old row
+      // shape (spec #232). A missing plan row reads as PGRST116, the code
+      // .single() gave when the old combined row was missing.
+      let sub = null
+      let subError = null
+      try {
+        sub = await fetchAgencyRow(workspaceUserId)
+        if (!sub) subError = Object.assign(new Error('Workspace not found'), { code: 'PGRST116' })
+      } catch (err) {
+        subError = err
+      }
 
       if (subError) {
         // PGRST116 = no rows returned by .single() — subscription record missing.
@@ -188,7 +195,7 @@ export function useSubscription() {
         email: internalClient?.email ?? sub.email ?? null,
         mobile_number: sub.mobile_number ?? null,
         // Internal client wins so existing workspaces keep today's values; the
-        // agency_subscriptions columns cover workspaces without an internal row.
+        // agency_profile columns cover workspaces without an internal row.
         agency_address: internalClient?.address ?? sub.address ?? null,
         agency_website: internalClient?.website ?? sub.website ?? null,
         // Invoice settings — signatory only (genuinely invoice-specific)
