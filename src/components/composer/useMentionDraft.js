@@ -49,15 +49,29 @@ export function useMentionDraft({ candidates, accessIds }) {
     trackMention(value, selectionStart ?? value.length)
   }
 
+  // Set the text from outside the box's own typing, tracking any "@" at the caret.
+  function setText(value, caret) {
+    setBody(value)
+    trackMention(value, caret)
+  }
+
+  // Put `text` in place of body[from, to) and leave the caret after it.
+  function replace(from, to, text) {
+    setBody(body.slice(0, from) + text + body.slice(to))
+    setMention(null)
+    focusAt(from + text.length)
+  }
+
+  function caret() {
+    return textareaRef.current?.selectionStart ?? body.length
+  }
+
   function select(candidate) {
     if (!candidate || !mention) return
-    const insert = `@${candidate.name} `
-    setBody(body.slice(0, mention.at) + insert + body.slice(mention.caret))
+    replace(mention.at, mention.caret, `@${candidate.name} `)
     setPicked((prev) =>
       prev.some((p) => p.id === candidate.id) ? prev : [...prev, candidate],
     )
-    setMention(null)
-    focusAt(mention.at + insert.length)
   }
 
   function remove(candidate) {
@@ -67,13 +81,12 @@ export function useMentionDraft({ candidates, accessIds }) {
 
   // Type "@" at the caret for the user, which opens the menu.
   function start() {
-    const caret = textareaRef.current?.selectionStart ?? body.length
-    const before = body[caret - 1]
+    const at = caret()
+    const before = body[at - 1]
     const insert = before && !/\s/.test(before) ? ' @' : '@'
-    const next = body.slice(0, caret) + insert + body.slice(caret)
-    setBody(next)
-    trackMention(next, caret + insert.length)
-    focusAt(caret + insert.length)
+    const next = body.slice(0, at) + insert + body.slice(at)
+    setText(next, at + insert.length)
+    focusAt(at + insert.length)
   }
 
   // Returns true when the key was for the menu.
@@ -109,6 +122,11 @@ export function useMentionDraft({ candidates, accessIds }) {
     activeIndex,
     setActiveIndex,
     change,
+    setText,
+    /** Change the text with an updater, as `setState` does. */
+    edit: setBody,
+    replace,
+    caret,
     select,
     remove,
     start,

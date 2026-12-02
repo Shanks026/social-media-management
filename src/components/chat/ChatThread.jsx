@@ -2,7 +2,7 @@ import { formatDate } from '@/lib/format'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowUp, AtSign, ListChecks, Lock, Pencil, Plus, SmilePlus, Trash2, TriangleAlert, Users, X, Check, PencilRuler } from 'lucide-react'
+import { ListChecks, Lock, Pencil, SmilePlus, Trash2, TriangleAlert, Users, X, Check, PencilRuler } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
 import { useMemberMap } from '@/api/team'
@@ -20,23 +20,19 @@ import {
 } from '@/api/chat'
 import {
   splitMentions,
-  detectMention,
-  MENTION_CLASS,
   MENTION_TEXT_CLASS,
   MY_MENTION_TEXT_CLASS,
-  IMPORTANT_MENTION_CLASS,
   IMPORTANT_TEXT_CLASS,
 } from '@/lib/mentions'
 import { SYSTEM_ROLE_PALETTE } from '@/lib/team-roles'
-import { detectSlashCommand, splitReferences } from '@/lib/references'
+import { splitReferences } from '@/lib/references'
 import { MemberAvatar } from '@/components/MemberAvatar'
-import { AttachEntityMenu } from '@/components/chat/AttachEntityMenu'
 import { ChatEntityCard } from '@/components/chat/ChatEntityCard'
 import { Message, MessageAvatar as MessageAvatarSlot, MessageContent, MessageHeader } from '@/components/ui/message'
 import { Bubble, BubbleContent, BubbleReactions } from '@/components/ui/bubble'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
+import { MessageComposer } from '@/components/composer/MessageComposer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -452,53 +448,9 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
   const { data: myTasks = [] } = useTasks()
   const visibleTaskIds = useMemo(() => new Set(myTasks.map((t) => t.id)), [myTasks])
 
-  const taRef = useRef(null)
-  const [body, setBody] = useState('')
-  const [sending, setSending] = useState(false)
   const [deleting, setDeleting] = useState(null)
-  const [pendingMentions, setPendingMentions] = useState([]) // [{ id, name, avatar_url }]
-  const [mention, setMention] = useState(null) // { at, caret, query } | null
-  const [activeIdx, setActiveIdx] = useState(0)
   const bottomRef = useRef(null)
   const scrollContentRef = useRef(null)
-
-  // Attach-entity (deliverable/task reference) state — see AttachEntityMenu.
-  const [pendingReferences, setPendingReferences] = useState([]) // [{ type, id, title, client_id }]
-  const [attachMenuOpen, setAttachMenuOpen] = useState(false)
-  const [attachCategory, setAttachCategory] = useState(null) // null shows the category picker first
-  const [attachInsertAt, setAttachInsertAt] = useState(0)
-  const [plusMenuOpen, setPlusMenuOpen] = useState(false)
-  const attachMenuRef = useRef(null)
-
-  // The attach menu is a plain positioned div, not a Radix Popover, so it
-  // needs its own click-outside-to-dismiss wiring (Escape is already handled
-  // via the onKeyDown below).
-  useEffect(() => {
-    if (!attachMenuOpen) return
-    function handlePointerDown(e) {
-      if (attachMenuRef.current && !attachMenuRef.current.contains(e.target)) {
-        setAttachMenuOpen(false)
-        setAttachCategory(null)
-      }
-    }
-    document.addEventListener('mousedown', handlePointerDown)
-    return () => document.removeEventListener('mousedown', handlePointerDown)
-  }, [attachMenuOpen])
-
-  // Reset the composer when switching channels so a half-typed DM doesn't
-  // leak into the team channel.
-  useEffect(() => {
-    setBody('')
-    setPendingMentions([])
-    setPendingReferences([])
-    setAttachMenuOpen(false)
-  }, [channelId])
-
-  // Land the cursor in the composer as soon as a channel opens, so typing
-  // works immediately without an extra click.
-  useEffect(() => {
-    taRef.current?.focus()
-  }, [channelId])
 
   // Stick-to-bottom on new messages / channel switch. Deliberately a plain
   // effect rather than adopting @shadcn/message-scroller (a new npm
@@ -593,12 +545,6 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
     ]
   }, [memberMap, user?.id, channelType, otherUserId])
 
-  const mentionQuery = mention?.query ?? ''
-  const filteredMentions = mention
-    ? mentionCandidates.filter((c) => c.name.toLowerCase().includes(mentionQuery.toLowerCase()))
-    : []
-  const mentionMenuOpen = !!mention && filteredMentions.length > 0
-
   function mentionNamesFor(message) {
     // "@Everyone"/"@Important" aren't real uids, so they can't come from
     // mentioned_uids like a person mention — always offered as highlight
@@ -614,135 +560,18 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
     ]
   }
 
-  function handleBodyChange(e) {
-    const value = e.target.value
-    const caret = e.target.selectionStart ?? value.length
-    setMention(detectMention(value, caret))
-    setActiveIdx(0)
-
-    // "/" opens the attach picker immediately (Notion/Linear-style slash
-    // command) — the "/" itself is stripped right away since it's a command
-    // trigger, not text meant to stay in the message.
-    const slash = detectSlashCommand(value, caret)
-    if (slash) {
-      setBody(value.slice(0, slash.at) + value.slice(slash.caret))
-      setAttachInsertAt(slash.at)
-      setAttachCategory(null)
-      setAttachMenuOpen(true)
-      return
-    }
-
-    setBody(value)
-  }
-
-  function selectMention(member) {
-    if (!member || !mention) return
-    const insert = `@${member.name} `
-    const newBody = body.slice(0, mention.at) + insert + body.slice(mention.caret)
-    setBody(newBody)
-    setPendingMentions((prev) => (prev.some((p) => p.id === member.id) ? prev : [...prev, member]))
-    setMention(null)
-    requestAnimationFrame(() => {
-      const el = taRef.current
-      if (el) {
-        const pos = mention.at + insert.length
-        el.focus()
-        el.setSelectionRange(pos, pos)
-      }
-    })
-  }
-
-  function removeMention(member) {
-    setPendingMentions((prev) => prev.filter((p) => p.id !== member.id))
-    setBody((b) => b.replace(`@${member.name}`, '').replace(/[ \t]{2,}/g, ' '))
-  }
-
-  // "+" button: small combined menu (mention / attach deliverable / attach
-  // task) rather than one icon guessing which action you want.
-  function handleMentionButtonClick() {
-    const el = taRef.current
-    const caret = el ? (el.selectionStart ?? body.length) : body.length
-    const before = body[caret - 1]
-    const needsSpace = caret > 0 && before && !/\s/.test(before)
-    const insert = `${needsSpace ? ' ' : ''}@`
-    const newBody = body.slice(0, caret) + insert + body.slice(caret)
-    const newCaret = caret + insert.length
-    setBody(newBody)
-    setMention(detectMention(newBody, newCaret))
-    setActiveIdx(0)
-    requestAnimationFrame(() => {
-      if (el) {
-        el.focus()
-        el.setSelectionRange(newCaret, newCaret)
-      }
-    })
-  }
-
-  function openAttachMenu(category) {
-    const el = taRef.current
-    const caret = el ? (el.selectionStart ?? body.length) : body.length
-    setAttachInsertAt(caret)
-    setAttachCategory(category)
-    setAttachMenuOpen(true)
-  }
-
-  function handleAttachSelect(references) {
-    if (!references.length) return
-    const insert = references.map((r) => `[[${r.title}]] `).join('')
-    const newBody = body.slice(0, attachInsertAt) + insert + body.slice(attachInsertAt)
-    setBody(newBody)
-    setPendingReferences((prev) => [...prev, ...references])
-    setAttachMenuOpen(false)
-    setAttachCategory(null)
-    requestAnimationFrame(() => {
-      const el = taRef.current
-      if (el) {
-        const pos = attachInsertAt + insert.length
-        el.focus()
-        el.setSelectionRange(pos, pos)
-      }
-    })
-  }
-
-  function removeReference(ref) {
-    setPendingReferences((prev) => prev.filter((r) => !(r.type === ref.type && r.id === ref.id)))
-    setBody((b) => b.replace(`[[${ref.title}]]`, '').replace(/[ \t]{2,}/g, ' '))
-  }
-
-  function closeAttachMenu() {
-    setAttachMenuOpen(false)
-    setAttachCategory(null)
-  }
-
-  async function handleSend() {
-    const trimmed = body.trim()
-    if (!trimmed) return
-    // "@Everyone"/"@Important" broadcast to the whole workspace rather than
-    // the specific people picked — expand to every known member id instead
-    // of sending the pseudo-mention's fake id (not a real uuid). The DM
-    // notification path ignores mentioned_uids entirely (see
-    // tg_notify_chat_message), so this only actually broadcasts in the
-    // shared workspace channel — sending it inside a DM still renders the
-    // highlighted token but only notifies the DM's own participants, same as
-    // any other message there.
-    const broadcastsToEveryone = pendingMentions.some((m) => m.special && trimmed.includes(`@${m.name}`))
-    const mentionedUids = broadcastsToEveryone
+  // "@Everyone"/"@Important" broadcast to the whole workspace rather than the
+  // people picked, so they send every known member id instead of their own
+  // pseudo id (not a real uuid). The DM notification path ignores
+  // mentioned_uids (see tg_notify_chat_message), so this only broadcasts in
+  // the workspace channel.
+  function handleSend({ body, mentions, references }) {
+    const mentionedUids = mentions.some((m) => m.special)
       ? Object.keys(memberMap)
-      : pendingMentions.filter((m) => trimmed.includes(`@${m.name}`)).map((m) => m.id)
-    const references = pendingReferences.filter((r) => trimmed.includes(`[[${r.title}]]`))
-    setSending(true)
-    try {
-      // Refreshes this thread and the sidebar previews without waiting on the
-      // realtime relay.
-      await sendMessageAndRefresh({ channelId, body: trimmed, mentionedUids, references })
-      setBody('')
-      setPendingMentions([])
-      setPendingReferences([])
-    } catch (err) {
-      toast.error(err.message || 'Failed to send message')
-    } finally {
-      setSending(false)
-    }
+      : mentions.map((m) => m.id)
+    // Refreshes this thread and the sidebar previews without waiting on the
+    // realtime relay.
+    return sendMessageAndRefresh({ channelId, body, mentionedUids, references })
   }
 
   async function handleDelete() {
@@ -754,35 +583,6 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
       toast.error(err.message || 'Failed to delete message')
     } finally {
       setDeleting(null)
-    }
-  }
-
-  function handleKeyDown(e) {
-    if (mentionMenuOpen) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        setActiveIdx((i) => Math.min(i + 1, filteredMentions.length - 1))
-        return
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setActiveIdx((i) => Math.max(i - 1, 0))
-        return
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        e.preventDefault()
-        selectMention(filteredMentions[activeIdx])
-        return
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        setMention(null)
-        return
-      }
-    }
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault()
-      handleSend()
     }
   }
 
@@ -835,158 +635,24 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
       </ScrollArea>
 
       <div className="shrink-0 p-3">
-        <div className="max-w-5xl mx-auto">
-          {/* Pending mention chips */}
-          {pendingMentions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {pendingMentions.map((m) => (
-                <span
-                  key={m.id}
-                  className={cn(
-                    m.special === 'important' ? IMPORTANT_MENTION_CLASS : MENTION_CLASS,
-                    'inline-flex items-center gap-1 text-xs',
-                  )}
-                >
-                  @{m.name}
-                  <button
-                    onClick={() => removeMention(m)}
-                    className="hover:text-destructive"
-                    aria-label={`Remove mention ${m.name}`}
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Pending attached-entity chips */}
-          {pendingReferences.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {pendingReferences.map((r, i) => (
-                <span
-                  key={`${r.type}-${r.id}-${i}`}
-                  className="inline-flex items-center gap-1 rounded border border-blue-200 px-1.5 py-0.5 text-xs font-medium text-blue-600 dark:border-blue-900 dark:text-blue-400"
-                >
-                  {r.title}
-                  <button
-                    onClick={() => removeReference(r)}
-                    className="hover:text-destructive"
-                    aria-label={`Remove ${r.title}`}
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-
-          <InputGroup className="rounded-2xl">
-            {/* @mention autocomplete menu (opens above the composer) */}
-            {mentionMenuOpen && (
-              <div className="absolute bottom-full mb-2 left-0 z-50 w-64 rounded-md border bg-popover shadow-lg p-1">
-                <div className="max-h-56 overflow-y-auto">
-                  {filteredMentions.map((m, i) => (
-                    <button
-                      key={m.id}
-                      onMouseDown={(e) => { e.preventDefault(); selectMention(m) }}
-                      onMouseEnter={() => setActiveIdx(i)}
-                      className={cn(
-                        'w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-left transition-colors',
-                        i === activeIdx ? 'bg-muted' : 'hover:bg-muted/60',
-                      )}
-                    >
-                      {m.special ? (
-                        <span
-                          className={cn(
-                            'flex size-5 shrink-0 items-center justify-center rounded-full',
-                            m.special === 'important'
-                              ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400'
-                              : 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400',
-                          )}
-                        >
-                          <m.icon className="size-3" />
-                        </span>
-                      ) : (
-                        <MemberAvatar member={m} className="size-5" />
-                      )}
-                      <span className="truncate">{m.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* "/" attach-entity menu (category picker → search) */}
-            {attachMenuOpen && (
-              <div
-                ref={attachMenuRef}
-                className="absolute bottom-full mb-2 left-0 z-50"
-                onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closeAttachMenu() } }}
-              >
-                <AttachEntityMenu initialCategory={attachCategory} onSelect={handleAttachSelect} />
-              </div>
-            )}
-
-            <InputGroupTextarea
-              ref={taRef}
-              value={body}
-              onChange={handleBodyChange}
-              onKeyDown={handleKeyDown}
-              placeholder="Message the team… (@ to mention, / to attach)"
-              rows={1}
-              aria-label="Write a message"
-              className="min-h-10 max-h-40 field-sizing-content overflow-y-auto"
-            />
-
-            <InputGroupAddon align="block-end">
-              <Popover open={plusMenuOpen} onOpenChange={setPlusMenuOpen}>
-                <PopoverTrigger asChild>
-                  <InputGroupButton
-                    variant="outline"
-                    size="icon-sm"
-                    className="rounded-full"
-                    title="Mention or attach"
-                    aria-label="Mention or attach"
-                  >
-                    <Plus className="size-4" />
-                  </InputGroupButton>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-52 p-1.5">
-                  <button
-                    onClick={() => { setPlusMenuOpen(false); handleMentionButtonClick() }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-left transition-colors hover:bg-muted/60"
-                  >
-                    <AtSign className="size-4 text-muted-foreground" /> Mention teammate
-                  </button>
-                  <button
-                    onClick={() => { setPlusMenuOpen(false); openAttachMenu('post') }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-left transition-colors hover:bg-muted/60"
-                  >
-                    <PencilRuler className="size-4 text-muted-foreground" /> Attach deliverable
-                  </button>
-                  <button
-                    onClick={() => { setPlusMenuOpen(false); openAttachMenu('task') }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-left transition-colors hover:bg-muted/60"
-                  >
-                    <ListChecks className="size-4 text-muted-foreground" /> Attach task
-                  </button>
-                </PopoverContent>
-              </Popover>
-              <InputGroupButton
-                variant="default"
-                size="icon-sm"
-                className="ml-auto rounded-full bg-chat-self text-chat-self-foreground hover:bg-chat-self/90"
-                disabled={sending || !body.trim()}
-                onClick={handleSend}
-                title={`Send (${navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl'} + Enter)`}
-                aria-label="Send message"
-              >
-                <ArrowUp className="size-4" />
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-        </div>
+        <MessageComposer
+          // A fresh, focused draft for each channel, so a half-typed DM does
+          // not leak into the team channel.
+          key={channelId}
+          autoFocus
+          attachments
+          onSend={handleSend}
+          candidates={mentionCandidates}
+          placeholder="Message the team… (@ to mention, / to attach)"
+          label="Write a message"
+          sendLabel="Send message"
+          sendTooltip="Send"
+          errorMessage="Failed to send message"
+          rows={1}
+          textareaClassName="min-h-10 max-h-40 field-sizing-content overflow-y-auto"
+          sendClassName="bg-chat-self text-chat-self-foreground hover:bg-chat-self/90"
+          className="max-w-5xl mx-auto"
+        />
       </div>
 
       <AlertDialog open={!!deleting} onOpenChange={(v) => !v && setDeleting(null)}>

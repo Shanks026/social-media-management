@@ -39,7 +39,20 @@ export function MentionMenu({ matches, activeIndex, onHover, onSelect, direction
                   i === activeIndex ? 'bg-muted' : 'hover:bg-muted/60',
                 )}
               >
-                <MemberAvatar member={m} size="size-5" />
+                {m.special ? (
+                  <span
+                    className={cn(
+                      'flex size-5 shrink-0 items-center justify-center rounded-full',
+                      m.special === 'important'
+                        ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400'
+                        : 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400',
+                    )}
+                  >
+                    <m.icon className="size-3" />
+                  </span>
+                ) : (
+                  <MemberAvatar member={m} size="size-5" />
+                )}
                 <span className="truncate">{m.name}</span>
                 {showAccess && !m.hasAccess && (
                   <UserRoundPlus className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
