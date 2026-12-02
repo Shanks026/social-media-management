@@ -30,6 +30,21 @@ export const PARTIALLY_PUBLISHED = 'PARTIALLY_PUBLISHED'
  */
 export const DELETABLE_STATUSES = ['DRAFT', 'SUBMITTED', 'ARCHIVED']
 
+/**
+ * Statuses in which an Owner/Admin may change a Deliverable's content and
+ * media: everything before it goes to the Client. From PENDING_APPROVAL on,
+ * changes go through a new Version. A Member may edit only while drafting and
+ * when an Owner/Admin requested changes. The prevent_illegal_updates trigger
+ * enforces the same rule.
+ */
+export const CONTENT_EDITABLE_STATUSES = ['DRAFT', 'SUBMITTED', 'CHANGES_REQUESTED', 'READY']
+const MEMBER_CONTENT_EDITABLE_STATUSES = ['DRAFT', 'CHANGES_REQUESTED']
+
+/** Whether the caller may open a Deliverable's edit form in this status. */
+export function canEditContent(status = 'DRAFT', { isAdmin }) {
+  return (isAdmin ? CONTENT_EDITABLE_STATUSES : MEMBER_CONTENT_EDITABLE_STATUSES).includes(status)
+}
+
 // The status tabs a Deliverable list offers, in the order the lists show them.
 const FILTER_STATUSES = [
   'DRAFT',

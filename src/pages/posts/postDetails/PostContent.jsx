@@ -56,7 +56,7 @@ import { useTeamMembers } from '@/api/team'
 import { useAuth } from '@/context/AuthContext'
 import { renderCaption } from '@/components/deliverables/caption'
 import { isDocumentUrl, getDocumentExtension, getDocumentPreviewUrl } from '@/lib/media'
-import { DELETABLE_STATUSES, displayStatus } from '@/lib/domain/deliverableStatus'
+import { DELETABLE_STATUSES, canEditContent, displayStatus } from '@/lib/domain/deliverableStatus'
 import StatusBadge from '@/components/StatusBadge'
 import ClientNotes from './ClientNotes'
 import { cn } from '@/lib/utils'
@@ -264,10 +264,9 @@ export default function PostContent({
   const [mediaToDelete, setMediaToDelete] = useState(null)
 
   const isSocialPost = (post.platforms?.length ?? 0) > 0
-  // Owner/admin can edit more states; members can also edit CHANGES_REQUESTED (same version)
-  const canEdit = canSendDeliverables
-    ? ['DRAFT', 'PENDING_APPROVAL', 'SUBMITTED', 'CHANGES_REQUESTED', 'READY'].includes(post.status)
-    : ['DRAFT', 'CHANGES_REQUESTED'].includes(post.status)
+  // Editable until it goes to the Client; a Member while drafting and when
+  // changes were requested. The database enforces the same rule.
+  const canEdit = canEditContent(post.status, { isAdmin: canSendDeliverables })
   // Delete authorization mirrors the posts RLS DELETE policy so the button never
   // offers an action RLS would reject: owner/admin (canSendDeliverables) can
   // delete in any status; a member can delete only their own deliverable and

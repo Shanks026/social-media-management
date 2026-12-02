@@ -38,6 +38,7 @@ import {
   useSaveDeliverable,
 } from '@/api/posts'
 import { taskKeys, useUpdateTaskStatus } from '@/api/tasks'
+import { CONTENT_EDITABLE_STATUSES } from '@/lib/domain/deliverableStatus'
 import { clientKeys, saveClient } from '@/api/clients'
 import { campaignKeys } from '@/api/campaigns'
 import { subscriptionKeys } from '@/api/useSubscription'
@@ -93,6 +94,18 @@ describe('deliverable plain functions', () => {
     })
     expect(sb.writes('post_versions', 'update')[0].args[0].title).toBe('Edited')
     expect(sb.writes('posts', 'update')[0].args[0]).toEqual({ campaign_id: 'camp-1' })
+  })
+
+  it('edits only in the statuses the content rule allows, and says why when it can\'t', async () => {
+    sb.answer('post_versions', 'update', { data: [{ id: 'v1' }], error: null })
+    await saveDeliverable({ versionId: 'v1', postId: 'p1', clientId: 'c1', fields: { title: 'Edited' } })
+    expect(sb.filters('post_versions', 'in')).toContainEqual(['status', CONTENT_EDITABLE_STATUSES])
+
+    // No row matched: the version moved on (e.g. it was sent to the Client).
+    sb.answer('post_versions', 'update', { data: [], error: null })
+    await expect(
+      saveDeliverable({ versionId: 'v1', postId: 'p1', clientId: 'c1', fields: { title: 'Edited' } }),
+    ).rejects.toThrow(/can't be edited once it's with the client/i)
   })
 
   it('scheduleDeliverable goes through schedule_deliverable, never a raw status write (#173)', async () => {

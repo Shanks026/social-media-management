@@ -52,7 +52,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
-import { DELETABLE_STATUSES, displayStatus } from '@/lib/domain/deliverableStatus'
+import { DELETABLE_STATUSES, canEditContent, displayStatus } from '@/lib/domain/deliverableStatus'
 import { useTeamMembers, useRemovedMembers } from '@/api/team'
 import { useDeletePost, useCreateRevision } from '@/api/posts'
 import { useTasksForPost } from '@/api/tasks'
@@ -282,7 +282,7 @@ export function DeliverableCard({ post, client }) {
 
   // Status mapping
   const postStatus = post.status || 'DRAFT'
-  const canEdit = ['DRAFT', 'PENDING_APPROVAL'].includes(postStatus)
+  const canEdit = canEditContent(postStatus, { isAdmin })
   const canCreateNewVersion = postStatus === 'NEEDS_REVISION'
   // Delete authorization mirrors the posts RLS DELETE policy: owner/admin can
   // delete in any status; a member only their own deliverable and only before a

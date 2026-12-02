@@ -63,6 +63,8 @@ In SQL tests, a fixture that needs a status sets the flag itself (`SELECT set_co
 - **ARCHIVED**: no longer active
 - **PARTIALLY_PUBLISHED** is a display state, never stored: `displayStatus(version)` derives it from `platform_schedules`.
 
+**Editing content.** Content and media change only before the Client sees the Version: Owner/Admin in DRAFT, SUBMITTED, CHANGES_REQUESTED and READY; a Member in DRAFT and CHANGES_REQUESTED. From PENDING_APPROVAL on, changes go through a new Version. `canEditContent()` in `src/lib/domain/deliverableStatus.js` gates the edit buttons and `updatePost`; the `prevent_illegal_updates` trigger enforces it (`supabase/tests/content_edit_rule.test.sql`). Title, dates, platforms and notes aren't covered.
+
 DRAFT and READY may also skip ahead to PENDING_APPROVAL, SCHEDULED or APPROVED. A Client's approval moves PENDING_APPROVAL to SCHEDULED for a Social deliverable, or to APPROVED for a non-social one.
 
 ## Creating a Post
