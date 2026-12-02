@@ -60,7 +60,7 @@ export const deliverable = (id, title, extra = {}) => ({
 /** What the app reads while the dialog is open, for whoever is signed in. */
 export function answerWorkspace(sb, { posts = [] } = {}) {
   sb.answer('auth.getUser', { data: { user: { id: auth.user.id } }, error: null })
-  sb.answer('agency_members', 'select', { data: { agency_user_id: 'owner-uid' }, error: null })
+  sb.answer('agency_members', 'select', { data: [{ agency_user_id: 'owner-uid', is_active: true }], error: null })
   sb.answer('clients', 'select', { data: CLIENTS, error: null })
   sb.answer('rpc.get_team_members', { data: TEAM, error: null })
   sb.answer('posts', 'select', { data: posts, error: null })

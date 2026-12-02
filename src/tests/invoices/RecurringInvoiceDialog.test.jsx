@@ -40,7 +40,7 @@ beforeEach(() => {
   sb.reset()
   vi.clearAllMocks()
   sb.answer('auth.getUser', { data: { user: { id: 'owner-uid' } }, error: null })
-  sb.answer('agency_members', 'select', { data: { agency_user_id: 'owner-uid' }, error: null })
+  sb.answer('agency_members', 'select', { data: [{ agency_user_id: 'owner-uid', is_active: true }], error: null })
   sb.answer('clients', 'select', {
     data: [{ id: 'client-a', name: 'Acme', logo_url: null, is_internal: false }],
     error: null,
