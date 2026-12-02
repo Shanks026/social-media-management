@@ -1,5 +1,10 @@
 # Task Linking — Campaign & Deliverable Attachments
 
+> **Now (after Epic 5).** The body below is the build history and is kept as written. Where it differs from the code, the code wins:
+> - `CreateTaskDialog` and `EditTaskDialog` are one `TaskDialog` (`src/components/tasks/TaskDialog.jsx`); its deliverable picker is `DeliverablePickerSection`.
+> - `TaskDetailSheet` is gone: a task opens on its own page, `/tasks/:taskId` (`TaskDetailPage`).
+> - Task status and priority presentation comes from `src/components/tasks/taskPresentation.js`.
+
 Complete the half-built campaign link on tasks, and add an equivalent link to a specific deliverable (post).
 
 > **Status: ✅ COMPLETE** (all phases shipped). The feature grew beyond the original

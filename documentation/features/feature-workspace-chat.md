@@ -1,5 +1,10 @@
 # Feature: Workspace Chat
 
+> **Now (after Epic 5).** The body below is the build history and is kept as written. Where it differs from the code, the code wins:
+> - Composer, mentions, `/` references, reactions, inline edit and delete are the shared modules in `src/components/composer/` (`MessageComposer`, `useMentionDraft`, `useReferenceDraft`) and `src/components/thread/` (`ReactionPicker`, `InlineEditBox`, `DeleteMessageDialog`), also used by `CommentThread`. `ReactionTriggerButton` is now `ReactionPicker`.
+> - Task references link to the task page, `/tasks/:taskId` (`TaskDetailPage`). `TaskDetailSheet` and the `?task=<id>` deep link are gone.
+> - Task status and priority presentation comes from `src/components/tasks/taskPresentation.js` (`taskStatusCfg`, `taskPriorityCfg`), not `STATUS_CONFIG` / `PRIORITY_CONFIG`.
+
 ## Status
 **✅ v1 + Phase 7 shipped — Phases 1–7 complete.** Workspace-wide channel + 1:1 DMs, mentions, reactions, notification deep-linking, unread tracking, and inline deliverable/task references are all live. See [Deferred](#deferred-future-not-started) for what's intentionally out of scope.
 
