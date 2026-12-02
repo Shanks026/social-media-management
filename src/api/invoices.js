@@ -136,77 +136,31 @@ export function useNextInvoiceNumber() {
 }
 
 // --- 4. CREATE INVOICE ---
+// One database call: create_invoice takes the next number from
+// agency_usage atomically and inserts the invoice and its items in the same
+// transaction, so concurrent creates never share a number and a failure
+// leaves nothing behind. The Workspace, number, status and totals are decided
+// there (ADR 0008).
 export async function createInvoice({ invoice, items }) {
-  const { workspaceUserId } = await resolveWorkspace()
-
-  // 1. Get and format invoice number
-  const { data: agencySub, error: subError } = await supabase
-    .from('agency_usage')
-    .select('next_invoice_number')
-    .eq('user_id', workspaceUserId)
-    .single()
-
-  if (subError) throw subError
-
-  const num = agencySub.next_invoice_number || 1
-  const invoiceNumber = formatInvoiceNumber(num)
-
-  // 2. Calculate totals from items
-  const subtotal = items.reduce(
-    (sum, item) => sum + item.quantity * item.unit_price,
-    0,
-  )
-
-  // 3. Insert invoice
-  const { data: newInvoice, error: invoiceError } = await supabase
-    .from('invoices')
-    .insert({
-      user_id: workspaceUserId,
+  const { data, error } = await supabase.rpc('create_invoice', {
+    p_invoice: {
       client_id: invoice.client_id,
-      invoice_number: invoiceNumber,
-      status: 'DRAFT',
-      issue_date:
-        invoice.issue_date || new Date().toISOString().split('T')[0],
+      issue_date: invoice.issue_date || null,
       due_date: invoice.due_date,
       category: invoice.category || null,
-      subtotal,
-      total: subtotal, // No tax for now
       notes: invoice.notes || null,
       payment_terms: invoice.payment_terms || null,
       campaign_id: invoice.campaign_id || null,
-    })
-    .select()
-    .single()
-
-  if (invoiceError) throw invoiceError
-
-  // 4. Insert line items
-  if (items.length > 0) {
-    const itemPayloads = items.map((item) => ({
-      invoice_id: newInvoice.id,
-      transaction_id: item.transaction_id || null,
+    },
+    p_items: items.map((item) => ({
       description: item.description,
       quantity: item.quantity,
       unit_price: item.unit_price,
-      total: item.quantity * item.unit_price,
-    }))
-
-    const { error: itemsError } = await supabase
-      .from('invoice_items')
-      .insert(itemPayloads)
-
-    if (itemsError) throw itemsError
-  }
-
-  // 5. Increment invoice number
-  const { error: updateError } = await supabase
-    .from('agency_usage')
-    .update({ next_invoice_number: num + 1 })
-    .eq('user_id', workspaceUserId)
-
-  if (updateError) throw updateError
-
-  return newInvoice
+      transaction_id: item.transaction_id || null,
+    })),
+  })
+  if (error) throw error
+  return data
 }
 
 export function useCreateInvoice() {

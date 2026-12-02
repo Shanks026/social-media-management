@@ -66,7 +66,7 @@ beforeEach(() => {
   sb.answer('clients', 'select', { data: CLIENTS, error: null })
   sb.answer('agency_usage', 'select', { data: { next_invoice_number: 7 }, error: null })
   sb.answer('campaigns', 'select', { data: [{ id: 'camp-1', name: 'Spring launch' }], error: null })
-  sb.answer('invoices', 'insert', { data: { id: 'inv-new' }, error: null })
+  sb.answer('rpc.create_invoice', { data: { id: 'inv-new' }, error: null })
   sb.answer('invoices', 'update', { data: { id: 'inv-1', client: { name: 'Acme' } }, error: null })
   sb.answer('invoice_items', 'select', { data: ITEMS, error: null })
 })
@@ -117,15 +117,15 @@ describe('InvoiceDialog: create', () => {
     await waitFor(() => expect(saveDraft()).toBeEnabled())
     await userEvent.click(saveDraft())
 
-    await waitFor(() => expect(sb.writes('invoices', 'insert')).toHaveLength(1))
-    expect(sb.writes('invoices', 'insert')[0].args[0]).toMatchObject({
+    // The draft is created in one create_invoice call (number, invoice, items).
+    await waitFor(() => expect(sb.rpcs('create_invoice')).toHaveLength(1))
+    const { p_invoice, p_items } = sb.rpcs('create_invoice')[0].args
+    expect(p_invoice).toMatchObject({
       client_id: 'client-a',
       category: 'Project Fee',
-      status: 'DRAFT',
-      total: 1200,
       campaign_id: null,
     })
-    expect(sb.writes('invoice_items', 'insert')[0].args[0]).toEqual([
+    expect(p_items).toEqual([
       expect.objectContaining({ description: 'Logo design', quantity: 1, unit_price: 1200 }),
     ])
   })
