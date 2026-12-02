@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendEmail } from '../_shared/email.ts'
 import { reportEmailFailure } from '../_shared/emailFailure.ts'
+import { rotateReviewLink } from '../_shared/reviewLink.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -129,52 +130,46 @@ serve(async (req) => {
         .eq('id', record.client_id)
         .single()
 
-      // One live link per Version: the old ones stop working, then a new one is
-      // minted. Review links are written only here (service role), never from
-      // the browser, since a link lets its holder decide as the Client.
-      const { error: deactivateError } = await supabase
-        .from('share_tokens')
-        .update({ is_active: false })
-        .eq('post_version_id', record.id)
-        .eq('is_active', true)
-      if (deactivateError) return json(500, { error: deactivateError.message })
-
-      const { data: tokenData, error: tokenError } = await supabase.rpc('generate_version_token', {
-        p_version_id: record.id,
-      })
-      if (tokenError || !tokenData) return json(500, { error: tokenError?.message ?? 'Could not create a review link' })
-
-      const magicLink = `${Deno.env.get('FRONTEND_URL')}/review/${tokenData}`
       const postTitle = record.title || 'Untitled Post'
 
-      const { data, error, blocked } = await sendEmail('send-approval-email', 'approval-request', {
-        from: `${branding.name} <notifications@tercerospace.com>`,
-        to: [clientInfo.email],
-        subject: `Action Required: Review "${postTitle}"`,
-        html: `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: auto; background: #ffffff; color: #111827; border: 1px solid #E5E7EB;">
-            <div style="padding: 40px 48px 0;">
-              ${renderEmailHeader(branding)}
-            </div>
-            <div style="padding: 0 48px 40px;">
-              <h1 style="font-size: 26px; font-weight: 700; line-height: 1.2; margin: 0 0 16px; color: #111827;">New content awaiting your review</h1>
-              <p style="font-size: 15px; color: #6B7280; line-height: 1.6; margin: 0 0 32px;">Hi ${clientInfo.name},<br>A post has been submitted and is ready for your review and approval.</p>
-
-              <div style="border-top: 1px solid #E5E7EB; padding: 24px 0;">
-                <p style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #9CA3AF; margin: 0 0 6px;">Post</p>
-                <p style="font-size: 17px; font-weight: 600; color: #111827; margin: 0;">${postTitle}</p>
+      // Mint and send a new link; the old ones stop working only once it is
+      // delivered, so a failed send leaves the Client a working link
+      // (_shared/reviewLink.ts).
+      const outcome = await rotateReviewLink(supabase, record.id, (token) => {
+        const magicLink = `${Deno.env.get('FRONTEND_URL')}/review/${token}`
+        return sendEmail('send-approval-email', 'approval-request', {
+          from: `${branding.name} <notifications@tercerospace.com>`,
+          to: [clientInfo.email],
+          subject: `Action Required: Review "${postTitle}"`,
+          html: `
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: auto; background: #ffffff; color: #111827; border: 1px solid #E5E7EB;">
+              <div style="padding: 40px 48px 0;">
+                ${renderEmailHeader(branding)}
               </div>
+              <div style="padding: 0 48px 40px;">
+                <h1 style="font-size: 26px; font-weight: 700; line-height: 1.2; margin: 0 0 16px; color: #111827;">New content awaiting your review</h1>
+                <p style="font-size: 15px; color: #6B7280; line-height: 1.6; margin: 0 0 32px;">Hi ${clientInfo.name},<br>A post has been submitted and is ready for your review and approval.</p>
 
-              <div style="border-top: 1px solid #E5E7EB; padding: 32px 0;">
-                <a href="${magicLink}" style="display: inline-block; background: #111827; color: #ffffff; padding: 13px 28px; text-decoration: none; font-size: 14px; font-weight: 600; letter-spacing: 0.01em;">Review &amp; Respond &rarr;</a>
+                <div style="border-top: 1px solid #E5E7EB; padding: 24px 0;">
+                  <p style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #9CA3AF; margin: 0 0 6px;">Post</p>
+                  <p style="font-size: 17px; font-weight: 600; color: #111827; margin: 0;">${postTitle}</p>
+                </div>
+
+                <div style="border-top: 1px solid #E5E7EB; padding: 32px 0;">
+                  <a href="${magicLink}" style="display: inline-block; background: #111827; color: #ffffff; padding: 13px 28px; text-decoration: none; font-size: 14px; font-weight: 600; letter-spacing: 0.01em;">Review &amp; Respond &rarr;</a>
+                </div>
+
+                <p style="font-size: 13px; color: #9CA3AF; margin: 0;">This link is private and expires in 14 days.</p>
               </div>
-
-              <p style="font-size: 13px; color: #9CA3AF; margin: 0;">This link is private and expires in 14 days.</p>
+              ${renderEmailFooter(branding)}
             </div>
-            ${renderEmailFooter(branding)}
-          </div>
-        `,
+          `,
+        })
       })
+      if (!outcome.token) {
+        return json(500, { error: (outcome.error as { message?: string })?.message ?? 'Could not create a review link' })
+      }
+      const { data, error, blocked } = outcome
 
       // Queued by the database, nobody is watching for the error: tell the
       // Owner/Admins (#175). Resend Link gets the error back and shows it.
