@@ -1,7 +1,6 @@
 import { formatDate, formatCurrency } from '@/lib/format'
 import { useState, useMemo, useEffect } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
-import { pdf } from '@react-pdf/renderer'
 import { BarChart, Bar, XAxis, YAxis, Cell } from 'recharts'
 import { format, parseISO } from 'date-fns'
 import {
@@ -50,7 +49,7 @@ import DraftPostForm from '@/pages/posts/DraftPostForm'
 import { LinkPostsToCampaignDialog } from '@/components/campaigns/LinkPostsToCampaignDialog'
 import { CampaignDialog } from '@/components/campaigns/CampaignDialog'
 import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
-import CampaignReportPDF from '@/components/campaigns/CampaignReportPDF'
+import { downloadCampaignReportPDF } from '@/utils/downloadCampaignReportPDF'
 import { CommentThread } from '@/components/comments/CommentThread'
 import TasksTab from '@/components/tasks/TasksTab'
 import MeetingsTab from '@/components/meetings/MeetingsTab'
@@ -183,21 +182,12 @@ export default function CampaignDetailPage() {
     if (!campaign || !analytics) return
     setExportingPdf(true)
     try {
-      const blob = await pdf(
-        <CampaignReportPDF
-          campaign={campaign}
-          analytics={analytics}
-          posts={postsData ?? []}
-          agencyName={sub?.agency_name ?? 'Tercero'}
-          agencyLogoUrl={sub?.logo_url ?? null}
-        />,
-      ).toBlob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${campaign.name.replace(/\s+/g, '-')}-report.pdf`
-      a.click()
-      URL.revokeObjectURL(url)
+      await downloadCampaignReportPDF({
+        campaign,
+        analytics,
+        posts: postsData ?? [],
+        agency: sub ?? {},
+      })
       toast.success('PDF downloaded')
     } catch {
       toast.error('Failed to generate PDF')

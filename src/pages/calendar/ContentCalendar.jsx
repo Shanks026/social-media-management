@@ -24,7 +24,7 @@ import {
   StickyNote,
   ChevronDown,
 } from 'lucide-react'
-import { pdf } from '@react-pdf/renderer'
+import { toast } from 'sonner'
 
 // UI & Context
 import { Button } from '@/components/ui/button'
@@ -54,7 +54,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import DraftPostForm from '@/pages/posts/DraftPostForm'
-import CalendarReportPDF from './CalendarReportPDF'
+import { downloadCalendarReportPDF } from '@/utils/downloadCalendarReportPDF'
 import {
   buildCalendarReport,
   getPeriodLabel,
@@ -234,24 +234,14 @@ export default function ContentCalendar({
   const handleGenerateReport = async () => {
     setIsGenerating(true)
     try {
-      const reportData = buildCalendarReport(posts, view, currentDate)
-      const period = getPeriodLabel(view, currentDate)
-      const blob = await pdf(
-        <CalendarReportPDF
-          reportData={reportData}
-          agencyName={subscription?.agency_name}
-          agencyLogoUrl={subscription?.logo_url}
-          period={period}
-        />,
-      ).toBlob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `tercero-calendar-${getPeriodFilename(view, currentDate)}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      await downloadCalendarReportPDF({
+        reportData: buildCalendarReport(posts, view, currentDate),
+        period: getPeriodLabel(view, currentDate),
+        periodName: getPeriodFilename(view, currentDate),
+        agency: subscription ?? {},
+      })
+    } catch (err) {
+      toast.error(err.message || 'Failed to generate the calendar report')
     } finally {
       setIsGenerating(false)
     }

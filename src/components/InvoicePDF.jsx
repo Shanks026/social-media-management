@@ -6,34 +6,10 @@ import {
   View,
   StyleSheet,
   Image,
-  Font,
 } from '@react-pdf/renderer'
+import { registerPdfFonts } from '@/lib/pdf'
 
-/* ── Register Inter (full glyph set, incl. ₹ U+20B9) ──
-   NOTE: The Google Fonts gstatic "latin" subset omits the Indian Rupee glyph,
-   so currency rendered blank in the PDF. These inter-ui web fonts ship the
-   complete glyph set. */
-Font.register({
-  family: 'Inter',
-  fonts: [
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Regular.woff',
-      fontWeight: 400,
-    },
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Medium.woff',
-      fontWeight: 500,
-    },
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-SemiBold.woff',
-      fontWeight: 600,
-    },
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Bold.woff',
-      fontWeight: 700,
-    },
-  ],
-})
+registerPdfFonts()
 
 /* ── Colour palette ── */
 const C = {
