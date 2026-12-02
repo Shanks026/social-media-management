@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendEmail } from '../_shared/email.ts'
+import { getAgencyName } from '../_shared/branding.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -99,12 +100,7 @@ serve(async (req) => {
       actor.email ||
       'A teammate'
 
-    const { data: agency } = await supabase
-      .from('agency_subscriptions')
-      .select('agency_name')
-      .eq('user_id', task.workspace_id)
-      .maybeSingle()
-    const agencyName = agency?.agency_name || 'your team'
+    const agencyName = (await getAgencyName(supabase, task.workspace_id)) || 'your team'
 
     const appUrl = Deno.env.get('APP_URL') || 'https://tercerospace.com'
     const dueLabel = task.due_at
