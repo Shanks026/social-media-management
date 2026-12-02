@@ -54,7 +54,7 @@ Every factory lives in **`src/api/queryKeys.js`**, a leaf module with no imports
 
 ## What callers may do
 
-Components, pages, `src/hooks` and `App.jsx` call `src/api` hooks and plain functions. A lint rule (`no-restricted-imports`, **error**) rejects their importing `useQuery`, `useMutation`, `useQueryClient` or `@/lib/supabase`.
+Components, pages, `src/hooks` and `App.jsx` call `src/api` hooks and plain functions. A lint rule (`no-restricted-imports`, **error**) rejects their importing `useQuery`, `useMutation`, `useQueryClient`, `useInfiniteQuery`, `useQueries` or `@/lib/supabase`.
 
 - If a screen needs data or a change that no hook provides, add a function and a hook to the owning `src/api` module.
 - A plain function called from a handler (a reaction, an inline edit) is fine. When its change must show before realtime arrives, the module offers a stable refresh hook (`useRefreshChannel`, `useRefreshCommentThread`).

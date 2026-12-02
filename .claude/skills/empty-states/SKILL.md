@@ -208,7 +208,7 @@ const isFiltered = Boolean(searchQuery || activeFilter !== 'all')
 - **Icon:** `StickyNote`
 - **Title (empty):** `"No notes yet"`
 - **Description (empty):** `"Capture important reminders, action items, or client instructions here."`
-- **CTA:** `"New Note"` → open `CreateNoteDialog`
+- **CTA:** `"New Note"` → create a note and open its editor page (`useCreateNote`, then `/operations/notes/:noteId`)
 - **Title (filtered):** `"No notes found"`
 - **Description (filtered):** `"No notes match your current filters."`
 

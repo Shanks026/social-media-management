@@ -19,7 +19,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 - **API** `src/api/`: one module per domain; every key factory is in `queryKeys.js`, every mutation hook uses `useApiMutation` from `mutation.js`. Complex reads and atomic writes are Postgres RPCs, which resolve the workspace and the caller themselves (ADR 0008): never pass a workspace or user id.
 - **Domain values** `src/lib/domain/`: per-entity status vocabularies, labels and pure helpers, no JSX (ADR 0006). `displayStatus(version)` in `deliverableStatus.js` derives the display status; read it, not `version.status`, when `platform_schedules` is present. Presentation lives in components: `StatusBadge`, `PlatformIcon`, `MemberAvatar`.
 - **Helpers** `src/lib/`: `format.js` (dates, sizes, currency), `workspace.js` (`resolveWorkspace()` for plain functions outside React), `media.js` (attachments, 50 MB document limit), `industries.js` (the DB stores the short `value`; resolve to `label` for display), `client-helpers.js` (pipeline urgency).
-- **Storage buckets:** `post-media` (public URLs), `client-documents` (private, signed URLs), `note-media` (private, signed URLs, 50 MB).
+- **Storage buckets:** `post-media` (public URLs), `client-documents` (private, signed URLs), `note-media` (private, signed URLs, 50 MB), `proposal-files` (public URLs, PDFs, 20 MB).
 
 ## Shared modules: reuse before writing another
 

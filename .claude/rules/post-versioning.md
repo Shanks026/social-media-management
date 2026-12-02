@@ -76,8 +76,11 @@ await supabase.rpc('create_post_draft_v3', {
   p_platform: platforms,
   p_media_urls: mediaUrls,
   p_target_date: targetDate,
+  // optional: p_admin_notes, p_platform_schedules, p_campaign_id, p_deliverable_type
 })
 ```
+
+`createDraftPost` in `src/api/posts.js` is the caller; `created_by` is stamped by the database.
 
 ## Creating a Revision
 

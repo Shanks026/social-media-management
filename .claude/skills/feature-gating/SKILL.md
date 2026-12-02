@@ -34,17 +34,11 @@ const { data: sub } = useSubscription()
 // Then check: sub?.calendar_export, sub?.finance_subscriptions, etc.
 ```
 
-### Available flags
+### Which flags exist
 
-| Flag | Unlocked on |
-|---|---|
-| `sub?.calendar_export` | Velocity, Quantum |
-| `sub?.finance_recurring_invoices` | Velocity, Quantum |
-| `sub?.finance_subscriptions` | Velocity, Quantum |
-| `sub?.branding_agency_sidebar` | Velocity, Quantum |
-| `sub?.branding_powered_by` | Ignite, Velocity (hidden on Quantum) |
+Flags are fields on the object `useSubscription()` returns (for example `calendar_export`, `finance_subscriptions`, `campaigns`, `chat`). The plan each one unlocks is in the canonical matrix, `documentation/subscription-features-phase2.md`; read the field names in `src/api/useSubscription.js`. A flag that gates data (chat) is also enforced in the database, so a UI lock alone is not enough for it.
 
-Plan hierarchy: `trial` (= Ignite limits) → `ignite` → `velocity` → `quantum`
+Plan order: `trial` (a few Velocity flags, such as `reports` and `chat`, are on; see the matrix) → `ignite` → `velocity` → `quantum`
 
 ---
 
