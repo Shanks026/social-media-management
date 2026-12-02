@@ -46,17 +46,33 @@ describe('finance key factories', () => {
 })
 
 describe('invoice plain functions', () => {
-  it('createInvoice numbers it from the agency counter, then advances the counter', async () => {
-    sb.answer('agency_usage', 'select', { data: { next_invoice_number: 7 }, error: null })
-    sb.answer('invoices', 'insert', { data: { id: 'i1' }, error: null })
-    await createInvoice({
-      invoice: { client_id: 'c1', due_date: '2026-12-01' },
-      items: [{ description: 'Retainer', quantity: 2, unit_price: 50 }],
+  // The number is taken and the invoice and its items are inserted in one
+  // database call, so two people creating invoices at once never get the same
+  // number, and a failed insert never leaves the counter half-advanced.
+  it('createInvoice creates it through the create_invoice function, in one call', async () => {
+    sb.answer('rpc.create_invoice', { data: { id: 'i1', invoice_number: 'INV-2026-007' }, error: null })
+    const created = await createInvoice({
+      invoice: { client_id: 'c1', due_date: '2026-12-01', notes: 'n' },
+      items: [{ description: 'Retainer', quantity: 2, unit_price: 50, transaction_id: 't1' }],
     })
-    const [row] = sb.writes('invoices', 'insert')[0].args
-    expect(row).toMatchObject({ user_id: 'ws-1', status: 'DRAFT', subtotal: 100, total: 100 })
-    expect(row.invoice_number).toMatch(/^INV-\d{4}-007$/)
-    expect(sb.writes('agency_usage', 'update')[0].args[0]).toEqual({ next_invoice_number: 8 })
+    expect(created).toEqual({ id: 'i1', invoice_number: 'INV-2026-007' })
+    const [call] = sb.rpcs('create_invoice')
+    expect(call.args.p_invoice).toMatchObject({ client_id: 'c1', due_date: '2026-12-01', notes: 'n' })
+    expect(call.args.p_invoice).not.toHaveProperty('user_id')
+    expect(call.args.p_invoice).not.toHaveProperty('invoice_number')
+    expect(call.args.p_items).toEqual([
+      { description: 'Retainer', quantity: 2, unit_price: 50, transaction_id: 't1' },
+    ])
+    // nothing is read or written around it
+    expect(sb.writes('invoices', 'insert')).toEqual([])
+    expect(sb.writes('invoice_items', 'insert')).toEqual([])
+    expect(sb.writes('agency_usage', 'update')).toEqual([])
+  })
+
+  it("createInvoice throws the function's error", async () => {
+    const failure = { message: 'duplicate key' }
+    sb.answer('rpc.create_invoice', { data: null, error: failure })
+    await expect(createInvoice({ invoice: { client_id: 'c1' }, items: [] })).rejects.toBe(failure)
   })
 
   it('marking an invoice PAID records the income transaction', async () => {
@@ -121,8 +137,7 @@ describe('finance hooks own their invalidation', () => {
   })
 
   it('creating an invoice also refreshes the subscription row (its number counter)', async () => {
-    sb.answer('agency_usage', 'select', { data: { next_invoice_number: 1 }, error: null })
-    sb.answer('invoices', 'insert', { data: { id: 'i1' }, error: null })
+    sb.answer('rpc.create_invoice', { data: { id: 'i1' }, error: null })
     const { result, invalidated } = renderMutation(useCreateInvoice)
     await result.current.mutateAsync({ invoice: { client_id: 'c1' }, items: [] })
     expect(invalidated()).toContainEqual(subscriptionKeys.all)
