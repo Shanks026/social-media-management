@@ -20,5 +20,109 @@ BEGIN
   END IF;
 END $$;
 
+-- ── The prospect CRM lives in `admin` (#222) ───────────────────────────────
+CREATE TEMP TABLE crm (t text PRIMARY KEY);
+INSERT INTO crm VALUES ('admin_prospects'), ('admin_prospect_activity'),
+                       ('admin_outreach_log'), ('admin_outreach_notes');
+GRANT SELECT ON crm TO authenticated;
+
+DO $$
+DECLARE r record;
+BEGIN
+  IF to_regnamespace('admin') IS NULL THEN
+    RAISE EXCEPTION 'FAIL: the admin schema does not exist';
+  END IF;
+  IF has_schema_privilege('anon', 'admin', 'USAGE') THEN
+    RAISE EXCEPTION 'FAIL: anon has USAGE on admin';
+  END IF;
+  IF NOT has_schema_privilege('authenticated', 'admin', 'USAGE')
+     OR NOT has_schema_privilege('service_role', 'admin', 'USAGE') THEN
+    RAISE EXCEPTION 'FAIL: authenticated or service_role lacks USAGE on admin';
+  END IF;
+  FOR r IN SELECT t FROM crm LOOP
+    IF to_regclass('admin.' || r.t) IS NULL THEN
+      RAISE EXCEPTION 'FAIL: admin.% does not exist', r.t;
+    END IF;
+    IF to_regclass('public.' || r.t) IS NOT NULL THEN
+      RAISE EXCEPTION 'FAIL: public.% still exists', r.t;
+    END IF;
+    IF has_table_privilege('anon', 'admin.' || r.t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'FAIL: anon has a privilege on admin.%', r.t;
+    END IF;
+  END LOOP;
+END $$;
+
+-- Fixtures, written as postgres: a Superadmin (a new user whose own member
+-- row is marked superadmin) and one row per table for the role checks below.
+INSERT INTO auth.users (id, instance_id, aud, role, email)
+VALUES ('88888888-8888-4888-8888-888888888888', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'delivered+superadmin@resend.dev');
+UPDATE agency_members SET system_role = 'superadmin'
+WHERE member_user_id = '88888888-8888-4888-8888-888888888888';
+INSERT INTO agency_members (agency_user_id, member_user_id, system_role)
+SELECT '88888888-8888-4888-8888-888888888888', '88888888-8888-4888-8888-888888888888', 'superadmin'
+WHERE NOT EXISTS (SELECT 1 FROM agency_members
+                  WHERE member_user_id = '88888888-8888-4888-8888-888888888888');
+
+INSERT INTO admin.admin_prospects (id, name, agency_name, email)
+VALUES ('a0000000-0000-4000-8000-000000000001', 'Fixture Lead', 'Fixture Agency', 'lead@example.test');
+INSERT INTO admin.admin_prospect_activity (prospect_id) VALUES ('a0000000-0000-4000-8000-000000000001');
+INSERT INTO admin.admin_outreach_log (prospect_id, channel) VALUES ('a0000000-0000-4000-8000-000000000001', 'email');
+INSERT INTO admin.admin_outreach_notes (title) VALUES ('Fixture note');
+
+CREATE FUNCTION pg_temp.act_as(p_uid uuid) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+$$;
+
+-- An Owner and a Member see no rows and can't write.
+CREATE FUNCTION pg_temp.assert_no_crm_access(p_who text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE r record; n bigint;
+BEGIN
+  FOR r IN SELECT t FROM crm LOOP
+    EXECUTE format('SELECT count(*) FROM admin.%I', r.t) INTO n;
+    IF n <> 0 THEN
+      RAISE EXCEPTION 'FAIL: % sees % rows in admin.%', p_who, n, r.t;
+    END IF;
+  END LOOP;
+  BEGIN
+    INSERT INTO admin.admin_prospects (name, agency_name, email) VALUES ('x', 'x', 'x@example.test');
+    RAISE EXCEPTION 'FAIL: % could insert into admin.admin_prospects', p_who;
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  UPDATE admin.admin_outreach_notes SET title = 'hijacked';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: % updated admin.admin_outreach_notes', p_who; END IF;
+END $$;
+
+SELECT pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.assert_no_crm_access('the Owner');
+RESET ROLE;
+
+SELECT pg_temp.act_as('33333333-3333-4333-8333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.assert_no_crm_access('a Member');
+RESET ROLE;
+
+-- The Superadmin reads every table and round-trips a write.
+SELECT pg_temp.act_as('88888888-8888-4888-8888-888888888888');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE r record; n bigint;
+BEGIN
+  FOR r IN SELECT t FROM crm LOOP
+    EXECUTE format('SELECT count(*) FROM admin.%I', r.t) INTO n;
+    IF n = 0 THEN
+      RAISE EXCEPTION 'FAIL: the Superadmin sees no rows in admin.%', r.t;
+    END IF;
+  END LOOP;
+  INSERT INTO admin.admin_prospects (name, agency_name, email) VALUES ('New Lead', 'New Agency', 'new@example.test');
+  IF NOT EXISTS (SELECT 1 FROM admin.admin_prospects WHERE email = 'new@example.test') THEN
+    RAISE EXCEPTION 'FAIL: the Superadmin could not read back an inserted prospect';
+  END IF;
+END $$;
+RESET ROLE;
+
 \echo 'admin_schema: all assertions passed'
 ROLLBACK;

@@ -151,3 +151,17 @@ _Avoid_: Cost, outgoing
 **Recurring expense**:
 An Expense the agency pays on a regular cycle, such as a software tool.
 _Avoid_: Subscription, recurring bill
+
+## Running Tercero
+
+**Superadmin**:
+The Tercero operator: a Member whose system role is `superadmin`. A Superadmin can reach every workspace, but only through the Admin portal.
+_Avoid_: Admin (that is a workspace Role), super user
+
+**Admin portal**:
+Tercero's separate operator app (`Shanks026/admin-tercero`), used only by the Superadmin. Its own data lives in the database's `admin` schema.
+_Avoid_: Admin console, admin panel, back office
+
+**Admin prospect**:
+An agency that Tercero itself is pursuing as a customer, tracked in the Admin portal. Not a workspace's Prospect.
+_Avoid_: Lead, Prospect (on its own)
