@@ -27,7 +27,7 @@ export const postKeys = {
   drafts: (clientId) => ['posts', 'drafts', clientId],
   clientCounts: (clientId) => ['posts', 'client-counts', clientId],
   global: (workspaceId, filters = {}) => ['posts', 'global', workspaceId, { ...filters }],
-  globalCounts: (workspaceId) => ['posts', 'global-counts', workspaceId],
+  globalCounts: (workspaceId, clientId = null) => ['posts', 'global-counts', workspaceId, clientId],
   // every Deliverable labelled by client (the task deliverable picker)
   picker: (workspaceId) => ['posts', 'picker', workspaceId],
   calendar: (workspaceId, params = {}) => ['posts', 'calendar', workspaceId, { ...params }],
