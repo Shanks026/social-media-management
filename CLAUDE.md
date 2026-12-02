@@ -41,3 +41,9 @@ When a change moves, renames or deletes code that `CLAUDE.md`, `.claude/CLAUDE.m
 - **Triage labels:** needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. `docs/agents/triage-labels.md`.
 - **Domain docs:** one root `GLOSSARY.md` plus `docs/adr/`. `docs/agents/domain.md`.
 - **Project skills:** `empty-states`, `feature-gating` (in `.claude/skills/`).
+
+<!-- claude-reflect: learned rules (saved from the band; edit freely) -->
+## Learned rules
+- Use Attio as the design and UI/UX reference and inspiration for this project.
+- Use the installed /mattpocock-skills commands such as to-spec and to-tickets instead of writing specs and tickets by hand.
+<!-- end claude-reflect -->
