@@ -225,3 +225,42 @@ describe('CommentThread composer', () => {
     expect(box()).toHaveValue('')
   })
 })
+
+describe('CommentThread rows', () => {
+  it('lets an Admin delete any comment but edit only their own', async () => {
+    answerThread([comment({ id: 'mine', author_user_id: 'u1', body: 'mine' }), comment()])
+    renderThread()
+
+    await screen.findByText('looks good to me')
+    expect(screen.getAllByRole('button', { name: 'Edit comment' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Delete comment' })).toHaveLength(2)
+  })
+
+  it('saves an edit to their own comment', async () => {
+    const user = userEvent.setup()
+    answerThread([comment({ author_user_id: 'u1', body: 'typo here' })])
+    renderThread()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit comment' }))
+    const editBox = screen.getByLabelText('Edit text')
+    await user.clear(editBox)
+    await user.type(editBox, 'fixed it')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByLabelText('Edit text')).not.toBeInTheDocument())
+    expect(sb.writes('comments', 'update')[0].args[0]).toMatchObject({ body: 'fixed it' })
+  })
+
+  it('deletes a comment after confirming', async () => {
+    const user = userEvent.setup()
+    answerThread([comment()])
+    renderThread()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete comment' }))
+    expect(screen.getByText('This will remove the comment from the thread. This cannot be undone.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => expect(sb.rpcs('soft_delete_comment')).toHaveLength(1))
+    expect(toast.success).toHaveBeenCalledWith('Comment deleted')
+  })
+})

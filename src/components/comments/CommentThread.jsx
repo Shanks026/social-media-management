@@ -2,8 +2,7 @@ import { MemberAvatar } from '@/components/MemberAvatar'
 import { formatDate } from '@/lib/format'
 import { useMemo, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { toast } from 'sonner'
-import { Pencil, Trash2, X, Check, SmilePlus } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
@@ -17,105 +16,29 @@ import {
   toggleReaction,
   REACTION_EMOJIS,
 } from '@/api/comments'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { splitMentions, MENTION_TEXT_CLASS, MY_MENTION_TEXT_CLASS } from '@/lib/mentions'
 import { MessageComposer } from '@/components/composer/MessageComposer'
 import { SYSTEM_ROLE_PALETTE } from '@/lib/team-roles'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { groupReactions } from '@/lib/reactions'
+import { ReactionPicker } from '@/components/thread/ReactionPicker'
+import { reactWith } from '@/components/thread/reactWith'
+import { InlineEditBox } from '@/components/thread/InlineEditBox'
+import { DeleteMessageDialog } from '@/components/thread/DeleteMessageDialog'
 
 // ─── Reactions ─────────────────────────────────────────────────────────────────
 
-function groupReactions(reactions, memberMap, currentUserId) {
-  const map = new Map()
-  for (const r of reactions) {
-    if (!map.has(r.emoji)) map.set(r.emoji, [])
-    map.get(r.emoji).push(r.user_id)
-  }
-  return Array.from(map.entries()).map(([emoji, userIds]) => ({
-    emoji,
-    count: userIds.length,
-    reactedByMe: userIds.includes(currentUserId),
-    reactorNames: userIds
-      .map((uid) => memberMap[uid]?.full_name || memberMap[uid]?.email || 'Someone')
-      .join(', '),
-  }))
-}
-
-// Lives in the action-icon row (with edit/delete) — just opens the emoji grid.
-// Not gated by canModify: any workspace member can react to any comment.
-function ReactionTriggerButton({ commentId, onReacted }) {
-  const [pickerOpen, setPickerOpen] = useState(false)
-
-  async function handlePick(emoji) {
-    setPickerOpen(false)
-    try {
-      await toggleReaction(commentId, emoji)
-      onReacted()
-    } catch (err) {
-      toast.error(err.message || 'Failed to react')
-    }
-  }
-
-  return (
-    <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className="text-muted-foreground hover:text-foreground p-1"
-          title="Add reaction"
-          aria-label="Add reaction"
-        >
-          <SmilePlus className="size-3.5" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto p-1.5">
-        <div className="grid grid-cols-6 gap-0.5">
-          {REACTION_EMOJIS.map((emoji) => (
-            <button
-              key={emoji}
-              onClick={() => handlePick(emoji)}
-              className="flex items-center justify-center size-8 rounded-md text-lg hover:bg-muted transition-colors"
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 // Renders nothing (no wrapper, no spacing) when a comment has zero reactions —
 // only comments that actually have reactions get the extra row.
-function ReactionPillsRow({ commentId, reactions, memberMap, currentUserId, onReacted }) {
+function ReactionPillsRow({ reactions, memberMap, currentUserId, onToggle }) {
   const grouped = useMemo(
-    () => groupReactions(reactions || [], memberMap, currentUserId),
+    () => groupReactions(reactions, memberMap, currentUserId),
     [reactions, memberMap, currentUserId],
   )
 
   if (grouped.length === 0) return null
-
-  async function handleToggle(emoji) {
-    try {
-      await toggleReaction(commentId, emoji)
-      onReacted()
-    } catch (err) {
-      toast.error(err.message || 'Failed to react')
-    }
-  }
 
   return (
     <div className="flex flex-wrap items-center gap-1 mt-1">
@@ -123,7 +46,7 @@ function ReactionPillsRow({ commentId, reactions, memberMap, currentUserId, onRe
         <Tooltip key={r.emoji}>
           <TooltipTrigger asChild>
             <button
-              onClick={() => handleToggle(r.emoji)}
+              onClick={() => onToggle(r.emoji)}
               className={cn(
                 'inline-flex items-center gap-1 rounded-full border border-transparent bg-muted px-1.5 py-0.5 text-[13px] transition-colors',
                 r.reactedByMe
@@ -166,29 +89,15 @@ function MentionedBody({ body, mentionNames, myMentionName }) {
 
 function CommentRow({ comment, author, mentionNames, myMentionName, memberMap, canModify, currentUserId, highlighted, onEdited, onDeleted }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(comment.body)
-  const [saving, setSaving] = useState(false)
   const isDeleted = !!comment.deleted_at
   const isAuthor = comment.author_user_id === currentUserId
   const name = author?.full_name || author?.email || 'Unknown'
+  const react = reactWith((emoji) => toggleReaction(comment.id, emoji), onEdited)
 
-  async function handleSaveEdit() {
-    const trimmed = draft.trim()
-    if (!trimmed || trimmed === comment.body) {
-      setEditing(false)
-      setDraft(comment.body)
-      return
-    }
-    setSaving(true)
-    try {
-      await updateComment(comment.id, trimmed)
-      onEdited()
-      setEditing(false)
-    } catch (err) {
-      toast.error(err.message || 'Failed to update comment')
-    } finally {
-      setSaving(false)
-    }
+  async function saveEdit(body) {
+    await updateComment(comment.id, body)
+    onEdited()
+    setEditing(false)
   }
 
   if (isDeleted) {
@@ -230,10 +139,10 @@ function CommentRow({ comment, author, mentionNames, myMentionName, memberMap, c
           {/* Actions — react is open to everyone; edit/delete gated by canModify/isAuthor */}
           {!editing && (
             <span className="ml-auto flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-              <ReactionTriggerButton commentId={comment.id} onReacted={onEdited} />
+              <ReactionPicker emojis={REACTION_EMOJIS} onPick={react} />
               {canModify && isAuthor && (
                 <button
-                  onClick={() => { setDraft(comment.body); setEditing(true) }}
+                  onClick={() => setEditing(true)}
                   className="text-muted-foreground hover:text-foreground p-1"
                   title="Edit"
                   aria-label="Edit comment"
@@ -256,41 +165,24 @@ function CommentRow({ comment, author, mentionNames, myMentionName, memberMap, c
         </div>
 
         {editing ? (
-          <div className="mt-1.5 space-y-2">
-            <Textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={3}
-              className="resize-none text-sm"
-              autoFocus
-            />
-            <div className="flex items-center gap-2">
-              <Button size="sm" className="h-7 gap-1 text-xs" disabled={saving} onClick={handleSaveEdit}>
-                <Check className="size-3" />
-                {saving ? 'Saving…' : 'Save'}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 gap-1 text-xs text-muted-foreground"
-                onClick={() => { setEditing(false); setDraft(comment.body) }}
-              >
-                <X className="size-3" />
-                Cancel
-              </Button>
-            </div>
-          </div>
+          <InlineEditBox
+            initialBody={comment.body}
+            onSave={saveEdit}
+            onCancel={() => setEditing(false)}
+            errorMessage="Failed to update comment"
+            rows={3}
+            className="mt-1.5"
+          />
         ) : (
           <MentionedBody body={comment.body} mentionNames={mentionNames} myMentionName={myMentionName} />
         )}
 
         {!editing && (
           <ReactionPillsRow
-            commentId={comment.id}
             reactions={comment.reactions}
             memberMap={memberMap}
             currentUserId={currentUserId}
-            onReacted={onEdited}
+            onToggle={react}
           />
         )}
       </div>
@@ -378,18 +270,6 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
       .map((uid) => memberMap[uid])
       .filter(Boolean)
       .map((m) => `@${m.full_name || m.email}`)
-  }
-
-  async function handleDelete() {
-    if (!deleting) return
-    try {
-      await removeComment({ id: deleting.id, entityType, entityId })
-      toast.success('Comment deleted')
-    } catch (err) {
-      toast.error(err.message || 'Failed to delete comment')
-    } finally {
-      setDeleting(null)
-    }
   }
 
   // `composerPosition`: 'bottom' (default, unchanged from every existing
@@ -498,26 +378,13 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
         </>
       )}
 
-      {/* Delete confirm */}
-      <AlertDialog open={!!deleting} onOpenChange={(v) => !v && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete comment?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will remove the comment from the thread. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteMessageDialog
+        target={deleting}
+        noun="comment"
+        place="the thread"
+        onDelete={(c) => removeComment({ id: c.id, entityType, entityId })}
+        onClose={() => setDeleting(null)}
+      />
     </div>
   )
 }

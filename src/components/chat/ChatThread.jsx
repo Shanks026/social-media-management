@@ -1,8 +1,7 @@
 import { formatDate } from '@/lib/format'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { toast } from 'sonner'
-import { ListChecks, Lock, Pencil, SmilePlus, Trash2, TriangleAlert, Users, X, Check, PencilRuler } from 'lucide-react'
+import { ListChecks, Lock, Pencil, Trash2, TriangleAlert, Users, PencilRuler } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
 import { useMemberMap } from '@/api/team'
@@ -30,23 +29,15 @@ import { MemberAvatar } from '@/components/MemberAvatar'
 import { ChatEntityCard } from '@/components/chat/ChatEntityCard'
 import { Message, MessageAvatar as MessageAvatarSlot, MessageContent, MessageHeader } from '@/components/ui/message'
 import { Bubble, BubbleContent, BubbleReactions } from '@/components/ui/bubble'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { MessageComposer } from '@/components/composer/MessageComposer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { groupReactions } from '@/lib/reactions'
+import { ReactionPicker } from '@/components/thread/ReactionPicker'
+import { reactWith } from '@/components/thread/reactWith'
+import { InlineEditBox } from '@/components/thread/InlineEditBox'
+import { DeleteMessageDialog } from '@/components/thread/DeleteMessageDialog'
 
 // Mentions inside your own (colored, bg-chat-self) bubble need a lighter
 // treatment — MENTION_TEXT_CLASS/MY_MENTION_TEXT_CLASS assume a neutral
@@ -143,87 +134,18 @@ function MessageBody({ body, mentionNames, myMentionName, references, isOwn, vis
   )
 }
 
-// ─── Reactions — near-literal copy of CommentThread's, pointed at chat's
-// own toggle RPC/emoji set (independent DB constraint from comments). ─────────
-
-function groupReactions(reactions, memberMap, currentUserId) {
-  const map = new Map()
-  for (const r of reactions) {
-    if (!map.has(r.emoji)) map.set(r.emoji, [])
-    map.get(r.emoji).push(r.user_id)
-  }
-  return Array.from(map.entries()).map(([emoji, userIds]) => ({
-    emoji,
-    count: userIds.length,
-    reactedByMe: userIds.includes(currentUserId),
-    reactorNames: userIds
-      .map((uid) => memberMap[uid]?.full_name || memberMap[uid]?.email || 'Someone')
-      .join(', '),
-  }))
-}
-
-// Lives in the hover action-icon row (with edit/delete) — just opens the
-// emoji grid. Not gated by canModify: any channel member can react.
-function ReactionTriggerButton({ messageId, onReacted }) {
-  const [pickerOpen, setPickerOpen] = useState(false)
-
-  async function handlePick(emoji) {
-    setPickerOpen(false)
-    try {
-      await toggleChatReaction(messageId, emoji)
-      onReacted()
-    } catch (err) {
-      toast.error(err.message || 'Failed to react')
-    }
-  }
-
-  return (
-    <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className="text-muted-foreground hover:text-foreground p-0.5"
-          title="Add reaction"
-          aria-label="Add reaction"
-        >
-          <SmilePlus className="size-3" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto p-1.5">
-        <div className="grid grid-cols-6 gap-0.5">
-          {CHAT_REACTION_EMOJIS.map((emoji) => (
-            <button
-              key={emoji}
-              onClick={() => handlePick(emoji)}
-              className="flex items-center justify-center size-8 rounded-md text-lg hover:bg-muted transition-colors"
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
+// ─── Reactions ─────────────────────────────────────────────────────────────────
 
 // Renders nothing when a message has zero reactions. Otherwise sits inside
 // <BubbleReactions>, which positions this whole cluster overlapping the
 // bubble's bottom edge (shadcn's intended chat-bubble reaction treatment).
-function BubbleReactionsRow({ messageId, reactions, memberMap, currentUserId, onReacted, isOwn }) {
+function BubbleReactionsRow({ reactions, memberMap, currentUserId, onToggle, isOwn }) {
   const grouped = useMemo(
-    () => groupReactions(reactions || [], memberMap, currentUserId),
+    () => groupReactions(reactions, memberMap, currentUserId),
     [reactions, memberMap, currentUserId],
   )
 
   if (grouped.length === 0) return null
-
-  async function handleToggle(emoji) {
-    try {
-      await toggleChatReaction(messageId, emoji)
-      onReacted()
-    } catch (err) {
-      toast.error(err.message || 'Failed to react')
-    }
-  }
 
   return (
     <BubbleReactions align={isOwn ? 'end' : 'start'}>
@@ -231,7 +153,7 @@ function BubbleReactionsRow({ messageId, reactions, memberMap, currentUserId, on
         <Tooltip key={r.emoji}>
           <TooltipTrigger asChild>
             <button
-              onClick={() => handleToggle(r.emoji)}
+              onClick={() => onToggle(r.emoji)}
               className={cn(
                 'flex items-center gap-0.5 rounded-full px-1 transition-colors',
                 r.reactedByMe ? 'ring-2 ring-indigo-400' : 'hover:bg-background/60',
@@ -248,10 +170,8 @@ function BubbleReactionsRow({ messageId, reactions, memberMap, currentUserId, on
   )
 }
 
-function ChatMessageRow({ message, author, isOwn, canModify, canDelete, showRoleColor, mentionNames, myMentionName, memberMap, currentUserId, highlighted, onReacted, onDeleted, visibleTaskIds }) {
+function ChatMessageRow({ message, author, isOwn, canModify, canDelete, showRoleColor, mentionNames, myMentionName, memberMap, currentUserId, highlighted, onRefresh, onDeleted, visibleTaskIds }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(message.body)
-  const [saving, setSaving] = useState(false)
   const isDeleted = !!message.deleted_at
   // A hard-deleted member is gone from memberMap, and their message rows have
   // had author_user_id nulled — so the name comes off the snapshot stored on
@@ -261,22 +181,13 @@ function ChatMessageRow({ message, author, isOwn, canModify, canDelete, showRole
   const departed = !author && !!message.author_name
   const name = author?.full_name || author?.email || message.author_name || 'Unknown'
 
-  async function handleSaveEdit() {
-    const trimmed = draft.trim()
-    if (!trimmed || trimmed === message.body) {
-      setEditing(false)
-      setDraft(message.body)
-      return
-    }
-    setSaving(true)
-    try {
-      await editMessage(message.id, trimmed)
-      setEditing(false)
-    } catch (err) {
-      toast.error(err.message || 'Failed to update message')
-    } finally {
-      setSaving(false)
-    }
+  const react = reactWith((emoji) => toggleChatReaction(message.id, emoji), onRefresh)
+
+  // Refresh at once rather than wait for the realtime event.
+  async function saveEdit(body) {
+    await editMessage(message.id, body)
+    onRefresh()
+    setEditing(false)
   }
 
   if (isDeleted) {
@@ -340,10 +251,15 @@ function ChatMessageRow({ message, author, isOwn, canModify, canDelete, showRole
           </span>
           {!editing && (
             <span className="flex items-center gap-1 opacity-0 transition-opacity group-hover/row:opacity-100">
-              <ReactionTriggerButton messageId={message.id} onReacted={onReacted} />
+              <ReactionPicker
+                emojis={CHAT_REACTION_EMOJIS}
+                onPick={react}
+                className="p-0.5"
+                iconClassName="size-3"
+              />
               {canModify && (
                 <button
-                  onClick={() => { setDraft(message.body); setEditing(true) }}
+                  onClick={() => setEditing(true)}
                   className="text-muted-foreground hover:text-foreground p-0.5"
                   title="Edit"
                   aria-label="Edit message"
@@ -366,30 +282,13 @@ function ChatMessageRow({ message, author, isOwn, canModify, canDelete, showRole
         </MessageHeader>
 
         {editing ? (
-          <div className="w-full space-y-2">
-            <Textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={2}
-              className="resize-none text-sm"
-              autoFocus
-            />
-            <div className="flex items-center gap-2">
-              <Button size="sm" className="h-7 gap-1 text-xs" disabled={saving} onClick={handleSaveEdit}>
-                <Check className="size-3" />
-                {saving ? 'Saving…' : 'Save'}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 gap-1 text-xs text-muted-foreground"
-                onClick={() => { setEditing(false); setDraft(message.body) }}
-              >
-                <X className="size-3" />
-                Cancel
-              </Button>
-            </div>
-          </div>
+          <InlineEditBox
+            initialBody={message.body}
+            onSave={saveEdit}
+            onCancel={() => setEditing(false)}
+            errorMessage="Failed to update message"
+            className="w-full"
+          />
         ) : (
           <>
             <Bubble align={isOwn ? 'end' : 'start'} variant={isOwn ? 'self' : 'muted'}>
@@ -404,11 +303,10 @@ function ChatMessageRow({ message, author, isOwn, canModify, canDelete, showRole
                 />
               </BubbleContent>
               <BubbleReactionsRow
-                messageId={message.id}
                 reactions={message.reactions}
                 memberMap={memberMap}
                 currentUserId={currentUserId}
-                onReacted={onReacted}
+                onToggle={react}
                 isOwn={isOwn}
               />
             </Bubble>
@@ -574,18 +472,6 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
     return sendMessageAndRefresh({ channelId, body, mentionedUids, references })
   }
 
-  async function handleDelete() {
-    if (!deleting) return
-    try {
-      await deleteMessageAndRefresh({ id: deleting.id, channelId })
-      toast.success('Message deleted')
-    } catch (err) {
-      toast.error(err.message || 'Failed to delete message')
-    } finally {
-      setDeleting(null)
-    }
-  }
-
   return (
     <div className="flex flex-1 flex-col min-h-0">
       <ScrollArea className="flex-1 min-h-0">
@@ -623,7 +509,7 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
                   memberMap={memberMap}
                   currentUserId={user?.id}
                   highlighted={m.id === highlightedId}
-                  onReacted={invalidate}
+                  onRefresh={invalidate}
                   onDeleted={setDeleting}
                   visibleTaskIds={visibleTaskIds}
                 />
@@ -655,25 +541,13 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
         />
       </div>
 
-      <AlertDialog open={!!deleting} onOpenChange={(v) => !v && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete message?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will remove the message from the conversation. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteMessageDialog
+        target={deleting}
+        noun="message"
+        place="the conversation"
+        onDelete={(m) => deleteMessageAndRefresh({ id: m.id, channelId })}
+        onClose={() => setDeleting(null)}
+      />
     </div>
   )
 }

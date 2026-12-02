@@ -227,3 +227,59 @@ describe('ChatThread composer', () => {
     expect(box()).toHaveFocus()
   })
 })
+
+const message = (fields) => ({
+  id: 'm1',
+  channel_id: 'ch-team',
+  author_user_id: 'u1',
+  body: 'first draft',
+  mentioned_uids: [],
+  entity_references: [],
+  chat_message_reactions: [],
+  created_at: '2026-07-01T10:00:00Z',
+  ...fields,
+})
+const threadReads = () => sb.calls.filter((c) => c.table === 'chat_messages' && c.method === 'select').length
+
+describe('ChatThread rows', () => {
+  it('saves an edit and refreshes the thread at once', async () => {
+    const user = userEvent.setup()
+    sb.answer('chat_messages', 'select', { data: [message()], error: null })
+    renderThread()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit message' }))
+    const editBox = screen.getByLabelText('Edit text')
+    await user.clear(editBox)
+    await user.type(editBox, 'second draft')
+    const readsBefore = threadReads()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByLabelText('Edit text')).not.toBeInTheDocument())
+    expect(sb.writes('chat_messages', 'update')[0].args[0]).toMatchObject({ body: 'second draft' })
+    await waitFor(() => expect(threadReads()).toBeGreaterThan(readsBefore))
+  })
+
+  it('lets a Member edit and delete only their own messages', async () => {
+    sb.answer('chat_messages', 'select', {
+      data: [message(), message({ id: 'm2', author_user_id: 'u2', body: 'from Tanya' })],
+      error: null,
+    })
+    renderThread()
+
+    await screen.findByText('from Tanya')
+    expect(screen.getAllByRole('button', { name: 'Edit message' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Delete message' })).toHaveLength(1)
+  })
+
+  it('deletes a message after confirming', async () => {
+    const user = userEvent.setup()
+    sb.answer('chat_messages', 'select', { data: [message()], error: null })
+    renderThread()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete message' }))
+    expect(screen.getByText('This will remove the message from the conversation. This cannot be undone.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => expect(sb.rpcs('soft_delete_chat_message')).toHaveLength(1))
+  })
+})
