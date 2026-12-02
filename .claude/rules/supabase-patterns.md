@@ -26,6 +26,11 @@ All tables use RLS. Queries are automatically scoped via the Supabase anon key +
 .eq('user_id', workspaceUserId)
 ```
 
+Writing a policy (enforced by `supabase/tests/rls_performance.test.sql`):
+- Call `auth.uid()` and the zero-argument helpers (`get_my_agency_user_id()`, `is_workspace_admin()`, `can_access_finance()`, …) as a scalar subquery, `(SELECT auth.uid())`, so they run once per statement, not once per row.
+- One permissive policy per table, command and role. To allow a second case, OR it into the existing policy instead of adding another.
+- Index every foreign key, leading with its columns.
+
 ## Joins and Relationships
 
 Use Supabase's PostgREST join syntax for related data:
