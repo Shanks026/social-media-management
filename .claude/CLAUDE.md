@@ -59,6 +59,8 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Workspace chat** (`/chat`, `src/api/chat.js`, `src/components/chat/`). One workspace channel plus 1:1 DMs. Gated by the `chat` flag in the UI and in the database (`is_chat_enabled_for_workspace()`). Task references respect task RLS; `task_reference_exists()` answers without leaking a title. Feature doc (build history): `documentation/features/feature-workspace-chat.md`.
 
+**Admin portal** (separate repo, `Shanks026/admin-tercero`). The Superadmin operator app (see `GLOSSARY.md`). Its own tables (prospect CRM) and functions (`admin_get_clients`, `admin_update_subscription`, …) live in the `admin` schema (spec #220): exposed through the Data API, no `anon` access, each table Superadmin-only by RLS and each function checking `public.is_superadmin()`. Tercero never calls them. Shared with Tercero and kept in `public`: `app_config` (maintenance flag), `user_feedback`, `is_superadmin()`. New admin-only objects go in `admin`.
+
 ## Gating
 
 - Read plan flags from `useSubscription()` (`src/api/useSubscription.js`); never query `agency_subscriptions` in a component.
