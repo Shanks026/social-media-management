@@ -38,7 +38,7 @@ FROM auth.users u
 WHERE u.email LIKE 'delivered+%@resend.dev';
 
 -- The owner's workspace: named and past onboarding, so sign-in lands on the app.
-UPDATE public.agency_subscriptions
+UPDATE public.agency_profile
 SET agency_name = 'Northwind Social',
     email = 'delivered+owner@resend.dev',
     onboarding_completed_at = now()

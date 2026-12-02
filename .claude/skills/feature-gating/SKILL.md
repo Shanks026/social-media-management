@@ -25,7 +25,7 @@ The only exception is **sidebar nav items**, which already have their own lock p
 
 ## Reading the Feature Flag
 
-Always use `useSubscription()`. Never query `agency_subscriptions` directly in components.
+Always use `useSubscription()`. Never query `agency_plan` directly in components.
 
 ```jsx
 import { useSubscription } from '@/api/useSubscription'
@@ -282,5 +282,5 @@ async function doSomething() {
 - [ ] Feature is disabled/non-interactive when flag is false
 - [ ] Lock icon present on the disabled element
 - [ ] Tooltip explains which plan unlocks it (`"Available on Velocity & Quantum"`)
-- [ ] `useSubscription()` used — no direct `agency_subscriptions` queries
+- [ ] `useSubscription()` used — no direct `agency_plan` queries
 - [ ] Tooltip uses shadcn `Tooltip` component, not `title=""` attribute

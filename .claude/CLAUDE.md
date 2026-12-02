@@ -35,7 +35,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Multi-surface tabs.** Feature tabs (`CampaignTab`, `DocumentsTab`, `TasksTab`, `ProposalTab`, `DeliverablesTab`) take an optional `clientId`: absent, the global page; present, scoped to that client inside `ClientProfileView`, which keeps its tab in the URL (`?tab=tasks`).
 
-**Deliverables (posts).** Versioned: `posts` points at its current `post_versions` row. Statuses change only through database functions. Flow, RPCs and media-deletion rule: `.claude/rules/post-versioning.md`. `DraftPostForm` (`src/pages/posts/DraftPostForm.jsx`) is a page and a dialog (`open` / `onOpenChange`; `clientId`, `initialCampaignId` pre-fill). Two publishing modes: one `target_date`, or per-platform `platform_schedules`; marking either published queues `send-platform-published-email` from the database (`mark_published` / `mark_platform_published`), not from the browser. Public review at `/review/:token` is unauthenticated: branding flags come from joining the token through `post_versions → posts → clients → agency_subscriptions`.
+**Deliverables (posts).** Versioned: `posts` points at its current `post_versions` row. Statuses change only through database functions. Flow, RPCs and media-deletion rule: `.claude/rules/post-versioning.md`. `DraftPostForm` (`src/pages/posts/DraftPostForm.jsx`) is a page and a dialog (`open` / `onOpenChange`; `clientId`, `initialCampaignId` pre-fill). Two publishing modes: one `target_date`, or per-platform `platform_schedules`; marking either published queues `send-platform-published-email` from the database (`mark_published` / `mark_platform_published`), not from the browser. Public review at `/review/:token` is unauthenticated: branding flags come from joining the token through `post_versions → posts → clients → agency_plan`.
 
 **Deliverable deletion.** RLS decides; the UI (`PostContent`, `DeliverableCard`) mirrors it. Owner/admin delete in any status; a Member deletes only their own deliverable while its current status is in `DELETABLE_POST_STATUSES`. `deletePost` deletes the row first, then touches storage, so a blocked delete never orphans media.
 
@@ -43,7 +43,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Campaigns** (`src/api/campaigns.js`). Plan-gated. Detail page shows KPIs, deliverables, budget and linked invoices. Public client review at `/campaign-review/:token` is unauthenticated: per-post tokens come from `share_tokens` through the review RPCs, not from a column on `post_versions`; decisions go through `submit_review_decision`.
 
-**Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage on `agency_subscriptions` is maintained by a trigger on `storage.objects`.
+**Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage (`agency_usage.current_storage_used`) is maintained by a trigger on `storage.objects`.
 
 **Finance** (`/finance`, `src/pages/finance/`). Invoices with PDF, expenses, ledger, expense subscriptions. **Billing** (`/billing`) is the agency's own Tercero subscription, separate from Finance.
 
@@ -59,11 +59,12 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Workspace chat** (`/chat`, `src/api/chat.js`, `src/components/chat/`). One workspace channel plus 1:1 DMs. Gated by the `chat` flag in the UI and in the database (`is_chat_enabled_for_workspace()`). Task references respect task RLS; `task_reference_exists()` answers without leaking a title. Feature doc (build history): `documentation/features/feature-workspace-chat.md`.
 
-**Admin portal** (separate repo, `Shanks026/admin-tercero`). The Superadmin operator app (see `GLOSSARY.md`). Its own tables (prospect CRM) and functions (`admin_get_clients`, `admin_update_subscription`, …) live in the `admin` schema (spec #220): exposed through the Data API, no `anon` access, each table Superadmin-only by RLS and each function checking `public.is_superadmin()`. Tercero never calls them. Shared with Tercero and kept in `public`: `app_config` (maintenance flag), `user_feedback`, `is_superadmin()`. New admin-only objects go in `admin`.
+**Admin portal** (separate repo, `Shanks026/admin-tercero`). The Superadmin operator app (see `GLOSSARY.md`). Its own tables (prospect CRM) and functions (`admin_get_clients`, `admin_update_subscription`, …) live in the `admin` schema (spec #220): exposed through the Data API, no `anon` access, each table Superadmin-only by RLS and each function checking `public.is_superadmin()`. Tercero never calls them. `admin_update_subscription` writes `agency_plan` only and refuses profile or usage fields. Shared with Tercero and kept in `public`: `app_config` (maintenance flag), `user_feedback`, `is_superadmin()`. New admin-only objects go in `admin`.
 
 ## Gating
 
-- Read plan flags from `useSubscription()` (`src/api/useSubscription.js`); never query `agency_subscriptions` in a component.
+- A Workspace's agency data is three tables, one row each, keyed by the Owner's `user_id`: `agency_profile` (name, logos, contact, signatory; the agency edits it), `agency_plan` (Plan, limits, flags, dates; only Tercero changes it) and `agency_usage` (storage counter, `next_invoice_number`). The app reads them through `fetchAgencyRow()` in `src/api/agency.js`; edge functions use `supabase/functions/_shared/branding.ts`.
+- Read plan flags from `useSubscription()` (`src/api/useSubscription.js`); never query `agency_plan` in a component.
 - Lock, do not hide: a feature the plan lacks shows disabled with a lock icon and a tooltip. Skill: `.claude/skills/feature-gating/SKILL.md`.
 - Some flags are also enforced in the database (chat). A UI gate alone is not enough for those.
 - The canonical matrix of flags per plan is `documentation/subscription-features-phase2.md`.

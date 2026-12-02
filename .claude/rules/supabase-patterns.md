@@ -94,6 +94,16 @@ Call them from `src/api` functions (the invoice sender sits beside its PDF in `s
 
 The Admin portal (a separate repo) owns the `admin` schema: its prospect CRM tables and the Superadmin functions. Tercero code never reads or calls them; `src/api` stays on `public`. A new admin-only object goes in `admin`, revoked from `anon`, Superadmin-only by RLS or by an `is_superadmin()` check, and gets an allow-list entry in `supabase/tests/definer_functions.test.sql` if it is a `SECURITY DEFINER` function. `supabase/tests/admin_schema.test.sql` checks the boundary. Objects both apps use (`app_config`, `user_feedback`, `is_superadmin()`) stay in `public`.
 
+## Agency tables
+
+A Workspace's agency data is split by who may write it (spec #232; terms in `GLOSSARY.md`), one row per Workspace keyed by the Owner's `user_id`:
+
+- `agency_profile`: name, logos, contact details, invoice signatory. Members UPDATE it; the signatory columns are Owner-only by trigger.
+- `agency_plan`: Plan, limits, feature flags, trial/subscription dates, `scheduled_for_deletion_at`. No user writes: only DEFINER functions, edge functions (service role) and `admin.admin_update_subscription`.
+- `agency_usage`: `current_storage_used` (kept by a trigger on `storage.objects`) and `next_invoice_number`, the one column users may UPDATE.
+
+Signup creates all three rows. `supabase/tests/agency_split.test.sql` is the contract. The old `agency_subscriptions` table is gone; never reintroduce a reader of it.
+
 ## Views
 
 `view_client_profitability` — read-only aggregated view for client financial metrics. Query it like a table:
