@@ -1,17 +1,10 @@
 import { formatDate, initials } from '@/lib/format'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
+import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
 import { ModeToggle } from './mode-toggle'
 import { useHeader } from './header-context'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { useSubscription } from '@/api/useSubscription'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useUrgentClients } from '@/api/clients'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
@@ -216,30 +209,7 @@ export function AppHeader({ agencySettings }) {
 
       {/* --- DESKTOP BREADCRUMBS SECTION --- */}
       <div className="hidden md:flex flex-col gap-1">
-        {header.breadcrumbs?.length > 0 && (
-          <Breadcrumb>
-            <BreadcrumbList className="font-normal">
-              {header.breadcrumbs.map((crumb, index) => {
-                const isLast = index === header.breadcrumbs.length - 1
-
-                return (
-                  <BreadcrumbItem key={index}>
-                    {crumb.href && !isLast ? (
-                      <BreadcrumbLink asChild>
-                        <Link to={crumb.href}>{crumb.label}</Link>
-                      </BreadcrumbLink>
-                    ) : (
-                      <BreadcrumbPage className="font-medium">
-                        {crumb.label}
-                      </BreadcrumbPage>
-                    )}
-                    {!isLast && <BreadcrumbSeparator />}
-                  </BreadcrumbItem>
-                )
-              })}
-            </BreadcrumbList>
-          </Breadcrumb>
-        )}
+        <HeaderBreadcrumbs breadcrumbs={header.breadcrumbs} />
       </div>
 
       {/* --- RIGHT ACTIONS SECTION --- */}
