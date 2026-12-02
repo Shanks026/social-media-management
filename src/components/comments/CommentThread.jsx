@@ -1,13 +1,12 @@
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { formatDate } from '@/lib/format'
-import { useMemo, useState, useRef, useEffect } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { toast } from 'sonner'
-import { Pencil, Trash2, X, Check, Plus, ArrowUp, SmilePlus, UserRoundPlus } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
-import { useTeamMembers } from '@/api/team'
+import { useMemberMap } from '@/api/team'
 import {
   useComments,
   useCreateComment,
@@ -17,110 +16,29 @@ import {
   toggleReaction,
   REACTION_EMOJIS,
 } from '@/api/comments'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { splitMentions, detectMention, MENTION_CLASS, MENTION_TEXT_CLASS, MY_MENTION_TEXT_CLASS } from '@/lib/mentions'
+import { splitMentions, MENTION_TEXT_CLASS, MY_MENTION_TEXT_CLASS } from '@/lib/mentions'
+import { MessageComposer } from '@/components/composer/MessageComposer'
 import { SYSTEM_ROLE_PALETTE } from '@/lib/team-roles'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { groupReactions } from '@/lib/reactions'
+import { ReactionPicker } from '@/components/thread/ReactionPicker'
+import { reactWith } from '@/components/thread/reactWith'
+import { InlineEditBox } from '@/components/thread/InlineEditBox'
+import { DeleteMessageDialog } from '@/components/thread/DeleteMessageDialog'
 
 // ─── Reactions ─────────────────────────────────────────────────────────────────
 
-function groupReactions(reactions, memberMap, currentUserId) {
-  const map = new Map()
-  for (const r of reactions) {
-    if (!map.has(r.emoji)) map.set(r.emoji, [])
-    map.get(r.emoji).push(r.user_id)
-  }
-  return Array.from(map.entries()).map(([emoji, userIds]) => ({
-    emoji,
-    count: userIds.length,
-    reactedByMe: userIds.includes(currentUserId),
-    reactorNames: userIds
-      .map((uid) => memberMap[uid]?.full_name || memberMap[uid]?.email || 'Someone')
-      .join(', '),
-  }))
-}
-
-// Lives in the action-icon row (with edit/delete) — just opens the emoji grid.
-// Not gated by canModify: any workspace member can react to any comment.
-function ReactionTriggerButton({ commentId, onReacted }) {
-  const [pickerOpen, setPickerOpen] = useState(false)
-
-  async function handlePick(emoji) {
-    setPickerOpen(false)
-    try {
-      await toggleReaction(commentId, emoji)
-      onReacted()
-    } catch (err) {
-      toast.error(err.message || 'Failed to react')
-    }
-  }
-
-  return (
-    <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className="text-muted-foreground hover:text-foreground p-1"
-          title="Add reaction"
-          aria-label="Add reaction"
-        >
-          <SmilePlus className="size-3.5" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto p-1.5">
-        <div className="grid grid-cols-6 gap-0.5">
-          {REACTION_EMOJIS.map((emoji) => (
-            <button
-              key={emoji}
-              onClick={() => handlePick(emoji)}
-              className="flex items-center justify-center size-8 rounded-md text-lg hover:bg-muted transition-colors"
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 // Renders nothing (no wrapper, no spacing) when a comment has zero reactions —
 // only comments that actually have reactions get the extra row.
-function ReactionPillsRow({ commentId, reactions, memberMap, currentUserId, onReacted }) {
+function ReactionPillsRow({ reactions, memberMap, currentUserId, onToggle }) {
   const grouped = useMemo(
-    () => groupReactions(reactions || [], memberMap, currentUserId),
+    () => groupReactions(reactions, memberMap, currentUserId),
     [reactions, memberMap, currentUserId],
   )
 
   if (grouped.length === 0) return null
-
-  async function handleToggle(emoji) {
-    try {
-      await toggleReaction(commentId, emoji)
-      onReacted()
-    } catch (err) {
-      toast.error(err.message || 'Failed to react')
-    }
-  }
 
   return (
     <div className="flex flex-wrap items-center gap-1 mt-1">
@@ -128,7 +46,7 @@ function ReactionPillsRow({ commentId, reactions, memberMap, currentUserId, onRe
         <Tooltip key={r.emoji}>
           <TooltipTrigger asChild>
             <button
-              onClick={() => handleToggle(r.emoji)}
+              onClick={() => onToggle(r.emoji)}
               className={cn(
                 'inline-flex items-center gap-1 rounded-full border border-transparent bg-muted px-1.5 py-0.5 text-[13px] transition-colors',
                 r.reactedByMe
@@ -171,29 +89,15 @@ function MentionedBody({ body, mentionNames, myMentionName }) {
 
 function CommentRow({ comment, author, mentionNames, myMentionName, memberMap, canModify, currentUserId, highlighted, onEdited, onDeleted }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(comment.body)
-  const [saving, setSaving] = useState(false)
   const isDeleted = !!comment.deleted_at
   const isAuthor = comment.author_user_id === currentUserId
   const name = author?.full_name || author?.email || 'Unknown'
+  const react = reactWith((emoji) => toggleReaction(comment.id, emoji), onEdited)
 
-  async function handleSaveEdit() {
-    const trimmed = draft.trim()
-    if (!trimmed || trimmed === comment.body) {
-      setEditing(false)
-      setDraft(comment.body)
-      return
-    }
-    setSaving(true)
-    try {
-      await updateComment(comment.id, trimmed)
-      onEdited()
-      setEditing(false)
-    } catch (err) {
-      toast.error(err.message || 'Failed to update comment')
-    } finally {
-      setSaving(false)
-    }
+  async function saveEdit(body) {
+    await updateComment(comment.id, body)
+    onEdited()
+    setEditing(false)
   }
 
   if (isDeleted) {
@@ -235,10 +139,10 @@ function CommentRow({ comment, author, mentionNames, myMentionName, memberMap, c
           {/* Actions — react is open to everyone; edit/delete gated by canModify/isAuthor */}
           {!editing && (
             <span className="ml-auto flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-              <ReactionTriggerButton commentId={comment.id} onReacted={onEdited} />
+              <ReactionPicker emojis={REACTION_EMOJIS} onPick={react} />
               {canModify && isAuthor && (
                 <button
-                  onClick={() => { setDraft(comment.body); setEditing(true) }}
+                  onClick={() => setEditing(true)}
                   className="text-muted-foreground hover:text-foreground p-1"
                   title="Edit"
                   aria-label="Edit comment"
@@ -261,41 +165,24 @@ function CommentRow({ comment, author, mentionNames, myMentionName, memberMap, c
         </div>
 
         {editing ? (
-          <div className="mt-1.5 space-y-2">
-            <Textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={3}
-              className="resize-none text-sm"
-              autoFocus
-            />
-            <div className="flex items-center gap-2">
-              <Button size="sm" className="h-7 gap-1 text-xs" disabled={saving} onClick={handleSaveEdit}>
-                <Check className="size-3" />
-                {saving ? 'Saving…' : 'Save'}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 gap-1 text-xs text-muted-foreground"
-                onClick={() => { setEditing(false); setDraft(comment.body) }}
-              >
-                <X className="size-3" />
-                Cancel
-              </Button>
-            </div>
-          </div>
+          <InlineEditBox
+            initialBody={comment.body}
+            onSave={saveEdit}
+            onCancel={() => setEditing(false)}
+            errorMessage="Failed to update comment"
+            rows={3}
+            className="mt-1.5"
+          />
         ) : (
           <MentionedBody body={comment.body} mentionNames={mentionNames} myMentionName={myMentionName} />
         )}
 
         {!editing && (
           <ReactionPillsRow
-            commentId={comment.id}
             reactions={comment.reactions}
             memberMap={memberMap}
             currentUserId={currentUserId}
-            onReacted={onEdited}
+            onToggle={react}
           />
         )}
       </div>
@@ -324,16 +211,10 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
   const { mutateAsync: removeComment } = useDeleteComment()
   const invalidate = useRefreshCommentThread({ entityType, entityId })
   const { data: comments = [], isLoading } = useComments({ entityType, entityId })
-  const { data: teamMembers = [] } = useTeamMembers()
+  const memberMap = useMemberMap()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const taRef = useRef(null)
-  const [body, setBody] = useState('')
-  const [sending, setSending] = useState(false)
   const [deleting, setDeleting] = useState(null)
-  const [pendingMentions, setPendingMentions] = useState([]) // [{ id, name, avatar_url }]
-  const [mention, setMention] = useState(null) // { at, caret, query } | null
-  const [activeIdx, setActiveIdx] = useState(0)
 
   // Deep-link from a comment_added notification (?comment=id) — scroll to and
   // briefly highlight the target comment once the thread has loaded, then clean
@@ -364,19 +245,6 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepLinkedId, isLoading, comments.length])
 
-  const memberMap = useMemo(() => {
-    const map = Object.fromEntries(teamMembers.map((m) => [m.member_user_id, m]))
-    if (user && !map[user.id]) {
-      map[user.id] = {
-        member_user_id: user.id,
-        full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
-        email: user.email,
-        avatar_url: user.user_metadata?.avatar_url || null,
-      }
-    }
-    return map
-  }, [teamMembers, user])
-
   // "@Full Name" (or email) token for the current user — used to distinguish
   // mentions of me from mentions of anyone else when rendering comment bodies.
   const myMentionName = useMemo(() => {
@@ -388,147 +256,20 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
   const mentionCandidates = useMemo(
     () =>
       Object.values(memberMap)
-        .filter((m) => m.member_user_id !== user?.id)
+        .filter((m) => m.id !== user?.id)
         .map((m) => ({
-          id: m.member_user_id,
+          id: m.id,
           name: m.full_name || m.email || 'Unknown',
           avatar_url: m.avatar_url || null,
         })),
     [memberMap, user?.id],
   )
 
-  const mentionQuery = mention?.query ?? ''
-  // Access-holders first, then everyone else, as one flat array — the keyboard
-  // navigation below indexes into this, so the two rendered groups have to be
-  // contiguous slices of a single ordered list rather than separate arrays.
-  const filteredMentions = !mention
-    ? []
-    : (() => {
-        const matches = mentionCandidates.filter((c) =>
-          c.name.toLowerCase().includes(mentionQuery.toLowerCase()),
-        )
-        if (!mentionAccessIds) return matches.map((m) => ({ ...m, hasAccess: true }))
-        const flagged = matches.map((m) => ({ ...m, hasAccess: mentionAccessIds.has(m.id) }))
-        return [...flagged.filter((m) => m.hasAccess), ...flagged.filter((m) => !m.hasAccess)]
-      })()
-  const mentionMenuOpen = !!mention && filteredMentions.length > 0
-
   function mentionNamesFor(comment) {
     return (comment.mentioned_uids || [])
       .map((uid) => memberMap[uid])
       .filter(Boolean)
       .map((m) => `@${m.full_name || m.email}`)
-  }
-
-  function handleBodyChange(e) {
-    const value = e.target.value
-    setBody(value)
-    const caret = e.target.selectionStart ?? value.length
-    setMention(detectMention(value, caret))
-    setActiveIdx(0)
-  }
-
-  function selectMention(member) {
-    if (!member || !mention) return
-    const insert = `@${member.name} `
-    const newBody = body.slice(0, mention.at) + insert + body.slice(mention.caret)
-    setBody(newBody)
-    setPendingMentions((prev) =>
-      prev.some((p) => p.id === member.id) ? prev : [...prev, member],
-    )
-    setMention(null)
-    requestAnimationFrame(() => {
-      const el = taRef.current
-      if (el) {
-        const pos = mention.at + insert.length
-        el.focus()
-        el.setSelectionRange(pos, pos)
-      }
-    })
-  }
-
-  function removeMention(member) {
-    setPendingMentions((prev) => prev.filter((p) => p.id !== member.id))
-    setBody((b) => b.replace(`@${member.name}`, '').replace(/[ \t]{2,}/g, ' '))
-  }
-
-  // "+" button: insert "@" at the caret, same as if the user typed it — opens the mention menu.
-  function handleMentionButtonClick() {
-    const el = taRef.current
-    const caret = el ? (el.selectionStart ?? body.length) : body.length
-    const before = body[caret - 1]
-    const needsSpace = caret > 0 && before && !/\s/.test(before)
-    const insert = `${needsSpace ? ' ' : ''}@`
-    const newBody = body.slice(0, caret) + insert + body.slice(caret)
-    const newCaret = caret + insert.length
-    setBody(newBody)
-    setMention(detectMention(newBody, newCaret))
-    setActiveIdx(0)
-    requestAnimationFrame(() => {
-      if (el) {
-        el.focus()
-        el.setSelectionRange(newCaret, newCaret)
-      }
-    })
-  }
-
-  async function handleSend() {
-    const trimmed = body.trim()
-    if (!trimmed) return
-    const mentionedUids = pendingMentions
-      .filter((m) => trimmed.includes(`@${m.name}`))
-      .map((m) => m.id)
-    setSending(true)
-    try {
-      await postComment({ entityType, entityId, body: trimmed, mentionedUids })
-      setBody('')
-      setPendingMentions([])
-    } catch (err) {
-      toast.error(err.message || 'Failed to post comment')
-    } finally {
-      setSending(false)
-    }
-  }
-
-  async function handleDelete() {
-    if (!deleting) return
-    try {
-      await removeComment({ id: deleting.id, entityType, entityId })
-      toast.success('Comment deleted')
-    } catch (err) {
-      toast.error(err.message || 'Failed to delete comment')
-    } finally {
-      setDeleting(null)
-    }
-  }
-
-  function handleKeyDown(e) {
-    if (mentionMenuOpen) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        setActiveIdx((i) => Math.min(i + 1, filteredMentions.length - 1))
-        return
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setActiveIdx((i) => Math.max(i - 1, 0))
-        return
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        e.preventDefault()
-        selectMention(filteredMentions[activeIdx])
-        return
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        setMention(null)
-        return
-      }
-    }
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault()
-      handleSend()
-    }
   }
 
   // `composerPosition`: 'bottom' (default, unchanged from every existing
@@ -605,131 +346,22 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
     <ScrollArea className="flex-1 min-h-0">{feedContent}</ScrollArea>
   )
 
-  // Pending-mention chips: identical in both modes, factored out so neither
-  // composer variant below repeats it.
-  const pendingMentionChips = pendingMentions.length > 0 && (
-    <div className="flex flex-wrap gap-1.5 mb-2">
-      {pendingMentions.map((m) => (
-        <span key={m.id} className={cn(MENTION_CLASS, 'inline-flex items-center gap-1 text-xs')}>
-          @{m.name}
-          <button
-            onClick={() => removeMention(m)}
-            className="hover:text-destructive"
-            aria-label={`Remove mention ${m.name}`}
-          >
-            <X className="size-3" />
-          </button>
-        </span>
-      ))}
-    </div>
-  )
-
-  // @mention autocomplete menu. Shared markup, but each composer variant
-  // renders it in a differently-positioned `relative` wrapper, so it's a
-  // function rather than a plain JSX const.
-  const mentionMenu = (openDirection) =>
-    mentionMenuOpen && (
-      <div
-        className={cn(
-          'absolute left-0 z-50 w-64 rounded-md border bg-popover shadow-lg p-1',
-          openDirection === 'down' ? 'top-full mt-2' : 'bottom-full mb-2',
-        )}
-      >
-        <div className="max-h-56 overflow-y-auto">
-          {filteredMentions.map((m, i) => {
-            // Headers are rendered inline at the boundary rather than by
-            // grouping into separate lists, so `i` stays the index the
-            // keyboard navigation uses.
-            const first = i === 0
-            const groupChanged = !first && filteredMentions[i - 1].hasAccess !== m.hasAccess
-            const showHeader = mentionAccessIds && (first || groupChanged)
-            return (
-              <div key={m.id}>
-                {showHeader && (
-                  <p className={cn(
-                    'px-2 pb-1 text-[11px] font-medium text-muted-foreground',
-                    first ? 'pt-1' : 'mt-1 border-t border-border/60 pt-2',
-                  )}>
-                    {m.hasAccess ? 'Has access' : 'Will be given access'}
-                  </p>
-                )}
-                <button
-                  onMouseDown={(e) => { e.preventDefault(); selectMention(m) }}
-                  onMouseEnter={() => setActiveIdx(i)}
-                  className={cn(
-                    'w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-left transition-colors',
-                    i === activeIdx ? 'bg-muted' : 'hover:bg-muted/60',
-                  )}
-                >
-                  <MemberAvatar member={m} size="size-5" />
-                  <span className="truncate">{m.name}</span>
-                  {mentionAccessIds && !m.hasAccess && (
-                    <UserRoundPlus className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
-                  )}
-                </button>
-              </div>
-            )
-          })}
-        </div>
-        {/* Says what the second group actually does, at the moment of choosing
-            — the grant is a real consequence and should not be discovered
-            after the fact. */}
-        {mentionAccessIds && filteredMentions.some((m) => !m.hasAccess) && (
-          <p className="border-t border-border/60 px-2 pt-2 pb-1 text-[11px] leading-relaxed text-muted-foreground">
-            Mentioning someone without access adds them as a participant — they
-            will be able to see and act on this task.
-          </p>
-        )}
-      </div>
-    )
-
-  // The original composer — InputGroup, rounded pill, icon buttons glued
-  // inside the field — used by both modes now. A custom single-row
-  // underline field (bottom border only, icons flanking it) was tried for
-  // 'top' and reverted; this is what posts and campaigns already use, and
-  // what tasks are going back to. Only the wrapper padding and the mention
-  // menu's open direction depend on `composerOnTop` — everything else about
-  // the field itself is identical between modes.
   const composer = (
-    <div className={cn('shrink-0', composerOnTop ? 'pb-3' : 'pt-3 mt-1')}>
-      {pendingMentionChips}
-      <InputGroup className="rounded-2xl">
-        {mentionMenu(composerOnTop ? 'down' : 'up')}
-        <InputGroupTextarea
-          ref={taRef}
-          value={body}
-          onChange={handleBodyChange}
-          onKeyDown={handleKeyDown}
-          placeholder="Write a comment… (@ to mention)"
-          rows={2}
-          aria-label="Write a comment"
-          className="min-h-14 field-sizing-fixed"
-        />
-        <InputGroupAddon align="block-end">
-          <InputGroupButton
-            variant="outline"
-            size="icon-sm"
-            className="rounded-full"
-            onClick={handleMentionButtonClick}
-            title="Mention a teammate"
-            aria-label="Mention a teammate"
-          >
-            <Plus className="size-4" />
-          </InputGroupButton>
-          <InputGroupButton
-            variant="default"
-            size="icon-sm"
-            className="ml-auto rounded-full"
-            disabled={sending || !body.trim()}
-            onClick={handleSend}
-            title={`Post comment (${navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl'} + Enter)`}
-            aria-label="Post comment"
-          >
-            <ArrowUp className="size-4" />
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-    </div>
+    <MessageComposer
+      // A fresh draft for each entity.
+      key={`${entityType}:${entityId}`}
+      onSend={({ body, mentions }) =>
+        postComment({ entityType, entityId, body, mentionedUids: mentions.map((m) => m.id) })
+      }
+      candidates={mentionCandidates}
+      accessIds={mentionAccessIds}
+      placeholder="Write a comment… (@ to mention)"
+      label="Write a comment"
+      sendLabel="Post comment"
+      errorMessage="Failed to post comment"
+      menuDirection={composerOnTop ? 'down' : 'up'}
+      className={composerOnTop ? 'pb-3' : 'pt-3 mt-1'}
+    />
   )
 
   return (
@@ -746,26 +378,13 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
         </>
       )}
 
-      {/* Delete confirm */}
-      <AlertDialog open={!!deleting} onOpenChange={(v) => !v && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete comment?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will remove the comment from the thread. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteMessageDialog
+        target={deleting}
+        noun="comment"
+        place="the thread"
+        onDelete={(c) => removeComment({ id: c.id, entityType, entityId })}
+        onClose={() => setDeleting(null)}
+      />
     </div>
   )
 }

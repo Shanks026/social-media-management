@@ -78,3 +78,34 @@ export function splitMentions(body, names) {
   }
   return segments
 }
+
+/**
+ * Which of the picked people the text still mentions. `names` is the whole
+ * roster, so "@Ann Marie" is read as Ann Marie and never also as Ann.
+ *
+ * @param {string} body
+ * @param {{ name: string }[]} picked
+ * @param {string[]} names every mentionable name, without the "@"
+ */
+export function mentionsIn(body, picked, names) {
+  const tokens = [...names, ...picked.map((p) => p.name)].map((n) => `@${n}`)
+  const found = new Set(
+    splitMentions(body, tokens).filter((s) => s.isMention).map((s) => s.text),
+  )
+  return picked.filter((p) => found.has(`@${p.name}`))
+}
+
+/**
+ * Remove the first mention of `name` from the text, leaving any longer name
+ * that starts with it alone ("@Ann" never cuts into "@Ann Marie").
+ */
+export function removeMentionText(body, name, names) {
+  const segments = splitMentions(body, [...names, name].map((n) => `@${n}`))
+  const index = segments.findIndex((s) => s.isMention && s.text === `@${name}`)
+  if (index === -1) return body
+  return segments
+    .filter((_, i) => i !== index)
+    .map((s) => s.text)
+    .join('')
+    .replace(/[ \t]{2,}/g, ' ')
+}
