@@ -4,6 +4,7 @@ import { sendEmail } from '../_shared/email.ts'
 import { reportEmailFailure } from '../_shared/emailFailure.ts'
 import { rotateReviewLink } from '../_shared/reviewLink.ts'
 import { getBranding } from '../_shared/branding.ts'
+import { authorizeApprovalEmail } from './authorize.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -54,45 +55,42 @@ serve(async (req) => {
     const serviceKey = Deno.env.get('SERVICE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     const supabase = createClient(supabaseUrl, serviceKey)
 
-    // The Version is read from the database; the body only names it. Callers:
-    //   - the database (service-role bearer, queued by deliverable_event or
-    //     update_post_status_by_token): any scenario below;
-    //   - Resend Link in the app (a user JWT): only a fresh review link for a
-    //     PENDING_APPROVAL Version, and only from an Owner/Admin of its workspace.
+    // The Version is read from the database; the body only names it. Who may
+    // call, and in what order it is checked, is in ./authorize.ts.
     const authHeader = req.headers.get('Authorization') || ''
     const isServiceCall = serviceKey !== '' && authHeader === `Bearer ${serviceKey}`
     const json = (status: number, payload: unknown) =>
       new Response(JSON.stringify(payload), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
     const versionId = body?.record?.id
-    if (!versionId) return json(400, { error: 'Missing record.id' })
-
-    const { data: record, error: recordError } = await supabase
-      .from('post_versions')
-      .select('id, post_id, client_id, created_by, title, status, target_date, client_notes')
-      .eq('id', versionId)
-      .maybeSingle()
-    if (recordError || !record) return json(404, { error: 'Post version not found' })
-
-    if (!isServiceCall) {
-      if (!authHeader) return json(401, { error: 'Missing Authorization header' })
-
-      const { data: { user }, error: userError } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''))
-      if (userError || !user) return json(401, { error: 'Invalid JWT' })
-
-      // As the caller: RLS shows only their workspace's Versions, and
-      // is_workspace_admin() reads their role.
-      const asCaller = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
-        global: { headers: { Authorization: authHeader } },
-      })
-      const [{ data: visible }, { data: isAdmin }] = await Promise.all([
-        asCaller.from('post_versions').select('id').eq('id', versionId).maybeSingle(),
-        asCaller.rpc('is_workspace_admin'),
-      ])
-      if (!visible || isAdmin !== true || record.status !== 'PENDING_APPROVAL') {
-        return json(403, { error: 'Only an Owner or Admin can resend the approval link of a deliverable awaiting approval' })
-      }
-    }
+    const auth = await authorizeApprovalEmail({ versionId, authHeader, isServiceCall }, {
+      getUser: async () => {
+        const { data, error } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''))
+        return { user: data?.user, error }
+      },
+      callerView: async () => {
+        // As the caller: RLS shows only their workspace's Versions, and
+        // is_workspace_admin() reads their role.
+        const asCaller = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
+          global: { headers: { Authorization: authHeader } },
+        })
+        const [{ data: visible }, { data: isAdmin }] = await Promise.all([
+          asCaller.from('post_versions').select('id').eq('id', versionId).maybeSingle(),
+          asCaller.rpc('is_workspace_admin'),
+        ])
+        return { visible: !!visible, isAdmin: isAdmin === true }
+      },
+      loadVersion: async () => {
+        const { data, error } = await supabase
+          .from('post_versions')
+          .select('id, post_id, client_id, created_by, title, status, target_date, client_notes')
+          .eq('id', versionId)
+          .maybeSingle()
+        return error ? null : data
+      },
+    })
+    if (!('record' in auth)) return json(auth.status, { error: auth.error })
+    const record = auth.record
 
     // Fetch the owner of the client to get their subscription/branding
     const { data: clientOwner } = await supabase
