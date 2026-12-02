@@ -2,7 +2,7 @@
 -- A DEFINER function runs as its owner, past RLS, so one that anon or
 -- authenticated can EXECUTE must authorize the caller itself, or be a public
 -- review-link endpoint that the token authorizes. This test lists every such
--- function in `public` and fails when one isn't on the reviewed allow-list
+-- function in `public` or `admin` and fails when one isn't on the reviewed allow-list
 -- below, or is callable by a wider role than its entry allows. Supabase's
 -- default privileges grant EXECUTE to anon and authenticated on every new
 -- function, so a new DEFINER function fails here until its PR either revokes
@@ -54,14 +54,14 @@ INSERT INTO allowed (fn, who, reason) VALUES
   ('my_workspace_client_ids()',                'authenticated', 'RLS helper: the caller''s workspace''s clients'),
   ('get_my_workspace_owner()',                 'authenticated', 'the caller''s own workspace Owner''s profile'),
 
-  -- Superadmin console: each checks is_superadmin first.
-  ('admin_get_clients()',                      'authenticated', 'superadmin only (#179: had no check)'),
-  ('admin_get_client_detail(uuid)',            'authenticated', 'superadmin only'),
-  ('admin_get_client_onboarding(uuid)',        'authenticated', 'superadmin only'),
-  ('admin_get_user_auth_info(uuid)',           'authenticated', 'superadmin only'),
-  ('admin_update_subscription(uuid,jsonb)',    'authenticated', 'superadmin only'),
-  ('admin_schedule_workspace_deletion(uuid,integer)', 'authenticated', 'superadmin only'),
-  ('admin_cancel_workspace_deletion(uuid)',    'authenticated', 'superadmin only'),
+  -- Admin portal (the admin schema, #223): each checks is_superadmin first.
+  ('admin.admin_get_clients()',                      'authenticated', 'superadmin only (#179: had no check)'),
+  ('admin.admin_get_client_detail(uuid)',            'authenticated', 'superadmin only'),
+  ('admin.admin_get_client_onboarding(uuid)',        'authenticated', 'superadmin only'),
+  ('admin.admin_get_user_auth_info(uuid)',           'authenticated', 'superadmin only'),
+  ('admin.admin_update_subscription(uuid,jsonb)',    'authenticated', 'superadmin only'),
+  ('admin.admin_schedule_workspace_deletion(uuid,integer)', 'authenticated', 'superadmin only'),
+  ('admin.admin_cancel_workspace_deletion(uuid)',    'authenticated', 'superadmin only'),
 
   -- Deliverables (ADR 0004): caller check, then deliverable_event.
   ('submit_for_internal_approval(uuid)',       'authenticated', 'the Version''s creator only'),
@@ -121,7 +121,7 @@ LANGUAGE sql AS $$
     SELECT p.oid::regprocedure::text AS fn,
            CASE WHEN has_function_privilege('anon', p.oid, 'EXECUTE') THEN 'anon' ELSE 'authenticated' END AS who
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public' AND p.prosecdef AND p.prorettype <> 'trigger'::regtype
+    WHERE n.nspname IN ('public', 'admin') AND p.prosecdef AND p.prorettype <> 'trigger'::regtype
       AND (has_function_privilege('anon', p.oid, 'EXECUTE')
            OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
   )
@@ -136,7 +136,7 @@ LANGUAGE sql AS $$
   UNION ALL
   SELECT p.oid::regprocedure::text, 'SECURITY DEFINER function without search_path'
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'public' AND p.prosecdef
+  WHERE n.nspname IN ('public', 'admin') AND p.prosecdef
     AND NOT EXISTS (SELECT 1 FROM unnest(coalesce(p.proconfig, '{}')) c WHERE c LIKE 'search_path=%')
 $$;
 
@@ -177,7 +177,7 @@ DO $$
 BEGIN
   -- … can't list every agency,
   BEGIN
-    PERFORM * FROM public.admin_get_clients();
+    PERFORM * FROM admin.admin_get_clients();
     RAISE EXCEPTION 'FAIL: a non-superadmin listed every agency';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
