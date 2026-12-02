@@ -31,7 +31,7 @@ Local sign-ins, password `tercero-local`, seeded by `supabase/seed.sql`: `delive
 
 ## Workflow
 
-The `mattpocock-skills` plugin drives non-trivial work, in this order: `grilling` with `domain-modeling` (settle the design, update `GLOSSARY.md` and ADRs) → spec → tickets → `implement-spec` or `tdd` → `code-review` → PR. Epic map and decisions: GitHub issue 69.
+The `mattpocock-skills` plugin drives non-trivial work, in this order: `grilling` with `domain-modeling` (settle the design, update `GLOSSARY.md` and ADRs) → `to-spec` → `to-tickets` → `implement-spec` or `tdd` → `code-review` → PR. Epic map and decisions: GitHub issue 69.
 
 When a change moves, renames or deletes code that `CLAUDE.md`, `.claude/CLAUDE.md`, a rule or a project skill names, update those docs in the same commit. `src/tests/docs/docDrift.test.js` fails when a named path, a route or an edge function drifts.
 

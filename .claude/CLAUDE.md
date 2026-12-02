@@ -70,18 +70,18 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 Under `supabase/functions/`; call from `src/api` with `supabase.functions.invoke`. All email goes through `sendEmail` in `supabase/functions/_shared/email.ts`, never Resend directly; it obeys `EMAIL_MODE` (ADR 0005). Production needs the `EMAIL_MODE=live` secret set before deploying a function that sends.
 
-- `send-approval-email` — queued by the database (`deliverable_event` via `queue_edge_function`, service-role bearer) on send-for-approval and on the Client's decision; also called by Resend Link with a user JWT (Owner/Admin, PENDING_APPROVAL only)
-- `send-client-welcome` — called from `createClient()` in `src/api/clients.js` after INSERT; requires JWT; returns 200 and skips when the client has no email
-- `send-signup-welcome` — called by `signUpOwner()` in `src/api/auth.js`; no JWT; takes `{ email, name }`
-- `send-platform-published-email` — queued by the database when a Deliverable or one of its platforms is marked published; service-role bearer only; skips internal clients
-- `send-campaign-review-email` — called from the campaign detail page when sharing the review link; authenticates with the service key inside
-- `send-proposal-email` — called from the proposals flow
-- `send-invoice-email` — called from `src/utils/downloadInvoicePDF.jsx` (Finance → Send via Email); authenticates with the service key inside, does not read the caller JWT
-- `send-renewal-request` — called from the renewal flow
-- `send-password-update-email` — called from `ForgotPasswordDialog` and `ChangePasswordDialog`
-- `send-feedback-notification` — internal feedback notifications
-- `send-task-assignment-email` — called from `src/api/tasks.js` after a task is created or reassigned; requires JWT and checks the caller belongs to the task's workspace
-- `send-team-welcome` — called from `src/api/auth.js` right after `join_team` succeeds; requires JWT
-- `delete-team-member` — removes a team member; requires JWT
-- `delete-workspace` — purges a workspace: pg_cron sweep (service-role bearer) or a superadmin from the admin portal (session JWT checked in code)
-- `toggle-maintenance` — flips the maintenance flag; called from the admin portal with an `x-admin-secret` header; requires JWT
+- `send-approval-email`: queued by the database (`deliverable_event` via `queue_edge_function`, service-role bearer) on send-for-approval and on the Client's decision; also called by Resend Link with a user JWT (Owner/Admin, PENDING_APPROVAL only)
+- `send-client-welcome`: called from `createClient()` in `src/api/clients.js` after INSERT; requires JWT; returns 200 and skips when the client has no email
+- `send-signup-welcome`: called by `signUpOwner()` in `src/api/auth.js`; no JWT; takes `{ email, name }`
+- `send-platform-published-email`: queued by the database when a Deliverable or one of its platforms is marked published; service-role bearer only; skips internal clients
+- `send-campaign-review-email`: called from the campaign detail page when sharing the review link; authenticates with the service key inside
+- `send-proposal-email`: called from `src/api/proposals.js`; authenticates with the service key inside
+- `send-invoice-email`: called from `src/utils/downloadInvoicePDF.jsx` (Finance → Send via Email); authenticates with the service key inside, does not read the caller JWT
+- `send-renewal-request`: called from `src/api/agency.js` when the agency asks to renew
+- `send-password-update-email`: called from `ForgotPasswordDialog` and `ChangePasswordDialog`
+- `send-feedback-notification`: called from `src/api/feedback.js` after feedback is submitted
+- `send-task-assignment-email`: called from `src/api/tasks.js` after a task is created or reassigned; requires JWT and checks the caller belongs to the task's workspace
+- `send-team-welcome`: called from `src/api/auth.js` right after `join_team` succeeds; requires JWT
+- `delete-team-member`: removes a team member; requires JWT
+- `delete-workspace`: purges a workspace: pg_cron sweep (service-role bearer) or a superadmin from the admin portal (session JWT checked in code)
+- `toggle-maintenance`: flips the maintenance flag; called from the admin portal with an `x-admin-secret` header; requires JWT
