@@ -5,7 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 //
 //  1. Cron batch sweep — invoked by pg_cron with the service-role key as the
 //     Bearer token. Purges every workspace whose grace period
-//     (agency_subscriptions.scheduled_for_deletion_at) has elapsed.
+//     (agency_plan.scheduled_for_deletion_at) has elapsed.
 //
 //  2. Superadmin immediate purge — invoked from the admin portal with the
 //     caller's session JWT and a { workspace_user_id, reason } body. Verifies
@@ -67,8 +67,8 @@ async function purgeWorkspace(admin: any, workspaceUserId: string) {
   }
   const deletedMemberIds = memberIds.filter((id) => !staying.has(id))
 
-  const { data: sub } = await admin
-    .from('agency_subscriptions')
+  const { data: profile } = await admin
+    .from('agency_profile')
     .select('logo_url, logo_horizontal_url, signature_url')
     .eq('user_id', workspaceUserId)
     .maybeSingle()
@@ -83,11 +83,11 @@ async function purgeWorkspace(admin: any, workspaceUserId: string) {
     'post-media': [], 'client-documents': [], 'proposal-files': [], 'note-media': [],
   }
 
-  if (sub) {
+  if (profile) {
     paths['post-media'].push(
-      pathFromPublicUrl(sub.logo_url, 'post-media')!,
-      pathFromPublicUrl(sub.logo_horizontal_url, 'post-media')!,
-      pathFromPublicUrl(sub.signature_url, 'post-media')!,
+      pathFromPublicUrl(profile.logo_url, 'post-media')!,
+      pathFromPublicUrl(profile.logo_horizontal_url, 'post-media')!,
+      pathFromPublicUrl(profile.signature_url, 'post-media')!,
     )
   }
   for (const c of clients || []) {
@@ -146,7 +146,9 @@ async function purgeWorkspace(admin: any, workspaceUserId: string) {
   await deleteRows(admin, 'agency_member_job_roles', 'workspace_id', workspaceUserId)
   await deleteRows(admin, 'agency_job_roles', 'workspace_id', workspaceUserId)
   await deleteRows(admin, 'agency_members', 'agency_user_id', workspaceUserId)
-  await deleteRows(admin, 'agency_subscriptions', 'user_id', workspaceUserId)
+  await deleteRows(admin, 'agency_usage', 'user_id', workspaceUserId)
+  await deleteRows(admin, 'agency_plan', 'user_id', workspaceUserId)
+  await deleteRows(admin, 'agency_profile', 'user_id', workspaceUserId)
 
   // Delete auth accounts (cascading chat, campaigns, proposals and the like).
   for (const memberId of deletedMemberIds) {
@@ -169,7 +171,7 @@ serve(async (req) => {
     // ── Mode 1: cron batch sweep (service-role bearer) ──
     if (auth === `Bearer ${serviceKey}`) {
       const { data: due, error } = await admin
-        .from('agency_subscriptions')
+        .from('agency_plan')
         .select('user_id')
         .not('scheduled_for_deletion_at', 'is', null)
         .lte('scheduled_for_deletion_at', new Date().toISOString())
@@ -214,12 +216,12 @@ serve(async (req) => {
     if (!sa) return json({ error: 'Forbidden' }, 403)
 
     // Confirm the target workspace exists before tearing it down.
-    const { data: targetSub } = await admin
-      .from('agency_subscriptions')
+    const { data: targetPlan } = await admin
+      .from('agency_plan')
       .select('user_id')
       .eq('user_id', targetId)
       .maybeSingle()
-    if (!targetSub) return json({ error: 'Workspace not found' }, 404)
+    if (!targetPlan) return json({ error: 'Workspace not found' }, 404)
 
     // Audit trail (surfaced in function logs): who purged what and why.
     console.log(`[immediate-purge] superadmin=${user.id} target=${targetId} reason=${JSON.stringify(reason)}`)

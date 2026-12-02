@@ -1,30 +1,11 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendEmail } from '../_shared/email.ts'
+import { getBranding } from '../_shared/branding.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-async function getBranding(supabase: any, userId: string) {
-  const { data: sub } = await supabase
-    .from('agency_subscriptions')
-    .select('agency_name, logo_url, logo_horizontal_url, branding_agency_sidebar, branding_powered_by')
-    .eq('user_id', userId)
-    .single()
-
-  const showAgency = sub?.branding_agency_sidebar ?? false
-  const poweredBy = sub?.branding_powered_by ?? true
-
-  return {
-    name: sub?.agency_name || 'Tercero',
-    logo: sub?.logo_url,
-    horizontalLogo: sub?.logo_horizontal_url,
-    showAgencyBranding: showAgency,
-    isVelocity: showAgency && poweredBy,
-    isQuantum: showAgency && !poweredBy,
-  }
 }
 
 function renderEmailHeader(branding: any) {
