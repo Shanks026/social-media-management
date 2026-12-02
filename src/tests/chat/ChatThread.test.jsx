@@ -45,7 +45,7 @@ beforeEach(() => {
   sb.answer('rpc.get_team_members', { data: TEAM, error: null })
   sb.answer('rpc.get_my_workspace_owner', { data: [OWNER], error: null })
   sb.answer('auth.getUser', { data: { user: { id: 'u1' } }, error: null })
-  sb.answer('agency_members', 'select', { data: { agency_user_id: 'owner-uid' }, error: null })
+  sb.answer('agency_members', 'select', { data: [{ agency_user_id: 'owner-uid', is_active: true }], error: null })
   sb.answer('chat_messages', 'select', { data: [], error: null })
   sb.answer('chat_messages', 'insert', { data: { id: 'new' }, error: null })
   sb.answer('tasks', 'select', { data: [TASK], error: null })
