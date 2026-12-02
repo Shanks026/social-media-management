@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   STATUSES,
   DELETABLE_STATUSES,
+  CONTENT_EDITABLE_STATUSES,
+  canEditContent,
   statusLabel,
   clientStatusLabel,
   displayStatus,
@@ -103,5 +105,25 @@ describe('clientStatusCounts', () => {
   it('skips zero counts', async () => {
     const { clientStatusCounts } = await import('@/lib/domain/deliverableStatus')
     expect(clientStatusCounts({ DRAFT: 0, SCHEDULED: 2 })).toEqual([['Scheduled', 2]])
+  })
+})
+
+describe("who may change a Deliverable's content", () => {
+  // Mirrors prevent_illegal_updates(); supabase/tests/content_edit_rule.test.sql
+  // checks the database side of the same table.
+  it('lets Owner/Admin edit until it goes to the Client', () => {
+    expect(CONTENT_EDITABLE_STATUSES).toEqual(['DRAFT', 'SUBMITTED', 'CHANGES_REQUESTED', 'READY'])
+    for (const s of STATUSES) {
+      expect(canEditContent(s, { isAdmin: true })).toBe(CONTENT_EDITABLE_STATUSES.includes(s))
+    }
+  })
+
+  it('lets a Member edit while drafting and when changes are requested', () => {
+    const editable = STATUSES.filter((s) => canEditContent(s, { isAdmin: false }))
+    expect(editable).toEqual(['DRAFT', 'CHANGES_REQUESTED'])
+  })
+
+  it('treats a missing status as a Draft', () => {
+    expect(canEditContent(undefined, { isAdmin: false })).toBe(true)
   })
 })

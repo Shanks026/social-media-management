@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { useApiMutation } from '@/api/mutation'
 import { uploadPostImage } from '@/api/storage'
+import { CONTENT_EDITABLE_STATUSES } from '@/lib/domain/deliverableStatus'
 import {
   postKeys,
   campaignKeys,
@@ -361,13 +362,17 @@ export async function updatePost(
       deliverable_type: deliverableType ?? null,
     })
     .eq('id', versionId)
-    .in('status', ['DRAFT', 'PENDING_APPROVAL', 'CHANGES_REQUESTED'])
+    // The same rule the database enforces (prevent_illegal_updates); a Member's
+    // narrower set is refused there with its own message.
+    .in('status', CONTENT_EDITABLE_STATUSES)
     .select()
 
   if (error) throw error
 
   if (data?.length === 0) {
-    throw new Error('Update failed: Only editable posts can be modified.')
+    throw new Error(
+      "This deliverable can't be edited once it's with the client. Ask for revisions to create a new version.",
+    )
   }
 
   // Update campaign_id on the posts row when postId is provided
