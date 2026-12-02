@@ -42,12 +42,6 @@ SET LOCAL ROLE authenticated;
 
 DO $$
 BEGIN
-  BEGIN
-    PERFORM public.set_agency_plan('11111111-1111-4111-8111-111111111111', 'quantum');
-    RAISE EXCEPTION 'FAIL: outsider could call set_agency_plan';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-
   IF EXISTS (SELECT 1 FROM public.get_proposals_with_totals(p_client_id => NULL)
              WHERE title = 'Secret retainer pitch') THEN
     RAISE EXCEPTION 'FAIL: outsider can read another workspace''s proposals';
@@ -88,15 +82,6 @@ BEGIN
 END $$;
 
 RESET ROLE;
-DO $$
-BEGIN
-  IF (SELECT plan_name FROM agency_subscriptions WHERE user_id = '11111111-1111-4111-8111-111111111111') <> 'trial' THEN
-    RAISE EXCEPTION 'FAIL: the plan changed';
-  END IF;
-  IF NOT has_function_privilege('service_role', 'public.set_agency_plan(uuid,text)', 'execute') THEN
-    RAISE EXCEPTION 'FAIL: the service role lost set_agency_plan';
-  END IF;
-END $$;
 
 \echo 'rpc_workspace_param: all assertions passed'
 ROLLBACK;

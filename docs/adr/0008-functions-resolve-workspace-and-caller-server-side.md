@@ -11,7 +11,7 @@ A database function that acts on "the caller's workspace" finds it with `get_my_
 ## Consequences
 
 - These drop their parameter and resolve inside: `get_global_calendar`, `get_clients_with_pipeline`, `get_campaigns_with_post_summary`, `get_proposals_with_totals`, `generate_invoice_from_template`, `get_team_members`, `get_removed_members`. `create_post_draft_v3` and `create_revision_version` drop `p_user_id` and stamp `created_by = auth.uid()`, which matters because `created_by` decides whether a Member may delete a Deliverable.
-- The no-op `increment_storage_used` / `decrement_storage_used` are dropped. `set_agency_plan` stays service-only.
+- The no-op `increment_storage_used` / `decrement_storage_used` are dropped. `set_agency_plan` stays service-only (later dropped in #221: nothing called it).
 - Exceptions keep a workspace parameter on purpose: internal helpers that users can't call (`emit_notifications`, `workspace_admin_uids`, `storage_workspace_for`, `workspace_purge_storage_objects`), and `is_chat_enabled_for_workspace`, which RLS policies call with the row's workspace, so users need execute. It reveals one boolean.
 - **Rollout is expand → contract:** add each new signature beside the old one, which keeps its #169 check and delegates; switch `src/api`; deploy; then drop the old signatures. PostgREST picks the overload by argument names, so old and new bundles both work during the switch.
 - A SQL privilege test lists every DEFINER function that `anon` or `authenticated` can execute and fails on any that isn't on a reviewed allow-list. A new user-callable DEFINER function is a visible change in its PR.

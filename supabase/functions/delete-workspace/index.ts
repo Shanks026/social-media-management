@@ -143,7 +143,6 @@ async function purgeWorkspace(admin: any, workspaceUserId: string) {
   await deleteRows(admin, 'prospects', 'user_id', workspaceUserId)
   await deleteRows(admin, 'agency_invites', 'agency_user_id', workspaceUserId)
   await deleteRows(admin, 'user_feedback', 'workspace_user_id', workspaceUserId)
-  await deleteRows(admin, 'admin_feedback', 'user_id', workspaceUserId)
   await deleteRows(admin, 'agency_member_job_roles', 'workspace_id', workspaceUserId)
   await deleteRows(admin, 'agency_job_roles', 'workspace_id', workspaceUserId)
   await deleteRows(admin, 'agency_members', 'agency_user_id', workspaceUserId)
