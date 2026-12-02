@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Image,
 } from '@react-pdf/renderer'
-import { registerPdfFonts } from '@/lib/pdf'
+import { PoweredBy, registerPdfFonts } from '@/lib/pdf'
 import { clientStatusCounts } from '@/lib/domain/deliverableStatus'
 
 registerPdfFonts()
@@ -110,6 +110,7 @@ export default function ClientReportPDF({
   agencyLogoUrl,
   agencyEmail,
   agencyWebsite,
+  poweredBy = true,
   generatedOn,
 }) {
   const client = report?.client || {}
@@ -227,6 +228,7 @@ export default function ClientReportPDF({
         {/* Footer */}
         <View style={s.footer} fixed>
           <Text style={s.footerText}>{agencyEmail || ''}</Text>
+          {poweredBy ? <PoweredBy style={s.footerText} /> : null}
           <Text style={s.footerText}>{agencyWebsite || agencyName || ''}</Text>
         </View>
       </Page>

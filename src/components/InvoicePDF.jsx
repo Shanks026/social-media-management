@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Image,
 } from '@react-pdf/renderer'
-import { registerPdfFonts } from '@/lib/pdf'
+import { PoweredBy, registerPdfFonts, showPoweredBy } from '@/lib/pdf'
 
 registerPdfFonts()
 
@@ -319,10 +319,8 @@ export default function InvoicePDF({ invoice, agency = {}, terceroLogoDataUrl = 
             {agency.email ? <Text style={s.footerText}>{agency.email}</Text> : null}
           </View>
           <View style={[s.footerSide, { alignItems: 'center' }]}>
-            {/* Velocity (basic whitelabel) keeps a subtle Tercero mark; Quantum & Ignite do not */}
-            {agency.basic_whitelabel_enabled && terceroLogoDataUrl ? (
-              <Image src={terceroLogoDataUrl} style={{ height: 8, maxWidth: 52, objectFit: 'contain', opacity: 0.4 }} />
-            ) : null}
+            {/* The plan decides: branding_powered_by (off on Quantum). */}
+            {showPoweredBy(agency) ? <PoweredBy style={s.footerText} /> : null}
           </View>
           <View style={[s.footerSide, { alignItems: 'flex-end' }]}>
             {agency.agency_website ? (

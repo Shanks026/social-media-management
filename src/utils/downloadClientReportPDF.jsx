@@ -1,11 +1,11 @@
 import ClientReportPDF from '@/components/reports/ClientReportPDF'
-import { downloadPdf, pdfFileName, resolvePdfImage } from '@/lib/pdf'
+import { downloadPdf, pdfFileName, resolvePdfImage, showPoweredBy } from '@/lib/pdf'
 
 /**
  * Generate and download a per-client report PDF.
  *
  * @param {object} report   – payload from get_client_report RPC
- * @param {object} agency   – { agency_name, logo_url, email, website }
+ * @param {object} agency   – { agency_name, logo_url, email, website, branding_powered_by }
  * @param {Date}   [generatedOn]
  */
 export async function downloadClientReportPDF(report, agency = {}, generatedOn = new Date()) {
@@ -19,6 +19,7 @@ export async function downloadClientReportPDF(report, agency = {}, generatedOn =
       agencyEmail={agency.email}
       agencyWebsite={agency.website}
       generatedOn={generatedOn}
+      poweredBy={showPoweredBy(agency)}
     />,
     pdfFileName('Report', report?.client?.name || 'Client', generatedOn),
   )

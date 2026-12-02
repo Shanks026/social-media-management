@@ -1,5 +1,5 @@
 import CampaignReportPDF from '@/components/campaigns/CampaignReportPDF'
-import { downloadPdf, pdfFileName, resolvePdfImage } from '@/lib/pdf'
+import { downloadPdf, pdfFileName, resolvePdfImage, showPoweredBy } from '@/lib/pdf'
 
 /**
  * Generate and download a campaign's report.
@@ -8,7 +8,7 @@ import { downloadPdf, pdfFileName, resolvePdfImage } from '@/lib/pdf'
  * @param {object} opts.campaign
  * @param {object} opts.analytics – useCampaignAnalytics() data
  * @param {object[]} opts.posts   – the campaign's Deliverables
- * @param {object} opts.agency    – { agency_name, logo_url }
+ * @param {object} opts.agency    – { agency_name, logo_url, branding_powered_by }
  */
 export async function downloadCampaignReportPDF({ campaign, analytics, posts, agency = {} }) {
   const agencyLogoUrl = await resolvePdfImage(agency.logo_url)
@@ -20,6 +20,7 @@ export async function downloadCampaignReportPDF({ campaign, analytics, posts, ag
       posts={posts}
       agencyName={agency.agency_name ?? 'Tercero'}
       agencyLogoUrl={agencyLogoUrl}
+      poweredBy={showPoweredBy(agency)}
     />,
     pdfFileName('Campaign', campaign.name),
   )

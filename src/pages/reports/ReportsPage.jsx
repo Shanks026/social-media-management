@@ -58,6 +58,7 @@ export default function ReportsPage() {
       logo_url: sub?.logo_horizontal_url || sub?.logo_url || null,
       email: sub?.email || '',
       website: sub?.agency_website || '',
+      branding_powered_by: sub?.branding_powered_by ?? true,
     }),
     [sub],
   )

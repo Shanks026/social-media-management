@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Image,
 } from '@react-pdf/renderer'
-import { registerPdfFonts } from '@/lib/pdf'
+import { PoweredBy, registerPdfFonts, showPoweredBy } from '@/lib/pdf'
 
 registerPdfFonts()
 
@@ -210,7 +210,6 @@ export default function ProposalPDF({ proposal = {}, agency = {}, terceroLogoDat
   const total = lineItems.reduce((sum, li) => sum + (parseFloat(li.amount) || 0), 0)
   const recipientName = proposal.client_name || proposal.prospect_name || null
   const showAgencyBranding = agency.branding_agency_sidebar ?? false
-  const showPoweredBy = agency.branding_powered_by ?? true
 
   return (
     <Document>
@@ -336,9 +335,10 @@ export default function ProposalPDF({ proposal = {}, agency = {}, terceroLogoDat
         )}
 
         {/* ── Footer ── */}
-        {showAgencyBranding ? null : showPoweredBy ? (
+        {/* The plan decides: branding_powered_by (off on Quantum). */}
+        {showPoweredBy(agency) ? (
           <View style={s.footer}>
-            <Text style={s.footerText}>Powered by Tercero</Text>
+            <PoweredBy style={s.footerText} />
           </View>
         ) : null}
 

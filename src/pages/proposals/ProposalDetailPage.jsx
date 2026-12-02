@@ -267,6 +267,7 @@ export default function ProposalDetailPage() {
       logo_url: sub?.logo_url || null,
       logo_horizontal_url: sub?.logo_horizontal_url || null,
       branding_agency_sidebar: sub?.branding_agency_sidebar ?? false,
+      branding_powered_by: sub?.branding_powered_by ?? true,
     }),
     [sub],
   )

@@ -6,7 +6,7 @@ import {
   StyleSheet,
   Image,
 } from '@react-pdf/renderer'
-import { registerPdfFonts } from '@/lib/pdf'
+import { PoweredBy, registerPdfFonts } from '@/lib/pdf'
 import { format } from 'date-fns'
 import { clientStatusCounts, clientStatusLabel } from '@/lib/domain/deliverableStatus'
 
@@ -184,6 +184,7 @@ export default function CalendarReportPDF({
   agencyName,
   agencyLogoUrl,
   period,
+  poweredBy = true,
 }) {
   const { days, summary } = reportData
 
@@ -290,7 +291,7 @@ export default function CalendarReportPDF({
           <Text style={s.footerText}>
             Generated {format(new Date(), 'MMM d, yyyy')}
           </Text>
-          <Text style={s.footerText}>Tercero · Content Calendar</Text>
+          {poweredBy ? <PoweredBy style={s.footerText} /> : null}
         </View>
       </Page>
     </Document>

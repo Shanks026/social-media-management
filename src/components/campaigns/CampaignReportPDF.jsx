@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Image,
 } from '@react-pdf/renderer'
-import { registerPdfFonts } from '@/lib/pdf'
+import { PoweredBy, registerPdfFonts } from '@/lib/pdf'
 import { format, parseISO } from 'date-fns'
 import { statusLabel as campaignStatusLabel } from '@/lib/domain/campaignStatus'
 
@@ -190,6 +190,7 @@ export default function CampaignReportPDF({
   posts = [],
   agencyName,
   agencyLogoUrl,
+  poweredBy = true,
 }) {
   const platformEntries = Object.entries(analytics?.platform_distribution ?? {})
   const hasBudget = analytics?.budget != null
@@ -382,7 +383,7 @@ export default function CampaignReportPDF({
           <Text style={s.footerText}>
             Generated {format(new Date(), 'MMM d, yyyy')}
           </Text>
-          <Text style={s.footerText}>Tercero · Campaign Report</Text>
+          {poweredBy ? <PoweredBy style={s.footerText} /> : null}
         </View>
       </Page>
     </Document>

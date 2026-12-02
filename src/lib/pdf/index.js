@@ -3,3 +3,5 @@
 export { registerPdfFonts, PDF_FONT_FAMILY } from './fonts'
 export { isSvgUrl, rasterizeSvg, resolvePdfImage, terceroMark } from './images'
 export { pdfFileName, renderPdf, saveBlob, downloadPdf } from './download'
+export { showPoweredBy } from './branding'
+export { PoweredBy } from './PoweredBy'
