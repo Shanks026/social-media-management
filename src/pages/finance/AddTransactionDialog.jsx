@@ -56,8 +56,8 @@ import {
 } from '@/components/ui/popover'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-// Lazy-imported to avoid circular dep — CreateInvoiceDialog is a heavy component
-// Note: CreateInvoiceDialog is NOT mounted here; parent handles it via onCreateInvoice callback
+// Lazy-imported to avoid circular dep — InvoiceDialog is a heavy component
+// Note: InvoiceDialog is NOT mounted here; parent handles it via onCreateInvoice callback
 
 const transactionSchema = z.object({
   type: z.enum(['INCOME', 'EXPENSE']),
@@ -186,7 +186,7 @@ export function AddTransactionDialog({
   const isInvoiceRequired =
     !editingData && type === 'INCOME' && clientId && !isInternalClient
 
-  // The prefill values for CreateInvoiceDialog when redirecting
+  // The prefill values for InvoiceDialog when redirecting
   const invoicePrefill = useMemo(
     () => ({
       clientId: clientId || '',
@@ -521,7 +521,7 @@ export function AddTransactionDialog({
                     size="sm"
                     className="w-full gap-2 bg-amber-600 hover:bg-amber-700 text-white"
                     onClick={() => {
-                      // Close this dialog first, then signal parent to open CreateInvoiceDialog
+                      // Close this dialog first, then signal parent to open InvoiceDialog
                       onOpenChange(false)
                       if (onCreateInvoice) {
                         // Small delay ensures the closing animation completes before

@@ -30,6 +30,30 @@ export const PARTIALLY_PUBLISHED = 'PARTIALLY_PUBLISHED'
  */
 export const DELETABLE_STATUSES = ['DRAFT', 'SUBMITTED', 'ARCHIVED']
 
+// The status tabs a Deliverable list offers, in the order the lists show them.
+const FILTER_STATUSES = [
+  'DRAFT',
+  'SUBMITTED',
+  'CHANGES_REQUESTED',
+  'READY',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'SCHEDULED',
+  'NEEDS_REVISION',
+  PARTIALLY_PUBLISHED,
+  'DELIVERED',
+  'PUBLISHED',
+  'ARCHIVED',
+]
+
+// Client approval never happens on the Internal Account.
+const CLIENT_APPROVAL_ONLY = ['PENDING_APPROVAL', 'NEEDS_REVISION']
+
+/** The statuses a Deliverable list can filter by; `internal` for the Internal Account. */
+export function filterStatuses({ internal = false } = {}) {
+  return internal ? FILTER_STATUSES.filter((s) => !CLIENT_APPROVAL_ONLY.includes(s)) : FILTER_STATUSES
+}
+
 const LABELS = {
   DRAFT: 'Draft',
   SUBMITTED: 'Submitted',

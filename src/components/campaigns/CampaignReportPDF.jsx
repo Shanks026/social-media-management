@@ -6,32 +6,12 @@ import {
   View,
   StyleSheet,
   Image,
-  Font,
 } from '@react-pdf/renderer'
+import { PoweredBy, registerPdfFonts } from '@/lib/pdf'
 import { format, parseISO } from 'date-fns'
 import { statusLabel as campaignStatusLabel } from '@/lib/domain/campaignStatus'
 
-Font.register({
-  family: 'Inter',
-  fonts: [
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjQ.ttf',
-      fontWeight: 400,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjQ.ttf',
-      fontWeight: 500,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjQ.ttf',
-      fontWeight: 600,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjQ.ttf',
-      fontWeight: 700,
-    },
-  ],
-})
+registerPdfFonts()
 
 const C = {
   bg: '#FFFFFF',
@@ -210,6 +190,7 @@ export default function CampaignReportPDF({
   posts = [],
   agencyName,
   agencyLogoUrl,
+  poweredBy = true,
 }) {
   const platformEntries = Object.entries(analytics?.platform_distribution ?? {})
   const hasBudget = analytics?.budget != null
@@ -402,7 +383,7 @@ export default function CampaignReportPDF({
           <Text style={s.footerText}>
             Generated {format(new Date(), 'MMM d, yyyy')}
           </Text>
-          <Text style={s.footerText}>Tercero · Campaign Report</Text>
+          {poweredBy ? <PoweredBy style={s.footerText} /> : null}
         </View>
       </Page>
     </Document>

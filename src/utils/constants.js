@@ -37,6 +37,8 @@ export const EXPENSE_CATEGORIES = [
 ]
 
 // --- INVOICE CATEGORIES ---
+export const PAYMENT_TERMS = ['Due on Receipt', 'Net 15', 'Net 30', 'Net 60']
+
 export const INVOICE_CATEGORIES = [
   'Retainer',
   'Project Fee',

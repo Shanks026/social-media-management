@@ -208,7 +208,7 @@ const isFiltered = Boolean(searchQuery || activeFilter !== 'all')
 - **Icon:** `StickyNote`
 - **Title (empty):** `"No notes yet"`
 - **Description (empty):** `"Capture important reminders, action items, or client instructions here."`
-- **CTA:** `"New Note"` → open `CreateNoteDialog`
+- **CTA:** `"New Note"` → create a note and open its editor page (`useCreateNote`, then `/operations/notes/:noteId`)
 - **Title (filtered):** `"No notes found"`
 - **Description (filtered):** `"No notes match your current filters."`
 
@@ -295,7 +295,7 @@ import {
 
 ```jsx
 // ❌ Don't use alert() or custom notification state
-// ❌ Don't use a different component (e.g. custom EmptyState.jsx) — use <Empty> from ui/
+// ❌ Don't use a different component (e.g. a custom empty-state component) — use <Empty> from ui/
 // ❌ Don't omit animate-in on full section empty states
 // ❌ Don't use variant="default" or variant="solid" on CTA buttons — use "outline" or "link"
 // ❌ Don't show the same text for filtered vs. unfiltered empty states

@@ -6,20 +6,11 @@ import {
   View,
   StyleSheet,
   Image,
-  Font,
 } from '@react-pdf/renderer'
+import { PoweredBy, registerPdfFonts } from '@/lib/pdf'
 import { clientStatusCounts } from '@/lib/domain/deliverableStatus'
 
-/* ── Register Inter (full glyph set, incl. ₹ U+20B9) — same fix as InvoicePDF ── */
-Font.register({
-  family: 'Inter',
-  fonts: [
-    { src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Regular.woff', fontWeight: 400 },
-    { src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Medium.woff', fontWeight: 500 },
-    { src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-SemiBold.woff', fontWeight: 600 },
-    { src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Bold.woff', fontWeight: 700 },
-  ],
-})
+registerPdfFonts()
 
 const C = {
   bg: '#FFFFFF',
@@ -119,6 +110,7 @@ export default function ClientReportPDF({
   agencyLogoUrl,
   agencyEmail,
   agencyWebsite,
+  poweredBy = true,
   generatedOn,
 }) {
   const client = report?.client || {}
@@ -236,6 +228,7 @@ export default function ClientReportPDF({
         {/* Footer */}
         <View style={s.footer} fixed>
           <Text style={s.footerText}>{agencyEmail || ''}</Text>
+          {poweredBy ? <PoweredBy style={s.footerText} /> : null}
           <Text style={s.footerText}>{agencyWebsite || agencyName || ''}</Text>
         </View>
       </Page>

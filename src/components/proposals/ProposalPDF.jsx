@@ -6,31 +6,10 @@ import {
   View,
   StyleSheet,
   Image,
-  Font,
 } from '@react-pdf/renderer'
+import { PoweredBy, registerPdfFonts, showPoweredBy } from '@/lib/pdf'
 
-/* ── Register Inter ── */
-Font.register({
-  family: 'Inter',
-  fonts: [
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjQ.ttf',
-      fontWeight: 400,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjQ.ttf',
-      fontWeight: 500,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjQ.ttf',
-      fontWeight: 600,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjQ.ttf',
-      fontWeight: 700,
-    },
-  ],
-})
+registerPdfFonts()
 
 /* ── Colours ── */
 const C = {
@@ -231,7 +210,6 @@ export default function ProposalPDF({ proposal = {}, agency = {}, terceroLogoDat
   const total = lineItems.reduce((sum, li) => sum + (parseFloat(li.amount) || 0), 0)
   const recipientName = proposal.client_name || proposal.prospect_name || null
   const showAgencyBranding = agency.branding_agency_sidebar ?? false
-  const showPoweredBy = agency.branding_powered_by ?? true
 
   return (
     <Document>
@@ -357,9 +335,10 @@ export default function ProposalPDF({ proposal = {}, agency = {}, terceroLogoDat
         )}
 
         {/* ── Footer ── */}
-        {showAgencyBranding ? null : showPoweredBy ? (
+        {/* The plan decides: branding_powered_by (off on Quantum). */}
+        {showPoweredBy(agency) ? (
           <View style={s.footer}>
-            <Text style={s.footerText}>Powered by Tercero</Text>
+            <PoweredBy style={s.footerText} />
           </View>
         ) : null}
 

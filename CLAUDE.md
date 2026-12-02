@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+**Tercero** is a React 19 + Supabase SPA for social media agency management: clients, deliverables, campaigns, tasks, finance, proposals, chat. Client-side only (no SSR), plain JavaScript (no TypeScript), `@` aliases `./src`.
+
+The architecture map is `.claude/CLAUDE.md` (auto-loaded). Conventions are in `.claude/rules/`, decisions in `docs/adr/`, domain language in `GLOSSARY.md`, feature history in `documentation/features/`.
 
 ## Commands
 
@@ -8,68 +10,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npx supabase start    # Local Supabase stack (Docker); first run applies migrations + seed
 npm run env:local     # Write .env.development.local from the running stack (git-ignored)
 npm run dev           # Vite dev server against the LOCAL stack only (refuses a non-local URL)
-npm run dev:prod      # Dev server against PRODUCTION — the only sanctioned way to do that
+npm run dev:prod      # Dev server against PRODUCTION, the only sanctioned way to do that
 npx supabase db reset # Rebuild the local DB from migrations + supabase/seed.sql
 npm run build         # Production build
-npm run lint          # Run ESLint
-npm run preview       # Preview production build locally
-npm test              # Run tests once (vitest run)
-npm run test:watch    # Run tests in watch mode
+npm run lint          # ESLint
+npm test              # Vitest once; tests live in src/tests/, one file: npx vitest run src/tests/<dir>/<file>
 ```
 
-Tests use **Vitest** + jsdom. Test files live in `src/tests/`. Run a single file: `npx vitest run src/tests/campaigns/phase1.test.jsx`.
+`.env` holds production values (`build`, `dev:prod`); `.env.development.local` overrides it for `npm run dev`. Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_URL` (base URL for invite links).
 
-## What This Is
+Local sign-ins, password `tercero-local`, seeded by `supabase/seed.sql`: `delivered+owner@resend.dev`, `delivered+admin@resend.dev`, `delivered+member@resend.dev`. Local auth emails land in Mailpit (http://127.0.0.1:54324); edge-function email follows `EMAIL_MODE=redirect` from `config.toml`. Studio: http://127.0.0.1:54323.
 
-**Tercero** — a React 19 + Supabase SPA for social media agency management. Client-side only (no SSR). The `@` alias maps to `./src`. Plain JavaScript throughout — no TypeScript.
+## What bites
 
-Full architecture reference: **`.claude/CLAUDE.md`** (auto-loaded). Feature reference docs: **`documentation/features/`**.
+- **Workspace, not user.** Every team member shares the owner's UID as `workspaceUserId`. Scope every DB query with `workspaceUserId` from `useAuth()` or `resolveWorkspace()`, never `user.id`. SQL policies use `get_my_agency_user_id()`. (ADR 0001)
+- **`created_by` is the real caller.** Set it to `auth.uid()` (`(await supabase.auth.getUser()).data.user.id` in a mutation function). It differs from `workspaceUserId` for invited members.
+- **API layer split.** Components call hooks and functions from `src/api/`; they never import `supabase`, `useQuery` or `useMutation` (lint enforces it). Reads are `useXxx()` hooks, mutations are plain `createXxx` / `updateXxx` functions wrapped by a `useApiMutation` hook that owns invalidation. Rules: `.claude/rules/api-conventions.md`. (ADR 0007)
+- **Two gates.** Plan flags come from `useSubscription()`; role capabilities come from `usePermissions()`. Use the one that matches the reason for the gate.
+- **Statuses move through database functions.** Never write a status from `src/api`. `.claude/rules/post-versioning.md`. (ADR 0004)
 
-## The Most Important Things to Know
+## Workflow
 
-### Multi-tenant workspace model
-Every team member shares the same `workspaceUserId` (the agency owner's UID). **Never use `user.id` for DB queries** — always use `workspaceUserId` from `useAuth()` or `resolveWorkspace()`. The `get_my_agency_user_id()` SQL function enforces this in RLS policies.
+The `mattpocock-skills` plugin drives non-trivial work, in this order: `grilling` with `domain-modeling` (settle the design, update `GLOSSARY.md` and ADRs) → `to-spec` → `to-tickets` → `implement-spec` or `tdd` → `code-review` → PR. Epic map and decisions: GitHub issue 69.
 
-One exception: the `created_by` field on records should be `auth.uid()` (the actual caller's UID), **not** `workspaceUserId` — they differ for invited members. In mutation functions, get the caller UID via `(await supabase.auth.getUser()).data.user.id`.
-
-### API layer split
-- **Reads** → React Query hooks (`useXxxList()`, `useXxxById()`) in `src/api/`
-- **Mutations** → plain async functions (`createXxx`, `updateXxx`, `deleteXxx`) called via `useMutation`
-- Never call `supabase` directly inside components — everything goes through `src/api/`
-
-### RBAC and permissions
-Two separate gating systems — use both correctly:
-- **`useSubscription()`** (`src/api/useSubscription.js`) — plan/tier feature flags (`data?.campaigns`, `data?.calendar_export`, etc.). Never query `agency_subscriptions` directly. Canonical feature matrix: `documentation/subscription-features-phase2.md`.
-- **`usePermissions()`** (`src/api/usePermissions.js`) — role-based capabilities (`canAssignTasks`, `finance`, `proposals`, etc.) derived from the user's role in `agency_members`. Use for actions gated by role, not plan.
-
-### Reusable tab pattern
-Feature tabs (`CampaignTab`, `DocumentsTab`, `TasksTab`, etc.) accept an optional `clientId` prop. Without it they show all records (global page); with it they scope to that client (used inside `ClientProfileView`). `ClientProfileView` itself uses URL-driven tab state via `useSearchParams` (`?tab=tasks`).
-
-### Storage buckets
-- `post-media` — post attachments (public URLs)
-- `client-documents` — client file storage (signed URLs, private)
-- `note-media` — note image/video uploads (signed URLs, private, 50 MB limit)
-
-## Environment Variables
-
-```
-VITE_SUPABASE_URL
-VITE_SUPABASE_ANON_KEY
-VITE_APP_URL   # Base URL for invite links
-```
-
-`.env` holds production values (used by `build` and `dev:prod`). `.env.development.local` (generated by `npm run env:local`) overrides them for `npm run dev` with the local stack. Local sign-ins, all with password `tercero-local`, seeded by `supabase/seed.sql`: `delivered+owner@resend.dev`, `delivered+admin@resend.dev`, `delivered+member@resend.dev`. Local Supabase Auth emails (password reset, etc.) land in Mailpit (http://127.0.0.1:54324); edge-function email follows `EMAIL_MODE=redirect` from `config.toml`. Studio is http://127.0.0.1:54323.
+When a change moves, renames or deletes code that `CLAUDE.md`, `.claude/CLAUDE.md`, a rule or a project skill names, update those docs in the same commit. `src/tests/docs/docDrift.test.js` fails when a named path, a route or an edge function drifts.
 
 ## Agent skills
 
-### Issue tracker
-
-Issues and specs live in GitHub Issues (Shanks026/social-media-management), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default five-role vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one root `GLOSSARY.md` + `docs/adr/` (created lazily by /domain-modeling). See `docs/agents/domain.md`.
+- **Issue tracker:** GitHub Issues (Shanks026/social-media-management) through the `gh` CLI. `docs/agents/issue-tracker.md`.
+- **Triage labels:** needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. `docs/agents/triage-labels.md`.
+- **Domain docs:** one root `GLOSSARY.md` plus `docs/adr/`. `docs/agents/domain.md`.
+- **Project skills:** `empty-states`, `feature-gating` (in `.claude/skills/`).

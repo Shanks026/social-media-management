@@ -69,12 +69,12 @@ Never use `alert()` or custom notification state — always use `sonner`.
 
 ## Page Layout
 
-Pages render inside `<AppBody>` via `<Outlet>`. Standard padding:
+Pages render inside `<AppBody>` via `<Outlet>`. `AppBody` adds no padding, so each page sets its own. List and dashboard pages use:
 ```jsx
-<div className="flex flex-col gap-6 p-6">
+<div className="px-8 pt-8 pb-20 max-w-[1400px] mx-auto">
 ```
 
-Do not add extra wrappers that re-implement layout already provided by `AppShell`.
+Copy the wrapper of the neighbouring page. Do not add wrappers that re-implement layout already provided by `AppShell`.
 
 ## Icons
 

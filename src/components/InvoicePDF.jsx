@@ -6,34 +6,10 @@ import {
   View,
   StyleSheet,
   Image,
-  Font,
 } from '@react-pdf/renderer'
+import { PoweredBy, registerPdfFonts, showPoweredBy } from '@/lib/pdf'
 
-/* ── Register Inter (full glyph set, incl. ₹ U+20B9) ──
-   NOTE: The Google Fonts gstatic "latin" subset omits the Indian Rupee glyph,
-   so currency rendered blank in the PDF. These inter-ui web fonts ship the
-   complete glyph set. */
-Font.register({
-  family: 'Inter',
-  fonts: [
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Regular.woff',
-      fontWeight: 400,
-    },
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Medium.woff',
-      fontWeight: 500,
-    },
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-SemiBold.woff',
-      fontWeight: 600,
-    },
-    {
-      src: 'https://cdn.jsdelivr.net/npm/inter-ui@3.19.3/Inter%20(web)/Inter-Bold.woff',
-      fontWeight: 700,
-    },
-  ],
-})
+registerPdfFonts()
 
 /* ── Colour palette ── */
 const C = {
@@ -343,10 +319,8 @@ export default function InvoicePDF({ invoice, agency = {}, terceroLogoDataUrl = 
             {agency.email ? <Text style={s.footerText}>{agency.email}</Text> : null}
           </View>
           <View style={[s.footerSide, { alignItems: 'center' }]}>
-            {/* Velocity (basic whitelabel) keeps a subtle Tercero mark; Quantum & Ignite do not */}
-            {agency.basic_whitelabel_enabled && terceroLogoDataUrl ? (
-              <Image src={terceroLogoDataUrl} style={{ height: 8, maxWidth: 52, objectFit: 'contain', opacity: 0.4 }} />
-            ) : null}
+            {/* The plan decides: branding_powered_by (off on Quantum). */}
+            {showPoweredBy(agency) ? <PoweredBy style={s.footerText} /> : null}
           </View>
           <View style={[s.footerSide, { alignItems: 'flex-end' }]}>
             {agency.agency_website ? (

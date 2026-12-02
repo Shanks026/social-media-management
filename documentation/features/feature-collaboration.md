@@ -1,5 +1,10 @@
 # Collaboration Features
 
+> **Now (after Epic 5).** The body below is the build history and is kept as written. Where it differs from the code, the code wins:
+> - The comment composer, mention autocomplete and inline edit are shared with chat: `MessageComposer` and `useMentionDraft` in `src/components/composer/`, `InlineEditBox`, `ReactionPicker` and `DeleteMessageDialog` in `src/components/thread/`. `CommentThread.jsx` composes them. `ReactionTriggerButton` is now `ReactionPicker`.
+> - Mention detection and styling live in `src/lib/mentions.js`.
+> - Fan-out is database-side only; there is no client-side notify helper.
+
 Two related features that give Tercero an internal collaboration layer without building a full chat system.
 
 1. **In-App Notifications** — a header bell that surfaces real-time, role-aware activity. **(building first)**

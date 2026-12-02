@@ -1,6 +1,17 @@
 # Feature: Role-Based Access Control (RBAC) & Team Roles
 
-themth### Capability flag (the only per-member tuning)
+> **Today vs history.** This doc keeps the phased build history as it was written. The sections below it describe the plan and the phases; where the code has since moved on, a **Now:** note says so. This block is how the team screens work today.
+
+## Team screens today
+
+- **Team page** (`/team`, `src/pages/TeamPage.jsx`): members, pending invites and active invite links, two columns per member: **Access** (system role badge) and **Job Title** (workspace job roles). It is its own route, not a Settings tab (`Settings.jsx` has profile, agency, invoice and danger tabs only).
+- **Invite dialog** (`src/components/team/InviteDialog.jsx`): owner-only, multi-step. Pick Admin or Member, set the documents level for a Member, set the expiry, then copy the generated `/join/:token` link. The role and documents level are set at invite time and `join_team` applies them. Option lists live in `src/components/team/teamAccessConfig.js`.
+- **Edit access dialog** (`src/components/team/EditAccessDialog.jsx`): owner-only. Changes a member's system role, documents level and job roles through `update_member_access`.
+- **Job titles** are per-workspace rows (`agency_job_roles`, `agency_member_job_roles`), managed in `ManageJobRolesDialog` and read through `src/api/jobRoles.js`. Owner writes; admins view. They are cosmetic and never affect access. `src/lib/team-roles.js` now holds only `SYSTEM_ROLE_PALETTE`, the system-role badge colours.
+- **Profile settings** (`src/pages/settings/ProfileSettings.jsx`) shows the caller's own system role and job title.
+- Capabilities come from `usePermissions()` (`src/api/usePermissions.js`); a route is gated with `RequirePermission` in `src/App.jsx`.
+
+### Capability flag (the only per-member tuning)
 
 Members are otherwise a fixed tier. The **only** per-member knob is documents access, stored as a `permissions` JSONB on `agency_members`:
 
@@ -70,6 +81,8 @@ Legend: ✅ full · ⚙️ flag-gated · 👁️ view-only · ❌ none · — n/
 ## Functional Role List (cosmetic job titles)
 
 A curated, grouped default list, plus a **Custom…** free-text option so any agency type fits (a law firm can type "Paralegal", a video agency "Editor"). Stored in `src/lib/team-roles.js`; badge colors resolved there. **None of these affect access.**
+
+> **Now:** this fixed list was replaced by per-workspace job roles (`agency_job_roles`, managed in `ManageJobRolesDialog`). The list below is the original default set.
 
 **Leadership**
 
@@ -144,7 +157,7 @@ The `client-documents` bucket is private, but its read policy (`foldername[1] = 
   Invite RLS owner-only; agency_invites.system_role column; join_team reads role
   from invite + joiner sets own functional_role; update_member_access (owner-only)
   promotes/demotes; InviteDialog shows admin/member toggle; two-column role display
-  (Access badge + Job Title badge) across TeamPage, TeamSettings, ProfileSettings.
+  (Access badge + Job Title badge) across TeamPage, TeamSettings (since removed), ProfileSettings.
 
 ⬜ Phase 3 — Restricted Sections (Finance, Billing, Proposals, Prospects, Reports)
   RLS on finance/proposals/prospects tables; route guards + nav hide for members;
@@ -385,6 +398,8 @@ The **owner** is the only person who can onboard teammates and set access tiers.
 
 #### 2.3 Components
 
+> **Now:** `TeamSettings.jsx` no longer exists. `InviteDialog` is `src/components/team/InviteDialog.jsx` (also used by onboarding's team step) and member rows live on `TeamPage.jsx`; see *Team screens today*.
+
 **`TeamSettings.jsx` — `InviteDialog` (owner-only):**
 
 - Admin/Member two-option radio picker (`SYSTEM_ROLE_PALETTE` palette per option)
@@ -400,7 +415,7 @@ The **owner** is the only person who can onboard teammates and set access tiers.
 **Role display (two separate axes, never merged):**
 
 - `TeamPage.jsx` — two columns: **Access** (system role `Badge`) + **Job Title** (outline `Badge` + filled dot)
-- `TeamSettings.jsx` member rows — same two-column display
+- `TeamSettings.jsx` member rows — same two-column display _(since removed; `TeamPage.jsx` is the only member list)_
 - `ProfileSettings.jsx` — two separate `InfoRow`s: System Role (ShieldCheck icon + `Badge`) and Job Title (Briefcase icon + filled dot + text)
 - All `isAdmin` usages replaced with `canManageTeam` from `usePermissions()`
 - `isOwner` correctly checks `system_role === 'owner'` (not `=== 'admin'`)

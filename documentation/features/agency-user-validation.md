@@ -2,9 +2,9 @@
 
 **Purpose**: Open workflow questions that must be answered by the real agency user testing Tercero *before* finalizing the finance model and scope for the Phase 2 features (Ads, then Partnerships). These features encode how a specific agency actually moves money and makes decisions — there is no "correct" schema derivable from convention, so we validate before building. Guessing wrong pollutes the ledger with mis-tagged data that is expensive to unwind.
 
-**Status**: ⏳ Awaiting answers
+**Status**: ⏳ Awaiting answers. Ads and Partnerships are no longer in the app; the questions are kept as a record.
 **Last Updated**: June 2026
-**Related**: `feature-ads-plan.md`, `feature-ads.md`, `feature-partnerships.md`
+**Related**: none. The Ads and Partnerships feature docs were deleted when those features were removed (see git history).
 
 ---
 

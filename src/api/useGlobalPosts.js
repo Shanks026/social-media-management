@@ -158,16 +158,17 @@ export function useGlobalPosts(filters = {}) {
 }
 
 /**
- * Hook: Fetch lightweight status counts for tabs.
- * Returns { all, DRAFT, SCHEDULED, PUBLISHED, FAILED }
+ * Hook: status counts for a Deliverable list's tabs, by display status (so
+ * PARTIALLY_PUBLISHED is counted apart from SCHEDULED), plus `all`.
+ * `clientId` scopes them to one client; without it they cover the workspace.
  */
-export function usePostCounts() {
+export function usePostCounts({ clientId = null } = {}) {
   const { workspaceUserId } = useAuth()
 
   return useQuery({
-    queryKey: postKeys.globalCounts(workspaceUserId),
+    queryKey: postKeys.globalCounts(workspaceUserId, clientId),
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('posts')
         .select(
           `
@@ -177,6 +178,8 @@ export function usePostCounts() {
         `,
         )
         .eq('clients.user_id', workspaceUserId)
+      if (clientId) query = query.eq('client_id', clientId)
+      const { data, error } = await query
 
       if (error) throw error
 

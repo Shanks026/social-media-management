@@ -5,32 +5,12 @@ import {
   View,
   StyleSheet,
   Image,
-  Font,
 } from '@react-pdf/renderer'
+import { PoweredBy, registerPdfFonts } from '@/lib/pdf'
 import { format } from 'date-fns'
 import { clientStatusCounts, clientStatusLabel } from '@/lib/domain/deliverableStatus'
 
-Font.register({
-  family: 'Inter',
-  fonts: [
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjQ.ttf',
-      fontWeight: 400,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjQ.ttf',
-      fontWeight: 500,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjQ.ttf',
-      fontWeight: 600,
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjQ.ttf',
-      fontWeight: 700,
-    },
-  ],
-})
+registerPdfFonts()
 
 const C = {
   bg: '#FFFFFF',
@@ -204,6 +184,7 @@ export default function CalendarReportPDF({
   agencyName,
   agencyLogoUrl,
   period,
+  poweredBy = true,
 }) {
   const { days, summary } = reportData
 
@@ -310,7 +291,7 @@ export default function CalendarReportPDF({
           <Text style={s.footerText}>
             Generated {format(new Date(), 'MMM d, yyyy')}
           </Text>
-          <Text style={s.footerText}>Tercero · Content Calendar</Text>
+          {poweredBy ? <PoweredBy style={s.footerText} /> : null}
         </View>
       </Page>
     </Document>

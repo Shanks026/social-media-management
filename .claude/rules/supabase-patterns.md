@@ -83,7 +83,7 @@ const { data, error } = await supabase.functions.invoke('function-name', {
 })
 ```
 
-Call them from `src/api` functions only; the functions themselves are listed in `.claude/CLAUDE.md`.
+Call them from `src/api` functions (the invoice sender sits beside its PDF in `src/utils/downloadInvoicePDF.jsx`); the functions themselves are listed in `.claude/CLAUDE.md`.
 
 ## Views
 

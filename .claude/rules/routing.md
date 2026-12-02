@@ -1,50 +1,66 @@
 # Routing Conventions
 
-How React Router is configured in Tercero (`src/App.jsx`).
+How React Router is configured in Tercero (`src/App.jsx`). `AppRoutes` is the only router; read it before adding a route.
 
 ## Route Structure
 
 ```
-/login                       → LoginPage (public)
-/signup                      → SignupPage (public)
-/review/:token               → PublicReview (public, no auth required)
-/campaign-review/:token      → CampaignReview (public, no auth required)
+Public (no session needed; each token route has a `/x/*` sibling → PublicNotFound):
+/policies                    → PoliciesPage
+/review/:token               → PublicReview
+/campaign-review/:token      → CampaignReview
+/proposal/:token             → ProposalReview
+/join/:token                 → JoinTeam
+/login, /signup              → LoginPage, SignupPage (PublicOnlyRoute: a signed-in user goes to /dashboard)
+/review/*, /campaign-review/*, /proposal/*, /join/*  → PublicNotFound
 
-Protected routes (inside <AppShell>):
-/dashboard            → Dashboard
-/clients              → Clients list
-/clients/create       → CreateClientPage
-/clients/:clientId    → ClientDetails (tabs: Overview, Management, Workflow, Campaigns, Documents)
-/clients/:clientId/edit         → CreateClientPage (edit mode)
-/clients/:clientId/deliverables/:postId → PostDetails
-                      (legacy /clients/:clientId/posts/:postId redirects here)
-/deliverables         → Posts list (legacy /posts redirects here)
-/calendar             → ContentCalendar
-/campaigns            → CampaignsPage (Velocity+ gated)
-/campaigns/:campaignId → CampaignDetailPage (Velocity+ gated)
-/finance              → FinanceLayout (nested)
-  /finance/overview       → FinancialOverviewTab
-  /finance/subscriptions  → SubscriptionsTab
-  /finance/ledger         → LedgerTab
-  /finance/invoices       → InvoicesTab
-/operations/meetings  → MeetingsPage
-/operations/notes     → NotesAndReminders
-/settings             → Settings
-/myorganization       → MyOrganization
-/billing              → BillingUsage
-* (catch-all)         → redirect to /dashboard
+Signed in, outside the shell (no sidebar or header):
+/                            → redirect to /dashboard
+/trial-expired, /subscription-expired → PlanExpired
+/no-access                   → NoWorkspaceAccess
+/welcome                     → WelcomePage
+
+Signed in, inside TrialGuardedShell (AppShell; sends locked plans to the expiry pages and removed members to /no-access):
+/dashboard, /chat, /clients, /myorganization, /campaigns, /campaigns/:campaignId,
+/deliverables, /tasks, /tasks/:taskId, /operations/notes, /operations/notes/:noteId,
+/operations/meetings, /calendar, /settings, /team, /help
+/clients/:clientId, /clients/:clientId/deliverables/:postId
+/clients/create, /clients/:clientId/edit          (canCreateClients)
+/prospects, /prospects/:prospectId                (prospects)
+/proposals, /proposals/:proposalId                (proposals)
+/submissions                                      (isTeamMember)
+/approvals                                        (canSendDeliverables)
+/documents                                        (hasDocuments)
+/reports                                          (reports)
+/billing                                          (canBilling)
+/finance                                          (finance) → FinanceLayout
+  /finance/overview, /finance/subscriptions, /finance/ledger, /finance/invoices
+  /finance redirects to /finance/overview
+
+Redirects:
+/posts                       → /deliverables
+/clients/:clientId/posts/:postId → /clients/:clientId/deliverables/:postId (LegacyPostRedirect)
+
+Catch-all (`*`):
+  signed in  → NotFound
+  signed out → redirect to /login
 ```
 
-## Auth Guard
+## Guards
 
-Protected routes are wrapped inside a component that checks the Supabase session. If no session, the user is redirected to `/login`. Do not add custom auth logic inside individual pages — rely on the existing route-level guard.
+- **Session.** `AppRoutes` splits the tree on `session`. Nothing mounts until `loading` is false, so a refresh never redirects to login early.
+- **Permission.** Wrap the element in `<RequirePermission cap="…">` with a capability from `usePermissions()`. A user without it goes to `/dashboard`. The capability is in the table above in parentheses.
+- **Plan.** A plan gate is a route component that reads `useSubscription()` and renders `PlanUpgradePrompt` when the flag is off: `SubscriptionsRoute`, `ReportsRoute`, `ChatRoute` in `App.jsx`. Campaigns gate inside the page.
+- Do not add auth logic inside individual pages; use these guards.
 
 ## Adding a New Route
 
-1. Import the page component at the top of `App.jsx`
-2. Add `<Route path="/your-path" element={<YourPage />} />` inside the protected route group
-3. Add a sidebar nav entry if it should be globally accessible
+1. Lazy-import the page at the top of `App.jsx`.
+2. Add the `<Route>` in the right group above: public, outside the shell, or inside `TrialGuardedShell`.
+3. Add its permission or plan guard the way its neighbours do.
+4. Add it to the list above. A test fails when a route is missing here.
+5. Add a sidebar entry if it is reachable from the nav.
 
 ## Client-Side Only
 
-This is a fully client-side SPA (no SSR). All data fetching happens in components after mount via React Query. `react-router-dom` v7 is used (`BrowserRouter`).
+Fully client-side SPA (no SSR); `react-router-dom` v7 with `BrowserRouter`. Data fetching happens after mount through React Query.

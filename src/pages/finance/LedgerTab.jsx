@@ -34,7 +34,7 @@ import { useTransactions, useDeleteTransaction } from '@/api/transactions'
 import { useClients } from '@/api/clients'
 import { cn } from '@/lib/utils'
 import { AddTransactionDialog } from './AddTransactionDialog'
-import { CreateInvoiceDialog } from './CreateInvoiceDialog'
+import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
 import { CustomTable } from '@/components/CustomTable'
 import {
   Empty,
@@ -401,7 +401,7 @@ export default function LedgerTab() {
         }}
       />
 
-      <CreateInvoiceDialog
+      <InvoiceDialog
         open={invoiceOpen}
         onOpenChange={setInvoiceOpen}
         preselectedClientId={invoicePrefill?.clientId || undefined}
