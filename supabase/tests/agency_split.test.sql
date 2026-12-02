@@ -212,5 +212,56 @@ BEGIN
   END IF;
 END $$;
 
+-- ── Database functions and policies use the three tables (#235) ────────────
+DO $$
+DECLARE v text;
+BEGIN
+  SELECT string_agg(p.oid::regprocedure::text, ', ') INTO v
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.prosrc ~ '\magency_subscriptions\M'
+    AND p.proname <> 'agency_subscriptions_write';  -- the view's own trigger, until #238
+  IF v IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: public functions still read agency_subscriptions: %', v;
+  END IF;
+
+  SELECT string_agg(format('%s on %s.%s', policyname, schemaname, tablename), ', ') INTO v
+  FROM pg_policies
+  WHERE coalesce(qual, '') || coalesce(with_check, '') ~ '\magency_subscriptions\M';
+  IF v IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: policies still read agency_subscriptions: %', v;
+  END IF;
+END $$;
+
+-- join_team reads the seat limit from agency_plan; chat gating reads its flag.
+INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+VALUES ('77777777-7777-4777-8777-777777777777', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'delivered+joiner@resend.dev', '{"invite_token": "x"}');
+INSERT INTO agency_invites (agency_user_id, system_role, expires_at, token)
+VALUES ('11111111-1111-4111-8111-111111111111', 'member', now() + interval '7 days', 'split-test-invite');
+UPDATE agency_plan SET max_team_members = NULL WHERE user_id = '11111111-1111-4111-8111-111111111111';
+
+SELECT pg_temp.act_as('77777777-7777-4777-8777-777777777777');
+SET LOCAL ROLE authenticated;
+SELECT public.join_team('split-test-invite', 'Jo', 'Iner');
+RESET ROLE;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM agency_members
+                 WHERE agency_user_id = '11111111-1111-4111-8111-111111111111'
+                   AND member_user_id = '77777777-7777-4777-8777-777777777777' AND is_active) THEN
+    RAISE EXCEPTION 'FAIL: join_team did not add the member';
+  END IF;
+
+  UPDATE agency_plan SET chat = false WHERE user_id = '11111111-1111-4111-8111-111111111111';
+  IF public.is_chat_enabled_for_workspace('11111111-1111-4111-8111-111111111111') THEN
+    RAISE EXCEPTION 'FAIL: chat gating ignores agency_plan.chat = false';
+  END IF;
+  UPDATE agency_plan SET chat = true WHERE user_id = '11111111-1111-4111-8111-111111111111';
+  IF NOT public.is_chat_enabled_for_workspace('11111111-1111-4111-8111-111111111111') THEN
+    RAISE EXCEPTION 'FAIL: chat gating ignores agency_plan.chat = true';
+  END IF;
+END $$;
+
 \echo 'agency_split: all assertions passed'
 ROLLBACK;
