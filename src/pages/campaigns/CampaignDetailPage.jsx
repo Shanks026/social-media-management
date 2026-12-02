@@ -55,6 +55,7 @@ import { CommentThread } from '@/components/comments/CommentThread'
 import TasksTab from '@/components/tasks/TasksTab'
 import MeetingsTab from '@/components/meetings/MeetingsTab'
 import StatusBadge from '@/components/StatusBadge'
+import { displayStatus } from '@/lib/domain/deliverableStatus'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import {
@@ -476,9 +477,10 @@ export default function CampaignDetailPage() {
                       {postsData.map((post, idx) => {
                         const pv = post
                         const mediaUrl = pv.media_urls?.[0]
-                        const isCompleted = ['PUBLISHED', 'ARCHIVED'].includes(
-                          pv.status,
-                        )
+                        // The derived status, so a Deliverable live on some
+                        // platforms reads Partially Published, as elsewhere.
+                        const status = displayStatus(pv)
+                        const isCompleted = ['PUBLISHED', 'DELIVERED', 'ARCHIVED'].includes(status)
                         const health = !isCompleted
                           ? getUrgencyStatus(pv.target_date)
                           : null
@@ -537,7 +539,7 @@ export default function CampaignDetailPage() {
                                       </div>
                                     )}
                                     <p className="text-xs text-muted-foreground">
-                                      {pv.status === 'PUBLISHED'
+                                      {status === 'PUBLISHED'
                                         ? 'Published'
                                         : 'Target'}
                                       {' · '}
@@ -552,7 +554,7 @@ export default function CampaignDetailPage() {
 
                               <div className="shrink-0 flex flex-col items-end gap-2">
                                 <StatusBadge
-                                  status={pv?.status}
+                                  status={status}
                                   className="text-sm px-3 py-1.5"
                                 />
                                 {pv?.platforms?.length > 0 && (
