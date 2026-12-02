@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useId, useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
@@ -17,13 +17,17 @@ export { teamKeys }
 export function useTeamMembers() {
   const { workspaceUserId } = useAuth()
   const queryClient = useQueryClient()
+  // One topic per mount: realtime-js hands back the same channel for a
+  // repeated topic, so a shared one would be removed for every mount as soon
+  // as any one unmounted (E3 follow-up, the shape of B13; chat.js does the same).
+  const instanceId = useId()
 
   // Realtime: invalidate when any row in agency_members changes for this workspace
   useEffect(() => {
     if (!workspaceUserId) return
 
     const channel = supabase
-      .channel(`agency_members:${workspaceUserId}`)
+      .channel(`agency_members:${workspaceUserId}:${instanceId}`)
       .on(
         'postgres_changes',
         {
@@ -41,7 +45,7 @@ export function useTeamMembers() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [workspaceUserId, queryClient])
+  }, [workspaceUserId, queryClient, instanceId])
 
   return useQuery({
     queryKey: teamKeys.members(workspaceUserId),
@@ -95,12 +99,16 @@ function useNow(enabled, intervalMs = 15000) {
 export function usePendingInvites() {
   const { workspaceUserId } = useAuth()
   const queryClient = useQueryClient()
+  // One topic per mount: realtime-js hands back the same channel for a
+  // repeated topic, so a shared one would be removed for every mount as soon
+  // as any one unmounted (E3 follow-up, the shape of B13; chat.js does the same).
+  const instanceId = useId()
 
   useEffect(() => {
     if (!workspaceUserId) return
 
     const channel = supabase
-      .channel(`agency_invites:${workspaceUserId}`)
+      .channel(`agency_invites:${workspaceUserId}:${instanceId}`)
       .on(
         'postgres_changes',
         {
@@ -118,7 +126,7 @@ export function usePendingInvites() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [workspaceUserId, queryClient])
+  }, [workspaceUserId, queryClient, instanceId])
 
   const query = useQuery({
     queryKey: teamKeys.invites(workspaceUserId),
