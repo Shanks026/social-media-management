@@ -49,7 +49,7 @@ import { AddTransactionDialog } from '@/pages/finance/AddTransactionDialog'
 import DraftPostForm from '@/pages/posts/DraftPostForm'
 import { LinkPostsToCampaignDialog } from '@/components/campaigns/LinkPostsToCampaignDialog'
 import { CampaignDialog } from '@/components/campaigns/CampaignDialog'
-import { CreateInvoiceDialog } from '@/pages/finance/CreateInvoiceDialog'
+import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
 import CampaignReportPDF from '@/components/campaigns/CampaignReportPDF'
 import { CommentThread } from '@/components/comments/CommentThread'
 import TasksTab from '@/components/tasks/TasksTab'
@@ -1027,7 +1027,7 @@ export default function CampaignDetailPage() {
           initialData={campaign}
         />
 
-        <CreateInvoiceDialog
+        <InvoiceDialog
           open={createInvoiceOpen}
           onOpenChange={setCreateInvoiceOpen}
           preselectedClientId={campaign.client_id}

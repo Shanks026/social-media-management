@@ -53,8 +53,7 @@ import {
   fetchInvoiceItems,
 } from '@/api/invoices'
 import { useSubscription } from '@/api/useSubscription'
-import { CreateInvoiceDialog } from '@/pages/finance/CreateInvoiceDialog'
-import { EditInvoiceDialog } from '@/pages/finance/EditInvoiceDialog'
+import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
 import { RecurringInvoiceDialog } from '@/pages/finance/RecurringInvoiceDialog'
 import { downloadInvoicePDF } from '@/utils/downloadInvoicePDF'
 import { toast } from 'sonner'
@@ -607,13 +606,13 @@ export function ClientBillingTab({ clientId, client }) {
       )}
 
       {/* --- Dialogs --- */}
-      <CreateInvoiceDialog
+      <InvoiceDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
         preselectedClientId={clientId}
       />
 
-      <EditInvoiceDialog
+      <InvoiceDialog
         open={!!editInvoiceId}
         onOpenChange={(open) => {
           if (!open) setEditInvoiceId(null)

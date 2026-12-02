@@ -84,6 +84,10 @@ export function useInvoice(id) {
             email,
             address,
             is_internal
+          ),
+          campaign:campaign_id (
+            id,
+            name
           )
         `,
         )
@@ -232,6 +236,7 @@ export async function updateInvoice({ id, updates }) {
     payload.issue_date = updates.issue_date
   if (updates.due_date !== undefined) payload.due_date = updates.due_date
   if (updates.category !== undefined) payload.category = updates.category
+  if (updates.campaign_id !== undefined) payload.campaign_id = updates.campaign_id
   if (updates.notes !== undefined) payload.notes = updates.notes
   if (updates.payment_terms !== undefined)
     payload.payment_terms = updates.payment_terms

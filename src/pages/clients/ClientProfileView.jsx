@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import TierBadge from '@/components/TierBadge'
 import CreateDraftPost from '@/pages/posts/DraftPostForm'
-import { CreateInvoiceDialog } from '@/pages/finance/CreateInvoiceDialog'
+import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
 import { AddTransactionDialog } from '@/pages/finance/AddTransactionDialog'
 
 // Section Imports
@@ -258,7 +258,7 @@ export default function ClientProfileView({ client }) {
         open={createPostOpen}
         onOpenChange={setCreatePostOpen}
       />
-      <CreateInvoiceDialog
+      <InvoiceDialog
         preselectedClientId={invoicePrefill?.clientId || client.id}
         open={createInvoiceOpen}
         onOpenChange={(val) => {

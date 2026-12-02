@@ -60,8 +60,7 @@ import {
 import { useClients } from '@/api/clients'
 import { cn } from '@/lib/utils'
 import { CustomTable } from '@/components/CustomTable'
-import { CreateInvoiceDialog } from './CreateInvoiceDialog'
-import { EditInvoiceDialog } from './EditInvoiceDialog'
+import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
 import { RecurringInvoiceDialog } from './RecurringInvoiceDialog'
 import { toast } from 'sonner'
 import { useSubscription } from '@/api/useSubscription'
@@ -770,12 +769,12 @@ export default function InvoicesTab() {
       )}
 
       {/* --- Dialogs --- */}
-      <CreateInvoiceDialog
+      <InvoiceDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
       />
 
-      <EditInvoiceDialog
+      <InvoiceDialog
         open={!!editInvoiceId}
         onOpenChange={(open) => {
           if (!open) setEditInvoiceId(null)

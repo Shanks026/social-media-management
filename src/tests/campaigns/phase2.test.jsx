@@ -73,6 +73,8 @@ vi.mock('@/api/useGlobalPosts', () => ({
 vi.mock('@/api/invoices', () => ({
   useCreateInvoice: () => ({ mutate: vi.fn(), isPending: false }),
   useNextInvoiceNumber: () => ({ data: { formatted: 'INV-2026-001' } }),
+  useUpdateInvoice: () => ({ mutate: vi.fn(), isPending: false }),
+  useInvoice: () => ({ data: undefined, isLoading: false }),
   invoiceKeys: { list: vi.fn() },
 }))
 
@@ -97,7 +99,7 @@ import { useCampaignAnalytics } from '@/api/campaigns'
 import { useSubscription } from '@/api/useSubscription'
 import CampaignReportPDF from '@/components/campaigns/CampaignReportPDF'
 import CampaignDetailPage from '@/pages/campaigns/CampaignDetailPage'
-import { CreateInvoiceDialog } from '@/pages/finance/CreateInvoiceDialog'
+import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
 
 // ─── Shared fixtures ──────────────────────────────────────────────────────────
 
@@ -345,7 +347,7 @@ describe('Group F — Invoice Campaign Field', () => {
     useSubscription.mockReturnValue({ data: { campaigns: false } })
     render(
       <MemoryRouter>
-        <CreateInvoiceDialog
+        <InvoiceDialog
           open
           onOpenChange={vi.fn()}
           preselectedClientId="c1"
@@ -363,7 +365,7 @@ describe('Group F — Invoice Campaign Field', () => {
     useSubscription.mockReturnValue({ data: { campaigns: true } })
     render(
       <MemoryRouter>
-        <CreateInvoiceDialog
+        <InvoiceDialog
           open
           onOpenChange={vi.fn()}
           preselectedClientId="c1"
