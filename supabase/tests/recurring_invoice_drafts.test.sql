@@ -109,11 +109,11 @@ BEGIN
 
   -- Plan without finance_recurring_invoices: skipped ----------------------------
   UPDATE recurring_invoices SET next_invoice_date = CURRENT_DATE WHERE id = v_due_today;
-  UPDATE agency_subscriptions SET finance_recurring_invoices = false
+  UPDATE agency_plan SET finance_recurring_invoices = false
   WHERE user_id = '11111111-1111-4111-8111-111111111111';
   v_created := public.draft_due_recurring_invoices();
   IF v_created <> 0 THEN RAISE EXCEPTION 'unflagged workspace: expected 0 drafts, got %', v_created; END IF;
-  UPDATE agency_subscriptions SET finance_recurring_invoices = true
+  UPDATE agency_plan SET finance_recurring_invoices = true
   WHERE user_id = '11111111-1111-4111-8111-111111111111';
 
   -- The Generate button, as the Owner: dated today, advances one cycle --------

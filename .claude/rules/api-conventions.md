@@ -81,7 +81,7 @@ enabled: !!clientId && !!dateRange     // multiple dependencies
 
 ## Workspace and auth
 
-Use `useAuth()` only inside hooks. Plain async mutation functions that need the workspace call `resolveWorkspace()` (`src/lib/workspace.js`), and use `auth.getUser()` for `created_by`. Writes to the agency's own row (`agency_subscriptions`) filter by the resolved `workspaceUserId`, never the caller's id.
+Use `useAuth()` only inside hooks. Plain async mutation functions that need the workspace call `resolveWorkspace()` (`src/lib/workspace.js`), and use `auth.getUser()` for `created_by`. Writes to the agency's own rows (`agency_profile`, `agency_usage`) filter by the resolved `workspaceUserId`, never the caller's id.
 
 ## Data normalization
 

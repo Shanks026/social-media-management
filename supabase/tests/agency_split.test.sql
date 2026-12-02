@@ -1,9 +1,10 @@
 -- #232 (E6): a Workspace's data lives in three tables, each with one write
 -- rule: agency_profile (the agency edits it), agency_plan (only Tercero
 -- changes it: DEFINER functions, edge functions, the Admin portal) and
--- agency_usage (counters). While readers move over (#234–#237), the old name
--- agency_subscriptions is a compatibility view whose writes land in the table
--- that owns each column.
+-- agency_usage (counters). The old single agency_subscriptions table, and the
+-- compatibility view that replaced it while readers moved over, are gone (#238).
+-- This file also holds the billing hotfix's rule (E6, 2026-12-02): signed-in
+-- users never change the Plan, its limits, flags, dates or usage counters.
 --
 -- Self-checking and self-cleaning: runs in a transaction that is rolled back,
 -- and raises on the first failed assertion.
@@ -40,19 +41,19 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF (SELECT relkind FROM pg_class WHERE oid = 'public.agency_subscriptions'::regclass) <> 'v' THEN
-    RAISE EXCEPTION 'FAIL: agency_subscriptions is not the compatibility view';
+  IF to_regclass('public.agency_subscriptions') IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: agency_subscriptions still exists';
   END IF;
-  IF (SELECT count(*) FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'agency_subscriptions') <> 44 THEN
-    RAISE EXCEPTION 'FAIL: the compatibility view does not have the 44 old columns';
+  IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'agency_subscriptions_write') THEN
+    RAISE EXCEPTION 'FAIL: the view''s write trigger function still exists';
   END IF;
 
-  SELECT count(*) INTO n_view FROM public.agency_subscriptions;
-  FOR r IN SELECT unnest(ARRAY['agency_profile', 'agency_plan', 'agency_usage']) t LOOP
+  -- One row per Workspace in each table.
+  SELECT count(*) INTO n_view FROM public.agency_plan;
+  FOR r IN SELECT unnest(ARRAY['agency_profile', 'agency_usage']) t LOOP
     EXECUTE format('SELECT count(*) FROM public.%I', r.t) INTO n;
     IF n <> n_view OR n = 0 THEN
-      RAISE EXCEPTION 'FAIL: % has % rows, the view %', r.t, n, n_view;
+      RAISE EXCEPTION 'FAIL: % has % rows, agency_plan %', r.t, n, n_view;
     END IF;
   END LOOP;
 END $$;
@@ -144,19 +145,6 @@ BEGIN
       RAISE EXCEPTION 'FAIL: % could insert into %', p_who, r.t;
     END IF;
   END LOOP;
-
-  -- Through the compatibility view: profile and invoice number land in their
-  -- tables, plan columns are still refused.
-  UPDATE public.agency_subscriptions SET website = 'https://split.test', next_invoice_number = 77
-  WHERE user_id = '11111111-1111-4111-8111-111111111111';
-  IF (SELECT website FROM public.agency_profile WHERE user_id = '11111111-1111-4111-8111-111111111111') <> 'https://split.test'
-     OR (SELECT next_invoice_number FROM public.agency_usage WHERE user_id = '11111111-1111-4111-8111-111111111111') <> 77
-     OR (SELECT website FROM public.agency_subscriptions WHERE user_id = '11111111-1111-4111-8111-111111111111') <> 'https://split.test' THEN
-    RAISE EXCEPTION 'FAIL: a write through the view by % did not land in the owning tables', p_who;
-  END IF;
-  IF NOT pg_temp.refused(format('UPDATE public.agency_subscriptions SET plan_name = %L WHERE user_id = %s', 'quantum', w)) THEN
-    RAISE EXCEPTION 'FAIL: % could set the Plan through the view', p_who;
-  END IF;
 END $$;
 
 SELECT pg_temp.act_as('11111111-1111-4111-8111-111111111111');
@@ -176,12 +164,11 @@ DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.agency_profile WHERE user_id = '11111111-1111-4111-8111-111111111111')
      OR EXISTS (SELECT 1 FROM public.agency_plan WHERE user_id = '11111111-1111-4111-8111-111111111111')
-     OR EXISTS (SELECT 1 FROM public.agency_usage WHERE user_id = '11111111-1111-4111-8111-111111111111')
-     OR EXISTS (SELECT 1 FROM public.agency_subscriptions WHERE user_id = '11111111-1111-4111-8111-111111111111') THEN
+     OR EXISTS (SELECT 1 FROM public.agency_usage WHERE user_id = '11111111-1111-4111-8111-111111111111') THEN
     RAISE EXCEPTION 'FAIL: an outsider can read another workspace''s profile, plan or usage';
   END IF;
-  IF (SELECT count(*) FROM public.agency_subscriptions) <> 1 THEN
-    RAISE EXCEPTION 'FAIL: an outsider does not see exactly their own workspace through the view';
+  IF (SELECT count(*) FROM public.agency_plan) <> 1 THEN
+    RAISE EXCEPTION 'FAIL: an outsider does not see exactly their own workspace''s plan';
   END IF;
 END $$;
 RESET ROLE;
@@ -190,36 +177,43 @@ SELECT set_config('request.jwt.claims', json_build_object('role', 'anon')::text,
 SET LOCAL ROLE anon;
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.agency_plan) OR EXISTS (SELECT 1 FROM public.agency_subscriptions) THEN
+  IF EXISTS (SELECT 1 FROM public.agency_plan) THEN
     RAISE EXCEPTION 'FAIL: anon can read a plan';
   END IF;
 END $$;
 RESET ROLE;
 
--- ── Server-side writers: a plan change through the view lands in the plan ──
+-- ── Server-side writers keep working; anon writes nothing ──────────────────
 DO $$
-DECLARE r public.agency_subscriptions;
+DECLARE r public.agency_plan; t text;
 BEGIN
-  UPDATE public.agency_subscriptions SET plan_name = 'velocity'
+  UPDATE public.agency_plan SET plan_name = 'velocity'
   WHERE user_id = '11111111-1111-4111-8111-111111111111'
   RETURNING * INTO r;
-  IF (SELECT plan_name FROM public.agency_plan WHERE user_id = '11111111-1111-4111-8111-111111111111') <> 'velocity' THEN
-    RAISE EXCEPTION 'FAIL: a server-side plan change did not land in agency_plan';
+  -- The plan-change trigger sets the subscription end.
+  IF r.plan_name <> 'velocity' OR r.subscription_ends_at IS NULL THEN
+    RAISE EXCEPTION 'FAIL: the plan-change trigger did not run on a server-side plan change';
   END IF;
-  -- The plan-change trigger still sets the subscription end, and RETURNING shows it.
-  IF r.subscription_ends_at IS NULL THEN
-    RAISE EXCEPTION 'FAIL: the plan-change trigger did not run, or RETURNING did not show it';
-  END IF;
+
+  FOREACH t IN ARRAY ARRAY['agency_profile', 'agency_plan', 'agency_usage'] LOOP
+    IF NOT has_table_privilege('service_role', 'public.' || t, 'UPDATE,INSERT,DELETE') THEN
+      RAISE EXCEPTION 'FAIL: the service role lost write access to %', t;
+    END IF;
+    IF has_table_privilege('anon', 'public.' || t, 'INSERT')
+       OR has_table_privilege('anon', 'public.' || t, 'UPDATE')
+       OR has_table_privilege('anon', 'public.' || t, 'DELETE') THEN
+      RAISE EXCEPTION 'FAIL: anon can write %', t;
+    END IF;
+  END LOOP;
 END $$;
 
--- ── Database functions and policies use the three tables (#235) ────────────
+-- ── No function or policy names the old table (#235, #237) ─────────────────
 DO $$
 DECLARE v text;
 BEGIN
   SELECT string_agg(p.oid::regprocedure::text, ', ') INTO v
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname IN ('public', 'admin') AND p.prosrc ~ '\magency_subscriptions\M'
-    AND p.proname <> 'agency_subscriptions_write';  -- the view's own trigger, until #238
+  WHERE p.prosrc ~ '\magency_subscriptions\M';
   IF v IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL: functions still read agency_subscriptions: %', v;
   END IF;

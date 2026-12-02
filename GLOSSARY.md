@@ -32,6 +32,14 @@ _Avoid_: Invitation, join token
 The Tercero tier a workspace pays for (Trial, Ignite, Velocity, Quantum), which decides the features and limits it gets.
 _Avoid_: Subscription, tier, package
 
+**Agency plan**:
+A workspace's own record of its Plan: the tier, its limits and feature flags (which a Superadmin may override), its trial and subscription dates, and any scheduled deletion. Only Tercero changes it, never the workspace.
+_Avoid_: Subscription, Plan (the tier itself)
+
+**Agency profile**:
+What a workspace says about its agency: name, logos, contact details and the invoice signatory. The workspace edits it; a Superadmin does not.
+_Avoid_: Agency settings, branding (as a record), subscription
+
 ## Clients & sales
 
 **Client**:

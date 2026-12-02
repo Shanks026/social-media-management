@@ -2,6 +2,8 @@
 
 Last updated: July 2026
 
+> **Schema note (2026-12-02, spec #232):** the plan columns named below now live on `agency_plan` (the old `agency_subscriptions` table was split into `agency_profile`, `agency_plan` and `agency_usage`). Sections that say `agency_subscriptions` are build history; the Seed SQL below targets `agency_plan`. The Admin portal sets plans through `admin.admin_update_subscription`, which writes `agency_plan` only.
+
 **Supersedes both `subscription-features.md` (Phase 1) and the earlier Phase-2 draft.** This is the single source of truth for tier pricing, limits, and feature gating. Reflects the post-Phase-2 product: RBAC, Tasks (fully ungated), the collaboration layer (notifications + comments), and the proposals request-changes flow are all live.
 
 > **Positioning shift:** Ignite is now for **freelancers *and* small agencies** (3–8 clients, small team), not freelancers alone. Consequently, **team collaboration is not a paywall** — Ignite serves teams, so the paywall moved to *capacity* (clients, seats, storage) and *operational sophistication* (advanced finance, branding, reports). Team features (task assignment, comments, notifications) are unlocked on every tier.
@@ -282,11 +284,11 @@ Overages apply when a workspace exceeds the included limit. Charged per unit per
 
 ## Seed SQL
 
-> Run from the admin portal when setting a plan. **Requires the `extra_seat_price_inr` column** on `agency_subscriptions` (add it first). `tasks_team` is intentionally absent. For Quantum, adjust `max_clients` / `max_storage_bytes` per the custom agreement.
+> Run from the admin portal when setting a plan. `extra_seat_price_inr` is a column of `agency_plan`. `tasks_team` is intentionally absent. For Quantum, adjust `max_clients` / `max_storage_bytes` per the custom agreement.
 
 ```sql
 -- TRIAL (mirrors Quantum, storage-capped at 200 GB; time-limited via trial_ends_at)
-UPDATE agency_subscriptions SET
+UPDATE agency_plan SET
   plan_name                  = 'trial',
   reports                    = TRUE,
   max_clients                = NULL,
@@ -307,7 +309,7 @@ UPDATE agency_subscriptions SET
 WHERE user_id = $1;
 
 -- IGNITE
-UPDATE agency_subscriptions SET
+UPDATE agency_plan SET
   plan_name                  = 'ignite',
   reports                    = FALSE,
   max_clients                = 8,
@@ -328,7 +330,7 @@ UPDATE agency_subscriptions SET
 WHERE user_id = $1;
 
 -- VELOCITY
-UPDATE agency_subscriptions SET
+UPDATE agency_plan SET
   plan_name                  = 'velocity',
   reports                    = TRUE,
   max_clients                = 20,
@@ -349,7 +351,7 @@ UPDATE agency_subscriptions SET
 WHERE user_id = $1;
 
 -- QUANTUM (base — adjust max_clients / max_storage_bytes per custom agreement)
-UPDATE agency_subscriptions SET
+UPDATE agency_plan SET
   plan_name                  = 'quantum',
   reports                    = TRUE,
   max_clients                = NULL,
