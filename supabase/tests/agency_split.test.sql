@@ -218,10 +218,10 @@ DECLARE v text;
 BEGIN
   SELECT string_agg(p.oid::regprocedure::text, ', ') INTO v
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'public' AND p.prosrc ~ '\magency_subscriptions\M'
+  WHERE n.nspname IN ('public', 'admin') AND p.prosrc ~ '\magency_subscriptions\M'
     AND p.proname <> 'agency_subscriptions_write';  -- the view's own trigger, until #238
   IF v IS NOT NULL THEN
-    RAISE EXCEPTION 'FAIL: public functions still read agency_subscriptions: %', v;
+    RAISE EXCEPTION 'FAIL: functions still read agency_subscriptions: %', v;
   END IF;
 
   SELECT string_agg(format('%s on %s.%s', policyname, schemaname, tablename), ', ') INTO v
@@ -260,6 +260,100 @@ BEGIN
   UPDATE agency_plan SET chat = true WHERE user_id = '11111111-1111-4111-8111-111111111111';
   IF NOT public.is_chat_enabled_for_workspace('11111111-1111-4111-8111-111111111111') THEN
     RAISE EXCEPTION 'FAIL: chat gating ignores agency_plan.chat = true';
+  END IF;
+END $$;
+
+-- ── The Superadmin's tools (#237) ──────────────────────────────────────────
+-- admin_update_subscription writes the Agency plan only: a profile or usage
+-- field in the patch is refused, and the protected plan fields are ignored.
+INSERT INTO auth.users (id, instance_id, aud, role, email)
+VALUES ('88888888-8888-4888-8888-888888888888', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'delivered+superadmin@resend.dev');
+UPDATE agency_members SET system_role = 'superadmin'
+WHERE member_user_id = '88888888-8888-4888-8888-888888888888';
+INSERT INTO agency_members (agency_user_id, member_user_id, system_role)
+SELECT '88888888-8888-4888-8888-888888888888', '88888888-8888-4888-8888-888888888888', 'superadmin'
+WHERE NOT EXISTS (SELECT 1 FROM agency_members
+                  WHERE member_user_id = '88888888-8888-4888-8888-888888888888');
+UPDATE agency_profile SET agency_name = 'Northwind Social', logo_url = 'https://cdn/logo.png'
+WHERE user_id = '11111111-1111-4111-8111-111111111111';
+UPDATE agency_plan SET scheduled_for_deletion_at = NULL
+WHERE user_id = '11111111-1111-4111-8111-111111111111';
+
+CREATE FUNCTION pg_temp.rejected(p_sql text) RETURNS boolean LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN false;
+EXCEPTION WHEN invalid_parameter_value THEN
+  RETURN true;
+END $$;
+
+SELECT pg_temp.act_as('88888888-8888-4888-8888-888888888888');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  w constant uuid := '11111111-1111-4111-8111-111111111111';
+  detail jsonb;
+  k text;
+BEGIN
+  PERFORM admin.admin_update_subscription(w,
+    '{"plan_name": "velocity", "chat": false, "extra_seat_price_inr": 123,
+      "scheduled_for_deletion_at": "2030-01-01T00:00:00Z", "user_id": "99999999-9999-4999-8999-999999999999"}');
+
+  FOREACH k IN ARRAY ARRAY['{"agency_name": "Hijacked"}', '{"signature_url": "x"}',
+                           '{"next_invoice_number": 999}', '{"current_storage_used": 0}',
+                           '{"chat": true, "website": "https://x"}', '{"no_such_field": 1}'] LOOP
+    IF NOT pg_temp.rejected(format('SELECT admin.admin_update_subscription(%L, %L::jsonb)', w, k)) THEN
+      RAISE EXCEPTION 'FAIL: admin_update_subscription accepted a non-plan patch: %', k;
+    END IF;
+  END LOOP;
+
+  detail := admin.admin_get_client_detail(w);
+  IF detail->>'agency_name' <> 'Northwind Social' OR detail->>'plan_name' <> 'velocity'
+     OR detail->'current_storage_used' IS NULL OR NOT detail ? 'next_invoice_number'
+     OR (SELECT count(*) FROM jsonb_object_keys(detail)) <> 44 THEN
+    RAISE EXCEPTION 'FAIL: admin_get_client_detail lost the row shape: %', detail;
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM admin.admin_get_clients()
+                 WHERE user_id = w AND agency_name = 'Northwind Social' AND plan_name = 'velocity'
+                   AND logo_url = 'https://cdn/logo.png' AND current_storage_used IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAIL: admin_get_clients does not join profile, plan and usage';
+  END IF;
+
+  IF (admin.admin_get_client_onboarding(w)->>'profile_complete')::boolean IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL: onboarding does not read the profile';
+  END IF;
+
+  PERFORM admin.admin_schedule_workspace_deletion(w, 14);
+END $$;
+RESET ROLE;
+
+DO $$
+DECLARE w constant uuid := '11111111-1111-4111-8111-111111111111';
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM agency_plan WHERE user_id = w AND plan_name = 'velocity'
+                 AND chat = false AND extra_seat_price_inr = 123) THEN
+    RAISE EXCEPTION 'FAIL: admin_update_subscription did not write the plan';
+  END IF;
+  IF EXISTS (SELECT 1 FROM agency_profile WHERE user_id = w AND agency_name <> 'Northwind Social') THEN
+    RAISE EXCEPTION 'FAIL: admin_update_subscription changed the profile';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM agency_plan WHERE user_id = w
+                 AND scheduled_for_deletion_at BETWEEN now() + interval '13 days' AND now() + interval '15 days') THEN
+    RAISE EXCEPTION 'FAIL: scheduling did not set the plan''s deletion date (or the patch set it)';
+  END IF;
+END $$;
+
+SELECT pg_temp.act_as('88888888-8888-4888-8888-888888888888');
+SET LOCAL ROLE authenticated;
+SELECT admin.admin_cancel_workspace_deletion('11111111-1111-4111-8111-111111111111');
+RESET ROLE;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM agency_plan WHERE user_id = '11111111-1111-4111-8111-111111111111'
+             AND scheduled_for_deletion_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAIL: cancelling did not clear the plan''s deletion date';
   END IF;
 END $$;
 
