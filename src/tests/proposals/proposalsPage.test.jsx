@@ -67,7 +67,7 @@ const CLIENTS = [
 function answerWorkspace(rows, proposalsLimit = null) {
   sb.answer('rpc.get_proposals_with_totals', { data: rows, error: null })
   sb.answer('clients', 'select', { data: CLIENTS, error: null })
-  sb.answer('agency_subscriptions', 'select', {
+  sb.answerAgency({
     data: { proposals_limit: proposalsLimit, current_storage_used: 0, max_storage_bytes: 0 },
     error: null,
   })

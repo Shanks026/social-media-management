@@ -121,7 +121,7 @@ export function useNextInvoiceNumber() {
     queryKey: invoiceKeys.nextNumber(workspaceUserId),
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('agency_subscriptions')
+        .from('agency_usage')
         .select('next_invoice_number')
         .eq('user_id', workspaceUserId)
         .single()
@@ -141,7 +141,7 @@ export async function createInvoice({ invoice, items }) {
 
   // 1. Get and format invoice number
   const { data: agencySub, error: subError } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_usage')
     .select('next_invoice_number')
     .eq('user_id', workspaceUserId)
     .single()
@@ -200,7 +200,7 @@ export async function createInvoice({ invoice, items }) {
 
   // 5. Increment invoice number
   const { error: updateError } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_usage')
     .update({ next_invoice_number: num + 1 })
     .eq('user_id', workspaceUserId)
 
@@ -215,7 +215,7 @@ export function useCreateInvoice() {
     mutationFn: createInvoice,
     onSuccess: () => {
       invalidateInvoices(queryClient)
-      // creating one advances agency_subscriptions.next_invoice_number
+      // creating one advances agency_usage.next_invoice_number
       queryClient.invalidateQueries({ queryKey: subscriptionKeys.all })
     },
   })

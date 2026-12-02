@@ -105,7 +105,7 @@ export async function createProposal({ line_items = [], ...fields }) {
 
   // Check proposal limit before inserting
   const { data: sub, error: subError } = await supabase
-    .from('agency_subscriptions')
+    .from('agency_plan')
     .select('proposals_limit')
     .eq('user_id', workspaceUserId)
     .single()

@@ -208,14 +208,14 @@ describe('saveClient', () => {
       error: null,
     })
     await saveClient({ clientId: 'c-int', values: { name: 'Our Agency' } })
-    const [sync] = sb.writes('agency_subscriptions', 'update')
+    const [sync] = sb.writes('agency_profile', 'update')
     expect(sync.args[0]).toMatchObject({ agency_name: 'Our Agency', logo_url: 'logo.png' })
-    expect(sb.filters('agency_subscriptions')).toContainEqual(['user_id', 'owner-1'])
+    expect(sb.filters('agency_profile')).toContainEqual(['user_id', 'owner-1'])
   })
 
   it('leaves the branding alone for a real client', async () => {
     sb.answer('clients', 'update', { data: { id: 'c1', is_internal: false }, error: null })
     await saveClient({ clientId: 'c1', values: { name: 'Acme' } })
-    expect(sb.writes('agency_subscriptions', 'update')).toEqual([])
+    expect(sb.writes('agency_profile', 'update')).toEqual([])
   })
 })

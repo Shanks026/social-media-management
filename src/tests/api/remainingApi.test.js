@@ -53,7 +53,7 @@ describe('agency branding', () => {
   it('saveAgencyLogo updates the internal client and the owner\'s subscription row', async () => {
     await saveAgencyLogo({ internalClientId: 'c-int', logoUrl: 'https://x/post-media/branding/new.png' })
     expect(sb.writes('clients', 'update')[0].args[0]).toEqual({ logo_url: 'https://x/post-media/branding/new.png' })
-    expect(sb.filters('agency_subscriptions')).toContainEqual(['user_id', 'owner-1'])
+    expect(sb.filters('agency_profile')).toContainEqual(['user_id', 'owner-1'])
   })
 
   it('saveAgencyLogo removes the replaced file', async () => {
@@ -68,10 +68,10 @@ describe('agency branding', () => {
 
   it('saveInvoiceSignatory writes blanks as nulls on the owner\'s row', async () => {
     await saveInvoiceSignatory({ name: 'Ada', designation: '', signatureUrl: null })
-    expect(sb.writes('agency_subscriptions', 'update')[0].args[0]).toMatchObject({
+    expect(sb.writes('agency_profile', 'update')[0].args[0]).toMatchObject({
       signatory_name: 'Ada', signatory_designation: null, signature_url: null,
     })
-    expect(sb.filters('agency_subscriptions')).toContainEqual(['user_id', 'owner-1'])
+    expect(sb.filters('agency_profile')).toContainEqual(['user_id', 'owner-1'])
   })
 })
 
