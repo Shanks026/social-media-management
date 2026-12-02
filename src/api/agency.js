@@ -38,12 +38,13 @@ export async function fetchAgencySettings() {
 export async function completeAgencyOnboarding(payload) {
   const { workspaceUserId } = await resolveWorkspace()
 
-  // 1. Branding + contact + signatory
+  // 1. Branding + contact + signatory. A plain update: every workspace's row
+  // exists from signup, and signed-in users may write only these profile
+  // columns (E6 billing hotfix), not insert rows.
   const { error: subError } = await supabase
     .from('agency_subscriptions')
-    .upsert(
+    .update(
       {
-        user_id: workspaceUserId,
         agency_name: payload.agency_name,
         logo_url: payload.logo_url || null,
         logo_horizontal_url: payload.logo_horizontal_url || null,
@@ -60,8 +61,8 @@ export async function completeAgencyOnboarding(payload) {
         signature_url: payload.signature_url || null,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: 'user_id' },
     )
+    .eq('user_id', workspaceUserId)
 
   if (subError) throw subError
 
