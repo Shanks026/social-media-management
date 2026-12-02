@@ -20,6 +20,7 @@ const sourceFiles = [
   ...Object.keys(import.meta.glob('/src/**/*')),
   ...Object.keys(import.meta.glob('/supabase/**/*')),
   ...Object.keys(import.meta.glob('/*.{js,cjs,mjs}')),
+  '/src/tests/docs/docDrift.test.js', // a glob leaves out the file it runs in
 ].map((p) => p.slice(1))
 const sourceSet = new Set(sourceFiles)
 
