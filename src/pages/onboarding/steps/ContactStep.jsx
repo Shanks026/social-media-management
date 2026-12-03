@@ -9,16 +9,16 @@ export default function ContactStep({ form }) {
   } = form
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="space-y-1">
-        <h2 className="text-2xl font-normal bricolage">How do clients reach you?</h2>
+        <h2 className="text-lg font-semibold tracking-tight">How do clients reach you?</h2>
         <p className="text-sm text-muted-foreground">
           Your address and website print on every invoice and proposal you send.
         </p>
       </div>
 
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-2">
             <Label>
               Agency email <span className="text-destructive">*</span>

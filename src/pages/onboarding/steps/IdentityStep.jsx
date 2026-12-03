@@ -100,9 +100,9 @@ export default function IdentityStep({ form }) {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="space-y-1">
-        <h2 className="text-2xl font-normal bricolage">
+        <h2 className="text-lg font-semibold tracking-tight">
           What&apos;s your agency called?
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -111,7 +111,7 @@ export default function IdentityStep({ form }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="space-y-2">
           <Label>
             Agency name <span className="text-destructive">*</span>
@@ -176,7 +176,7 @@ export default function IdentityStep({ form }) {
             <div
               onClick={() => logoInputRef.current?.click()}
               className={cn(
-                'group relative flex size-28 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-dashed transition-all hover:bg-muted/50',
+                'group relative flex size-24 cursor-pointer flex-col items-center justify-center rounded-full border border-dashed transition-all hover:bg-muted/50',
                 logoUrl ? 'border-primary/40' : 'border-border',
               )}
             >
@@ -229,10 +229,10 @@ export default function IdentityStep({ form }) {
             <div
               onClick={() => horizontalInputRef.current?.click()}
               className={cn(
-                'group relative cursor-pointer rounded-xl border-2 border-dashed transition-all hover:bg-muted/50',
+                'group relative cursor-pointer rounded-lg border border-dashed transition-all hover:bg-muted/50',
                 horizontalLogoUrl
                   ? 'border-primary/40 overflow-hidden'
-                  : 'border-border flex h-28 w-48 items-center justify-center',
+                  : 'border-border flex h-24 w-44 items-center justify-center',
               )}
             >
               {horizontalLogoUrl ? (
@@ -240,9 +240,9 @@ export default function IdentityStep({ form }) {
                   <img
                     src={horizontalLogoUrl}
                     alt="Horizontal logo"
-                    className="block max-h-28 max-w-65 w-auto rounded-[10px]"
+                    className="block max-h-24 max-w-65 w-auto rounded-[10px]"
                   />
-                  <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/20 opacity-0 transition-opacity group-hover:opacity-100">
+                  <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/20 opacity-0 transition-opacity group-hover:opacity-100">
                     <Camera className="size-5 text-white" />
                   </div>
                   <button
