@@ -67,6 +67,8 @@ const { data, error } = await supabase.from('table').select('*')
 if (error) throw error  // always throw, never swallow
 ```
 
+A refusal from the database (ADR 0009: SQLSTATE `P0001`, a key such as `plan_limit:clients`) is read by `src/api/refusal.js`. `useApiMutation` rethrows it as an Error whose `message` is the sentence to show and whose `key` says which rule, so `toast.error(err.message)` is right. Don't write a per-mutation error class for a database rule; outside a mutation hook, use `errorMessage(err)`.
+
 Never return `null` to hide an error. Let it reach React Query's `error` state or the mutation caller. Best-effort side effects (welcome emails, storage cleanup after the row is gone) log and carry on, and say so in a comment.
 
 ## Enabled guards

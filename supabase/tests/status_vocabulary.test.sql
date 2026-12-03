@@ -41,7 +41,7 @@ BEGIN
     UPDATE post_versions SET status = 'PUBLISHED' WHERE id = 'e1000000-0000-4000-8000-000000000001';
     RAISE EXCEPTION 'DRAFT -> PUBLISHED accepted';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE 'Invalid post status transition%' THEN RAISE; END IF;
+    IF SQLERRM <> 'invalid_transition' THEN RAISE; END IF;
   END;
   UPDATE post_versions SET status = 'SUBMITTED' WHERE id = 'e1000000-0000-4000-8000-000000000001';
   PERFORM set_config('tercero.deliverable_transition', '', true);
