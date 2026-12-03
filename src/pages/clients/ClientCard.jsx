@@ -1,194 +1,101 @@
-import { formatDate, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-const CLIENT_TYPE_LABELS = {
-  monthly_retainer: 'Retainer',
-  project_based: 'Project',
-  campaign_based: 'Campaign',
-  one_off: 'One-Off',
-  advisory: 'Advisory',
-}
-import { CalendarDays } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { getUrgencyStatus } from '@/lib/client-helpers'
-import IndustryBadge from './IndustryBadge'
 import TierBadge from '@/components/TierBadge'
 import { PlatformStack } from '@/components/PlatformIcon'
-import ClientMetricsRow from './ClientMetricsRow'
+import IndustryBadge from './IndustryBadge'
+import { clientTypeLabel } from '@/lib/domain/clientEngagement'
+import { ClientAvatar, NextPost, PIPELINE_STAGES, PipelineSummary } from './clientDisplay'
 
-// The deliverable pipeline, showing only the stages that actually have work.
-//
-// Two earlier shapes were tried and rejected. A five-column grid of counts
-// reserved space for every stage even though most clients occupy two, so it
-// read as mostly empty. A segmented colour bar was compact but meaningless
-// without hovering for a legend, and worse: a client whose deliverables were
-// all one status rendered as a single full-width bar, which reads as a
-// progress bar at 100% rather than "all of these are drafts".
-//
-// Approved comes from the 6-arg get_clients_with_pipeline overload, which is
-// the one the client calls. Do not go looking for it in the function's return
-// type: that overload returns jsonb, so its column names are invisible in the
-// signature. The 1-arg overload DOES return a TABLE and genuinely omits
-// approved, which makes it an easy thing to mis-read.
-//
-// The stages are deliberately NOT weighted equally. Awaiting approval and In
-// revision are blocked work someone may need to chase today, so they get a
-// tinted chip. Drafts, Approved and Scheduled are just state, so they stay
-// quiet behind a coloured dot. Scanning the grid should surface what needs
-// attention rather than require reading five numbers per card.
-const PIPELINE_STAGES = [
-  { key: 'pending',   label: 'awaiting approval', one: 'awaiting approval', dot: 'bg-orange-500', chip: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300', urgent: true },
-  { key: 'revisions', label: 'in revision',       one: 'in revision',       dot: 'bg-amber-500',  chip: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',        urgent: true },
-  { key: 'drafts',    label: 'drafts',            one: 'draft',            dot: 'bg-blue-500' },
-  { key: 'approved',  label: 'approved',          one: 'approved',         dot: 'bg-green-500' },
-  { key: 'scheduled', label: 'scheduled',         one: 'scheduled',        dot: 'bg-purple-500' },
-]
+// One continuous bar for the deliverable workflow, Attio style: a thin muted
+// track with a rounded segment per stage, in workflow order, sized by count
+// and coloured by the shared status tones. Under it, chips name only what is
+// stalled (awaiting approval, needs revision), so the card says in words what
+// the colours mean. Hover the bar for every count.
+const BAR_ORDER = ['drafts', 'pending', 'revisions', 'approved', 'scheduled']
 
-const PipelineStages = ({ pipeline }) => {
-  const stages = PIPELINE_STAGES
-    .map((s) => ({ ...s, count: pipeline[s.key] || 0 }))
-    .filter((s) => s.count > 0)
-
-  if (stages.length === 0) {
-    return (
-      <div className="flex items-center gap-1.5">
-        <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/30" />
-        <span className="text-xs text-muted-foreground">No active workflow</span>
-      </div>
-    )
-  }
-
+function WorkflowBar({ pipeline }) {
+  const stages = BAR_ORDER.map((key) => PIPELINE_STAGES.find((s) => s.key === key)).map((s) => ({
+    ...s,
+    n: pipeline[s.key] || 0,
+  }))
+  const summary = stages.map((s) => `${s.label}: ${s.n}`).join(', ')
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      {stages.map((s) =>
-        s.urgent ? (
-          <span
-            key={s.key}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium capitalize',
-              s.chip,
-            )}
-          >
-            <span className="font-semibold tabular-nums">{s.count}</span>
-            {s.count === 1 ? s.one : s.label}
-          </span>
-        ) : (
-          <span
-            key={s.key}
-            className="inline-flex items-center gap-1 py-0.5 text-xs capitalize text-muted-foreground"
-          >
-            <span className={cn('size-1.5 shrink-0 rounded-full', s.dot)} />
-            <span className="font-semibold tabular-nums text-foreground/70">{s.count}</span>
-            {s.count === 1 ? s.one : s.label}
-          </span>
-        ),
-      )}
+    <div className="flex h-1 w-full gap-[3px] rounded-full bg-muted" title={summary} aria-label={summary}>
+      {stages
+        .filter((s) => s.n > 0)
+        .map((s) => (
+          <div key={s.key} className={cn('h-full rounded-full', s.tone.dot)} style={{ flexGrow: s.n }} />
+        ))}
     </div>
   )
 }
 
+const total = (pipeline) => BAR_ORDER.reduce((n, key) => n + (pipeline[key] || 0), 0)
 
-function ClientCard({ client, onOpen }) {
-  const platforms = client.platforms || []
-  const pipeline = client.pipeline || {
-    drafts: 0,
-    pending: 0,
-    revisions: 0,
-    scheduled: 0,
-    next_post_at: null,
-  }
-
-  const health = getUrgencyStatus(pipeline.next_post_at)
-
-  const nextPostFormatted = pipeline.next_post_at
-    ? formatDate(pipeline.next_post_at)
-    : null
-  const joinedDateFormatted = formatDate(client.created_at)
+export default function ClientCard({ client, onOpen }) {
+  const pipeline = client.pipeline || {}
+  const type = clientTypeLabel(client.client_type)
+  const inWorkflow = total(pipeline)
 
   return (
-    <>
-      <Card
-        onClick={() => onOpen(client)}
-        className={cn(
-          'group cursor-pointer shadow-none transition-all duration-200 border hover:bg-accent/30 dark:hover:bg-card flex flex-col overflow-hidden py-0',
-          client.is_internal
-            ? 'border-border/70 dark:border-border/60'
-            : 'dark:bg-card/70 dark:border-none',
-        )}
-      >
-        <CardContent className="p-5 flex flex-col gap-3 h-full">
-          {/* Header: logo + name + tier + industry */}
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 shrink-0 rounded-xl overflow-hidden bg-muted">
-              {client.logo_url ? (
-                <img src={client.logo_url} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="h-full w-full flex items-center justify-center text-muted-foreground font-semibold text-sm">
-                  {initials(client.name || 'CL')}
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <h3 className="text-base font-semibold text-foreground tracking-tight truncate">
-                  {client.name}
-                </h3>
-                <TierBadge tier={client.tier} />
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <IndustryBadge industryValue={client.industry} />
-                {client.client_type && (
+    <button
+      type="button"
+      onClick={() => onOpen(client)}
+      className={cn(
+        'flex w-full flex-col gap-4 rounded-lg border border-border/80 bg-background p-4 text-left transition-colors',
+        'hover:border-border hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      )}
+    >
+      {/* Who */}
+      <div className="flex w-full items-center gap-3">
+        <ClientAvatar client={client} className="size-9 rounded-md" />
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="truncate text-sm font-medium text-foreground">{client.name}</span>
+            <TierBadge tier={client.tier} />
+          </div>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            {client.is_internal ? (
+              <span>Internal workspace</span>
+            ) : (
+              <>
+                <IndustryBadge industryValue={client.industry} variant="plain" />
+                {type && (
                   <>
-                    <div className="size-1 rounded-full bg-muted-foreground/30 shrink-0" />
-                    <span className="text-xs text-muted-foreground mt-0.5 leading-none">
-                      {CLIENT_TYPE_LABELS[client.client_type] ?? client.client_type}
-                    </span>
+                    <span aria-hidden>·</span>
+                    <span className="truncate">{type}</span>
                   </>
                 )}
-              </div>
-            </div>
-          </div>
-
-          {/* Pipeline: only the stages that have work, blocked ones emphasised */}
-          <div className="pt-2">
-            <PipelineStages pipeline={pipeline} />
-          </div>
-
-          <ClientMetricsRow client={client} className="pt-1" />
-
-          {/* Footer: platform icons | next post / joined date */}
-          <div className="mt-auto flex items-center justify-between pt-4 border-t border-dashed border-border">
-            <PlatformStack platforms={platforms} max={3} size={22} />
-
-            {/* Right: next scheduled post with urgency indicator, or joined date */}
-            {health && nextPostFormatted ? (
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="relative flex size-2 items-center justify-center shrink-0">
-                  {health.pulse && (
-                    <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${health.color}`} />
-                  )}
-                  <span className={`relative inline-flex size-2 rounded-full ${health.color}`} />
-                </div>
-                <span className="text-xs text-muted-foreground">Next Post:</span>
-                <span className="text-xs font-medium text-foreground">{nextPostFormatted}</span>
-                {health.label && (
-                  <span className={`text-xs font-semibold ${health.color.replace('bg-', 'text-')}`}>
-                    {health.label}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CalendarDays size={13} />
-                <span>{joinedDateFormatted}</span>
-              </div>
+              </>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-    </>
+      {/* Where the work is */}
+      <div className="w-full space-y-2">
+        <WorkflowBar pipeline={pipeline} />
+        <div className="flex min-h-5 items-center justify-between gap-3 text-xs">
+          <PipelineSummary
+            pipeline={pipeline}
+            urgentOnly
+            empty={
+              <span className="truncate text-muted-foreground">
+                {inWorkflow ? 'Nothing waiting on anyone' : 'No deliverables in the workflow'}
+              </span>
+            }
+          />
+          {inWorkflow > 0 && <span className="shrink-0 tabular-nums text-muted-foreground">{inWorkflow} in workflow</span>}
+        </div>
+      </div>
+
+      {/* What goes out next, and where */}
+      <div className="mt-auto flex w-full items-center justify-between gap-3 border-t border-border/60 pt-3">
+        <NextPost
+          at={pipeline.next_post_at}
+          empty={<span className="text-[13px] text-muted-foreground">Nothing scheduled</span>}
+        />
+        {client.platforms?.length ? <PlatformStack platforms={client.platforms} max={4} size={18} /> : null}
+      </div>
+    </button>
   )
 }
-
-export default ClientCard

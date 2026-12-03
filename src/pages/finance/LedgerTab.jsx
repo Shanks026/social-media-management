@@ -62,8 +62,8 @@ export default function LedgerTab() {
     {
       header: 'Date',
       width: '140px', // Fixed width for dates
-      headerClassName: 'pl-6',
-      cellClassName: 'pl-6 text-muted-foreground font-normal text-sm',
+      
+      cellClassName: 'text-muted-foreground',
       render: (t) => format(new Date(t.date), 'MMM d, yyyy'),
     },
     {
@@ -132,8 +132,8 @@ export default function LedgerTab() {
     {
       header: 'Amount',
       width: '140px',
-      headerClassName: 'text-right pr-6',
-      cellClassName: 'text-right pr-6',
+      headerClassName: 'text-right',
+      cellClassName: 'text-right',
       render: (t) => (
         <span
           className={cn(

@@ -36,6 +36,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import {
   AlertDialog,
@@ -66,12 +67,12 @@ const PROSPECTS_ONLY = '__prospect__'
 function ProposalRowSkeleton() {
   return (
     <TableRow>
-      <TableCell className="px-4 py-3"><Skeleton className="h-4 w-48" /></TableCell>
-      <TableCell className="w-[12%] px-4 py-3"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
-      <TableCell className="w-[14%] px-4 py-3"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-      <TableCell className="w-[14%] px-4 py-3"><Skeleton className="h-4 w-20" /></TableCell>
-      <TableCell className="w-[14%] px-4 py-3"><Skeleton className="h-4 w-20" /></TableCell>
-      <TableCell className="w-[6%] px-4 py-3" />
+      <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+      <TableCell className="w-[12%]"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
+      <TableCell className="w-[14%]"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+      <TableCell className="w-[14%]"><Skeleton className="h-4 w-20" /></TableCell>
+      <TableCell className="w-[14%]"><Skeleton className="h-4 w-20" /></TableCell>
+      <TableCell className="w-[6%]" />
     </TableRow>
   )
 }
@@ -258,7 +259,7 @@ export function ProposalTab({ clientId, prospect }) {
 
       {/* ── Content ── */}
       {isLoading ? (
-        <div className="rounded-xl border border-border/50 overflow-hidden bg-card">
+        <TableFrame>
           <Table className="table-fixed">
             <TableBody>
               {Array.from({ length: 3 }).map((_, i) => (
@@ -266,7 +267,7 @@ export function ProposalTab({ clientId, prospect }) {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       ) : error ? (
         <p className="py-16 text-center text-sm text-destructive">
           Couldn't load proposals: {error.message || 'something went wrong'}
@@ -298,28 +299,28 @@ export function ProposalTab({ clientId, prospect }) {
           </EmptyContent>
         </Empty>
       ) : (
-        <div className="rounded-xl border border-border/50 overflow-hidden bg-card">
+        <TableFrame>
           {/* Percentage widths + table-fixed: the Proposal column declares
               none, so it absorbs the remainder and truncates to fit. */}
           <Table className="table-fixed">
             <TableHeader>
-              <TableRow className="hover:bg-transparent bg-muted/30">
-                <TableHead className="px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+              <TableRow>
+                <TableHead>
                   Proposal
                 </TableHead>
-                <TableHead className="w-[12%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider text-right">
+                <TableHead className="w-[12%] text-right">
                   Total
                 </TableHead>
-                <TableHead className="w-[14%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <TableHead className="w-[14%]">
                   Status
                 </TableHead>
-                <TableHead className="w-[14%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <TableHead className="w-[14%]">
                   Valid Until
                 </TableHead>
-                <TableHead className="w-[14%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <TableHead className="w-[14%]">
                   Created
                 </TableHead>
-                <TableHead className="w-[6%] px-4 py-2.5" />
+                <TableHead className="w-[6%]" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -330,7 +331,7 @@ export function ProposalTab({ clientId, prospect }) {
                   className="group cursor-pointer hover:bg-muted/40 transition-colors"
                 >
                   {/* Title: a real link, so the keyboard and new tabs work */}
-                  <TableCell className="px-4 py-3">
+                  <TableCell>
                     <Link
                       to={`/proposals/${proposal.id}`}
                       onClick={(e) => e.stopPropagation()}
@@ -351,27 +352,27 @@ export function ProposalTab({ clientId, prospect }) {
                   </TableCell>
 
                   {/* Total */}
-                  <TableCell className="px-4 py-3 text-sm font-medium tabular-nums text-right">
+                  <TableCell className="font-medium tabular-nums text-right">
                     {formatCurrency(proposal.total_value ?? 0)}
                   </TableCell>
 
                   {/* Status */}
-                  <TableCell className="px-4 py-3">
+                  <TableCell>
                     <StatusBadge entity="proposal" status={proposal.status} />
                   </TableCell>
 
                   {/* Valid Until */}
-                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                  <TableCell>
                     {proposal.valid_until ? formatDate(proposal.valid_until) : '—'}
                   </TableCell>
 
                   {/* Created */}
-                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                  <TableCell>
                     {formatDate(proposal.created_at)}
                   </TableCell>
 
                   {/* Actions */}
-                  <TableCell className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
@@ -420,7 +421,7 @@ export function ProposalTab({ clientId, prospect }) {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       )}
 
       {/* ── Dialogs ── */}

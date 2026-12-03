@@ -2,6 +2,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
@@ -9,61 +10,81 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
-export function CustomTable({ columns, data, isLoading, onRowClick }) {
+/**
+ * The app's list table, Attio style: compact 40px rows, 13px text, thin
+ * column dividers, a muted header with an optional icon per column, and the
+ * first column pinned while the rest scroll sideways.
+ *
+ * Column: { header, icon?, width?, align?: 'right', render?(row) | key,
+ *           headerClassName?, cellClassName? }
+ * An empty cell stays empty: render null rather than a placeholder.
+ */
+export function CustomTable({ columns, data = [], isLoading, onRowClick, emptyMessage = 'No records found.' }) {
+  const pinned = (index) => index === 0 && 'sticky left-0 z-[1] bg-background group-hover:bg-muted/40'
+
   return (
-    <div className="overflow-hidden rounded-lg border bg-card/0">
+    <TableFrame>
       <Table>
-        {/* COLGROUP: Defines the skeleton of the column widths */}
         <colgroup>
           {columns.map((col, index) => (
             <col key={`col-${index}`} style={{ width: col.width || 'auto' }} />
           ))}
         </colgroup>
 
-        <TableHeader className="bg-transparent">
+        <TableHeader>
           <TableRow>
-            {columns.map((col, index) => (
-              <TableHead
-                key={index}
-                className={cn(
-                  'h-8 border-r border-border/50 px-3 text-xs font-normal text-muted-foreground last:border-r-0',
-                  col.headerClassName,
-                )}
-              >
-                {col.header}
-              </TableHead>
-            ))}
+            {columns.map((col, index) => {
+              const Icon = col.icon
+              return (
+                <TableHead
+                  key={index}
+                  className={cn(
+                    pinned(index),
+                    col.align === 'right' && 'text-right',
+                    col.headerClassName,
+                  )}
+                >
+                  <span className={cn('inline-flex items-center gap-1.5', col.align === 'right' && 'flex-row-reverse')}>
+                    {Icon && <Icon className="size-3.5 shrink-0 text-muted-foreground/70" />}
+                    {col.header}
+                  </span>
+                </TableHead>
+              )
+            })}
           </TableRow>
         </TableHeader>
         <TableBody>
           {isLoading ? (
             Array.from({ length: 5 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell colSpan={columns.length} className="h-11 px-3">
-                  <Skeleton className="h-4 w-full opacity-50" />
-                </TableCell>
+              <TableRow key={i} className="hover:bg-transparent">
+                {columns.map((col, index) => (
+                  <TableCell key={index}>
+                    <Skeleton className={cn('h-3.5 opacity-60', index === 0 ? 'w-36' : 'w-16')} />
+                  </TableCell>
+                ))}
               </TableRow>
             ))
           ) : data.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="h-24 text-center text-muted-foreground"
-              >
-                No records found.
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
+                {emptyMessage}
               </TableCell>
             </TableRow>
           ) : (
             data.map((item) => (
               <TableRow
                 key={item.id}
-                className="group hover:bg-muted/30 transition-colors cursor-pointer"
+                className={cn('group', onRowClick && 'cursor-pointer')}
                 onClick={() => onRowClick?.(item)}
               >
                 {columns.map((col, index) => (
                   <TableCell
                     key={index}
-                    className={cn('border-r border-border/50 px-3 py-2 last:border-r-0', col.cellClassName)}
+                    className={cn(
+                      pinned(index),
+                      col.align === 'right' && 'text-right tabular-nums',
+                      col.cellClassName,
+                    )}
                   >
                     {col.render ? col.render(item) : item[col.key]}
                   </TableCell>
@@ -73,6 +94,6 @@ export function CustomTable({ columns, data, isLoading, onRowClick }) {
           )}
         </TableBody>
       </Table>
-    </div>
+    </TableFrame>
   )
 }

@@ -35,6 +35,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import {
   AlertDialog,
@@ -756,15 +757,14 @@ export default function TeamPage() {
               </EmptyContent>
             </Empty>
           ) : (
-            <div className="rounded-xl border border-border/50 overflow-hidden">
+            <TableFrame>
               <Table className="table-fixed">
                 <TableHeader>
                   {table.getHeaderGroups().map((hg) => (
-                    <TableRow key={hg.id} className="hover:bg-transparent border-b border-border/50 bg-muted/20">
+                    <TableRow key={hg.id}>
                       {hg.headers.map((header) => (
                         <TableHead
                           key={header.id}
-                          className="px-4 h-10"
                           style={{ width: header.column.columnDef.meta?.width }}
                         >
                           {header.isPlaceholder
@@ -785,7 +785,7 @@ export default function TeamPage() {
                       )}
                     >
                       {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className="px-4">
+                        <TableCell key={cell.id}>
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </TableCell>
                       ))}
@@ -793,7 +793,7 @@ export default function TeamPage() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </TableFrame>
           )}
 
           {/* ── Dialogs ── */}

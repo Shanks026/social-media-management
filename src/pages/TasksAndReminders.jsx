@@ -41,6 +41,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -477,15 +478,14 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <TableFrame>
         <Table className="table-fixed">
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
-              <TableRow key={hg.id} className="hover:bg-transparent">
+              <TableRow key={hg.id}>
                 {hg.headers.map((h) => (
                   <TableHead
                     key={h.id}
-                    className="py-3 px-4"
                     style={{ width: h.column.columnDef.meta?.width }}
                   >
                     {flexRender(h.column.columnDef.header, h.getContext())}
@@ -500,11 +500,11 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
               : table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
-                    className="cursor-pointer hover:bg-muted/40 transition-colors"
+                    className="cursor-pointer"
                     onClick={() => navigate(`/tasks/${row.original.id}`)}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-3 px-4">
+                      <TableCell key={cell.id}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
@@ -513,7 +513,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
             }
           </TableBody>
         </Table>
-      </div>
+      </TableFrame>
     </>
   )
 }

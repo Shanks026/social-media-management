@@ -24,6 +24,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 ## Shared modules: reuse before writing another
 
 - `src/components/ui/page-header.jsx`, `page-tabs.jsx`, `toolbar.jsx`: every page's title block (`PageHeader`), tab bar with counts (`PageTabs`) and 32px search and filter row (`Toolbar`, `ToolbarSearch`, `TOOLBAR_CONTROL`). One tab-like control per page; a second one (health) goes in the toolbar as a Select.
+- `src/components/CustomTable.jsx` (columns with `icon`, `align`, pinned first column) and `TableFrame` from `src/components/ui/table.jsx`: every list table, Attio style (13px, 40px rows, column dividers, muted header). Keep columns few and meaningful; leave an empty cell empty.
 - `src/components/ui/stat-bar.jsx`: `StatBar` + `StatCell`, the metric row on Finance, Dashboard, Reports, Campaign and Prospects.
 - `src/components/WorkflowHealth.jsx`: half-donut of deliverable statuses; fully prop-driven.
 - `src/components/ui/empty.jsx`: every empty state. Skill: `.claude/skills/empty-states/SKILL.md`.

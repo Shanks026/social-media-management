@@ -24,8 +24,8 @@ export default function DashboardInvoiceTable() {
     {
       header: 'Invoice #',
       width: '20%',
-      headerClassName: 'pl-6',
-      cellClassName: 'font-medium pl-6',
+      
+      cellClassName: 'font-medium',
       render: (inv) => (
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-muted-foreground" />
@@ -72,8 +72,8 @@ export default function DashboardInvoiceTable() {
     {
       header: 'Status',
       width: '15%',
-      headerClassName: 'text-right pr-6',
-      cellClassName: 'text-right pr-6',
+      headerClassName: 'text-right',
+      cellClassName: 'text-right',
       render: (inv) => (
         <div className="flex justify-end">
           <StatusBadge entity="invoice" status={inv.status} />

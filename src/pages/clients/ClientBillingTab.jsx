@@ -158,8 +158,8 @@ export function ClientBillingTab({ clientId, client }) {
     {
       header: 'Invoice',
       width: '160px',
-      headerClassName: 'pl-6',
-      cellClassName: 'pl-6',
+      
+      
       render: (inv) => (
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -172,14 +172,14 @@ export function ClientBillingTab({ clientId, client }) {
     {
       header: 'Issue Date',
       width: '130px',
-      cellClassName: 'text-muted-foreground text-sm',
+      cellClassName: 'text-muted-foreground',
       render: (inv) =>
         inv.issue_date ? format(new Date(inv.issue_date), 'MMM d, yyyy') : '—',
     },
     {
       header: 'Due Date',
       width: '130px',
-      cellClassName: 'text-sm',
+      
       render: (inv) => {
         if (!inv.due_date) return '—'
         const isOverdue =
@@ -269,8 +269,8 @@ export function ClientBillingTab({ clientId, client }) {
     {
       header: 'Description',
       width: '25%',
-      headerClassName: 'pl-6',
-      cellClassName: 'pl-6 text-sm',
+      
+      
       render: (inv) => inv.description || inv.category,
     },
     {
@@ -285,13 +285,13 @@ export function ClientBillingTab({ clientId, client }) {
     {
       header: 'Cycle',
       width: '120px',
-      cellClassName: 'text-muted-foreground text-sm capitalize',
+      cellClassName: 'text-muted-foreground capitalize',
       render: (inv) => inv.billing_cycle.toLowerCase(),
     },
     {
       header: 'Next Invoice',
       width: '130px',
-      cellClassName: 'text-sm',
+      
       render: (inv) => {
         if (!inv.next_invoice_date) return '—'
         const isPast = new Date(inv.next_invoice_date) < new Date()
@@ -305,7 +305,7 @@ export function ClientBillingTab({ clientId, client }) {
     {
       header: 'Last Gen',
       width: '110px',
-      cellClassName: 'text-xs text-muted-foreground',
+      cellClassName: 'text-muted-foreground',
       render: (inv) =>
         inv.last_generated_at
           ? format(new Date(inv.last_generated_at), 'MMM d, yyyy')

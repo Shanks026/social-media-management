@@ -12,10 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import { cn } from '@/lib/utils'
 import { useState, useEffect } from 'react'
-import IndustryBadge from './IndustryBadge'
 
 /* ----------------------------------------------------
    1. Search Bar
@@ -120,50 +118,7 @@ export const UrgencySelect = ({ activeValue = 'all', onSelect, counts = {} }) =>
 }
 
 /* ----------------------------------------------------
-   3. Industry Filter (normalized size)
----------------------------------------------------- */
-export const IndustryFilter = ({ value, onValueChange }) => {
-  return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-40')}>
-        <SelectValue placeholder="Industry" />
-      </SelectTrigger>
-
-      <SelectContent>
-        <SelectItem value="all">All Industries</SelectItem>
-        {INDUSTRY_OPTIONS.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value}>
-            <IndustryBadge industryValue={opt.value} colorLabel={false} />
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-
-/* ----------------------------------------------------
-   4. Tier Filter (normalized size)
----------------------------------------------------- */
-export const TierFilter = ({ value, onValueChange }) => {
-  return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-28')}>
-        <SelectValue placeholder="Tier" />
-      </SelectTrigger>
-
-      <SelectContent>
-        <SelectItem value="all">All Tiers</SelectItem>
-        <SelectItem value="VIP">VIP</SelectItem>
-        <SelectItem value="PRO">PRO</SelectItem>
-        <SelectItem value="BASIC">Basic</SelectItem>
-        <SelectItem value="INTERNAL">Internal</SelectItem>
-      </SelectContent>
-    </Select>
-  )
-}
-
-/* ----------------------------------------------------
-   5. Status Filter
+   3. Status Filter
 ---------------------------------------------------- */
 export const StatusFilter = ({ value, onValueChange }) => {
   return (

@@ -116,8 +116,8 @@ export default function SubscriptionsTab() {
     {
       header: 'Service Name',
       width: '25%', // Primary identifier gets more space
-      headerClassName: 'pl-6',
-      cellClassName: 'font-medium pl-6',
+      
+      cellClassName: 'font-medium',
       render: (e) => (
         <div className="flex items-center gap-3">
           <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold shrink-0">
@@ -145,7 +145,7 @@ export default function SubscriptionsTab() {
     {
       header: 'Category',
       width: '15%',
-      cellClassName: 'text-muted-foreground text-sm',
+      cellClassName: 'text-muted-foreground',
       key: 'category',
     },
     {
@@ -187,8 +187,8 @@ export default function SubscriptionsTab() {
     {
       header: 'Actions',
       width: '100px', // Fixed width for actions is best
-      headerClassName: 'text-right pr-6',
-      cellClassName: 'text-right pr-6',
+      headerClassName: 'text-right',
+      cellClassName: 'text-right',
       render: (e) => {
         const isDueSoon =
           differenceInDays(new Date(e.next_billing_date), startOfToday()) <= 3

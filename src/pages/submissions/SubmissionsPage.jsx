@@ -26,6 +26,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
@@ -342,15 +343,14 @@ function SubmissionsTab({ tab }) {
   return (
     <div className="space-y-4">
       {searchBar}
-      <div className="rounded-xl border border-border overflow-hidden">
+      <TableFrame>
       <Table className="table-fixed">
         <TableHeader>
           {table.getHeaderGroups().map((hg) => (
-            <TableRow key={hg.id} className="hover:bg-transparent border-b border-border">
+            <TableRow key={hg.id}>
               {hg.headers.map((header) => (
                 <TableHead
                   key={header.id}
-                  className="text-xs font-medium text-muted-foreground h-10 px-4"
                   style={{ width: header.column.columnDef.meta?.width }}
                 >
                   {header.isPlaceholder
@@ -364,9 +364,9 @@ function SubmissionsTab({ tab }) {
         <TableBody>
           {isLoading
             ? Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i} className="border-b border-border">
+                <TableRow key={i}>
                   {columns.map((_, ci) => (
-                    <TableCell key={ci} className="px-4 py-3">
+                    <TableCell key={ci}>
                       <Skeleton className="h-4 w-full" />
                     </TableCell>
                   ))}
@@ -377,13 +377,13 @@ function SubmissionsTab({ tab }) {
                 return (
                   <TableRow
                     key={row.id}
-                    className="border-b border-border last:border-0 cursor-pointer hover:bg-muted/40 transition-colors"
+                    className="cursor-pointer"
                     onClick={() =>
                       navigate(`/clients/${item.client_id}/deliverables/${item.post_id}`)
                     }
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="px-4 py-3">
+                      <TableCell key={cell.id}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
@@ -392,7 +392,7 @@ function SubmissionsTab({ tab }) {
               })}
         </TableBody>
       </Table>
-      </div>
+      </TableFrame>
     </div>
   )
 }

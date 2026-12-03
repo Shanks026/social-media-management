@@ -287,7 +287,7 @@ export default function Clients() {
             </EmptyContent>
           </Empty>
         ) : view === 'card' ? (
-          <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {isLoading
               ? Array.from({ length: 6 }).map((_, i) => <ClientCardSkeleton key={i} />)
               : sortedClients.map((client) => (
