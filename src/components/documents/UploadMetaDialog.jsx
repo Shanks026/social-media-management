@@ -352,7 +352,7 @@ export default function UploadMetaDialog({
                                     <SelectItem value={`client:${internalAccount.id}`}>
                                       <span className="flex items-center gap-2">
                                         {internalAccount.logo_url ? (
-                                          <img src={internalAccount.logo_url} alt="" className="size-4 rounded-full object-cover" />
+                                          <img src={internalAccount.logo_url} alt="" className="size-4 rounded-[4px] object-cover" />
                                         ) : (
                                           <Building2 className="size-4 text-muted-foreground" />
                                         )}
@@ -369,7 +369,7 @@ export default function UploadMetaDialog({
                                       <SelectItem key={c.id} value={`client:${c.id}`}>
                                         <span className="flex items-center gap-2">
                                           {c.logo_url ? (
-                                            <img src={c.logo_url} alt="" className="size-4 rounded-full object-cover" />
+                                            <img src={c.logo_url} alt="" className="size-4 rounded-[4px] object-cover" />
                                           ) : (
                                             <Building2 className="size-4 text-muted-foreground" />
                                           )}

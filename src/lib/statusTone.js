@@ -39,6 +39,11 @@ const TONES = {
   slate: { hex: '#94a3b8', badge: 'bg-slate-100 text-slate-800 dark:bg-slate-500/20 dark:text-slate-400', dot: 'bg-slate-400', border: 'border-l-slate-500', swatch: 'bg-slate-500', hover: 'hover:bg-slate-200 dark:hover:bg-slate-500/20' },
 }
 
+/** Classes for one colour family by name ('blue', 'green', ...), or undefined. */
+export function toneClasses(name) {
+  return TONES[name]
+}
+
 const t = (tone, icon, extra) => ({ ...TONES[tone], tone, icon, ...extra })
 
 const BY_ENTITY = {

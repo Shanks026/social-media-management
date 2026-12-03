@@ -7,13 +7,13 @@ export function ClientAvatar({ client, size = 'sm' }) {
       <img
         src={client.logo_url}
         alt=""
-        className={`${dim} rounded-full object-cover ring-1 ring-border shrink-0`}
+        className={`${dim} rounded-[5px] object-cover ring-1 ring-border shrink-0`}
       />
     )
   }
   return (
     <div
-      className={`${dim} rounded-full bg-muted flex items-center justify-center shrink-0`}
+      className={`${dim} rounded-[5px] bg-muted flex items-center justify-center shrink-0`}
     >
       <Building2 className="size-3 text-muted-foreground" />
     </div>

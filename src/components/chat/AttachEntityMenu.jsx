@@ -193,7 +193,7 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
                       {(client || post.target_date) && (
                         <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
                           {client && (client.logo_url ? (
-                            <img src={client.logo_url} alt="" className="size-3 shrink-0 rounded-full object-cover" />
+                            <img src={client.logo_url} alt="" className="size-3 shrink-0 rounded-[4px] object-cover" />
                           ) : (
                             <Building2 className="size-3 shrink-0" />
                           ))}
@@ -207,7 +207,7 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <StatusBadge status={post.status} className="scale-90 origin-right" />
+                      <StatusBadge status={post.status} size="sm" />
                       {post.platforms?.length > 0 && (
                         <PlatformStack platforms={post.platforms} size={14} max={3} />
                       )}
@@ -237,7 +237,7 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
                       {(client || task.due_at) && (
                         <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
                           {client && (client.logo_url ? (
-                            <img src={client.logo_url} alt="" className="size-3 shrink-0 rounded-full object-cover" />
+                            <img src={client.logo_url} alt="" className="size-3 shrink-0 rounded-[4px] object-cover" />
                           ) : (
                             <Building2 className="size-3 shrink-0" />
                           ))}

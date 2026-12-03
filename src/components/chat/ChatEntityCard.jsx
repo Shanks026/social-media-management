@@ -96,7 +96,7 @@ export function ChatDeliverableCard({ reference }) {
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <StatusBadge status={post.status} className="px-2 py-0.5 text-[10px]" />
+        <StatusBadge status={post.status} size="sm" />
         {post.platforms?.length > 0 && <PlatformStack platforms={post.platforms} size={14} max={3} />}
       </div>
     </Link>

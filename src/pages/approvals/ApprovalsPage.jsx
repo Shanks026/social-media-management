@@ -84,10 +84,10 @@ function ClientAvatar({ name, logoUrl, size = 'sm' }) {
   const sz = size === 'sm' ? 'size-7' : 'size-8'
   const txt = size === 'sm' ? 'text-[10px]' : 'text-xs'
   if (logoUrl && !imgError) {
-    return <img src={logoUrl} alt={name} onError={() => setImgError(true)} className={cn(sz, 'rounded-full object-cover shrink-0 ring-1 ring-border bg-muted')} />
+    return <img src={logoUrl} alt={name} onError={() => setImgError(true)} className={cn(sz, 'rounded-md object-cover shrink-0 ring-1 ring-border bg-muted')} />
   }
   return (
-    <span className={cn(sz, txt, 'rounded-full bg-muted flex items-center justify-center font-semibold text-muted-foreground shrink-0 ring-1 ring-border')}>
+    <span className={cn(sz, txt, 'rounded-md bg-muted flex items-center justify-center font-semibold text-muted-foreground shrink-0 ring-1 ring-border')}>
       {initials(name, { max: 1 })}
     </span>
   )

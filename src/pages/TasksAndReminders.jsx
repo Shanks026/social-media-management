@@ -376,7 +376,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       enableSorting: false,
       cell: ({ getValue }) => {
         const assignee = getValue() ? memberMap[getValue()] : null
-        if (!assignee) return <span className="text-xs text-muted-foreground">—</span>
+        if (!assignee) return null
         return (
           <div className={cn('flex items-center gap-2 min-w-0', assignee._removed && 'opacity-60')}>
             {assignee.avatar_url ? (
@@ -434,7 +434,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       enableSorting: false,
       cell: ({ getValue }) => {
         const campaign = getValue() ? campaignMap[String(getValue())] : null
-        if (!campaign) return <span className="text-xs text-muted-foreground">—</span>
+        if (!campaign) return null
         return (
           <div className="flex items-center gap-1.5 min-w-0">
             <Megaphone className="size-3.5 text-muted-foreground shrink-0" />
@@ -449,7 +449,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       cell: ({ row }) => {
         const task = row.original
         const displayDate = task.status === 'COMPLETED' && task.completed_at ? task.completed_at : task.due_at
-        if (!displayDate) return <span className="text-xs text-muted-foreground">—</span>
+        if (!displayDate) return null
         const overdue =
           task.due_at &&
           new Date(task.due_at).getTime() < new Date().getTime() &&

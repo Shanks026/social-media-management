@@ -171,7 +171,7 @@ export function EditAccessDialog({ member, open, onOpenChange, onSave, onSaved, 
         {/* Fixed header */}
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0">
           <div className="flex items-center gap-3">
-            <MemberAvatar member={member} size="size-10" shape="square" className="rounded-xl text-sm" />
+            <MemberAvatar member={member} size="size-10" className="text-sm" />
             <div className="flex-1 min-w-0">
               <DialogTitle className="text-base truncate">
                 {member?.full_name || member?.email}

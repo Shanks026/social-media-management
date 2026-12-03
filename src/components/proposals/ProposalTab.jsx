@@ -341,7 +341,7 @@ export function ProposalTab({ clientId, prospect }) {
                     </Link>
                     {unscoped && (
                       <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {proposal.client_name || proposal.prospect_name || '—'}
+                        {proposal.client_name || proposal.prospect_name}
                         {!proposal.client_id && proposal.prospect_name && (
                           <span className="ml-1.5 text-[10px] opacity-60">
                             (prospect)
@@ -363,7 +363,7 @@ export function ProposalTab({ clientId, prospect }) {
 
                   {/* Valid Until */}
                   <TableCell>
-                    {proposal.valid_until ? formatDate(proposal.valid_until) : '—'}
+                    {proposal.valid_until ? formatDate(proposal.valid_until) : null}
                   </TableCell>
 
                   {/* Created */}

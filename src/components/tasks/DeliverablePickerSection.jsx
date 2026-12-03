@@ -159,7 +159,7 @@ export function DeliverablePickerSection({ posts, selectedPosts = [], onToggle, 
                       {showClient && post.client_name && (
                         <span className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
                           {post.client_logo ? (
-                            <img src={post.client_logo} alt="" className="size-3 rounded-full object-cover shrink-0" />
+                            <img src={post.client_logo} alt="" className="size-3 rounded-[4px] object-cover shrink-0" />
                           ) : (
                             <Building2 className="size-3 shrink-0" />
                           )}
@@ -174,7 +174,7 @@ export function DeliverablePickerSection({ posts, selectedPosts = [], onToggle, 
                     </div>
 
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      <StatusBadge status={post.status} className="scale-90 origin-right" />
+                      <StatusBadge status={post.status} size="sm" />
                       {post.platforms?.length > 0 && (
                         <PlatformStack platforms={post.platforms} size={14} max={3} />
                       )}

@@ -268,7 +268,7 @@ export default function TeamPage() {
         const isSelf = m.member_user_id === user?.id
         return (
           <div className="flex items-center gap-3 py-1">
-            <MemberAvatar member={m} size="size-8" shape="square" className="text-xs" />
+            <MemberAvatar member={m} size="size-8" className="text-xs" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-sm font-medium leading-tight">
@@ -327,7 +327,7 @@ export default function TeamPage() {
       header: () => <span className="text-xs font-medium text-muted-foreground">Job Titles</span>,
       cell: ({ row }) => {
         const roles = memberJobRoles[row.original.member_user_id] ?? []
-        if (roles.length === 0) return <span className="text-xs text-muted-foreground">—</span>
+        if (roles.length === 0) return null
         // Capped at one pill + a "+N" chip for the rest — this column is
         // 18% of a table row, too narrow for two full titles side by side.
         return <JobRoleBadges roles={roles} max={1} size="xs" />
@@ -340,7 +340,7 @@ export default function TeamPage() {
       header: () => <span className="text-xs font-medium text-muted-foreground">Roles &amp; Responsibilities</span>,
       cell: ({ getValue }) => {
         const val = getValue()
-        if (!val) return <span className="text-xs text-muted-foreground">—</span>
+        if (!val) return null
         return (
           <Tooltip>
             <TooltipTrigger asChild>

@@ -9,6 +9,10 @@ import {
   Calendar as CalendarIcon,
   TableProperties,
   Building2,
+  CalendarClock,
+  CircleDot,
+  FileText,
+  Share2,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 
@@ -18,7 +22,6 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Filters } from '@/components/ui/filters'
 import { StatusSelect } from '@/components/StatusSelect'
 import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Empty,
@@ -187,87 +190,68 @@ export function DeliverablesTab({ clientId = null }) {
   }
 
   // ─── Table columns ───────────────────────────
+  // Attio order: the record's own name first, then who it is for, then state.
+  // One line per row; an empty cell stays empty.
   const allColumns = [
     {
+      header: 'Title',
+      icon: FileText,
+      width: '300px',
+      render: (item) => (
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium text-foreground">{item.title || 'Untitled'}</span>
+          {item.deliverable_type && DELIVERABLE_TYPE_LABELS[item.deliverable_type] && (
+            <span className="shrink-0 rounded-[5px] bg-muted px-1.5 py-0.5 text-[11px] text-foreground/80">
+              {DELIVERABLE_TYPE_LABELS[item.deliverable_type]}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
       header: 'Client',
+      icon: Building2,
       width: '200px',
       render: (item) => (
-        <div className="flex items-center gap-3">
-          {item.client_logo ? (
-            <img
-              src={item.client_logo}
-              alt=""
-              className="size-8 rounded-lg object-cover ring-1 ring-border shrink-0"
-            />
-          ) : (
-            <div className="size-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
-              <Building2 className="size-4 text-muted-foreground" />
-            </div>
-          )}
-          <div className="min-w-0">
-            <p className="text-sm font-semibold truncate">{item.client_name}</p>
-            {item.is_internal && (
-              <Badge
-                variant="secondary"
-                className="text-[10px] px-1.5 py-0 mt-0.5"
-              >
-                Internal
-              </Badge>
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="size-5 shrink-0 overflow-hidden rounded-[5px] bg-muted">
+            {item.client_logo ? (
+              <img src={item.client_logo} alt="" className="size-full object-cover" />
+            ) : (
+              <div className="flex size-full items-center justify-center">
+                <Building2 className="size-3 text-muted-foreground" />
+              </div>
             )}
           </div>
+          <span className="truncate">{item.client_name}</span>
         </div>
       ),
     },
     {
-      header: 'Title',
-      width: '250px',
-      render: (item) => (
-        <div className="min-w-0">
-          <p className="text-sm font-medium truncate">
-            {item.title || 'Untitled'}
-          </p>
-          {item.deliverable_type && DELIVERABLE_TYPE_LABELS[item.deliverable_type] ? (
-            <Badge variant="secondary" className="rounded-full text-[10px] px-1.5 py-0 mt-1 font-medium">
-              {DELIVERABLE_TYPE_LABELS[item.deliverable_type]}
-            </Badge>
-          ) : (
-            <p className="text-xs text-muted-foreground truncate mt-0.5">
-              {item.content?.substring(0, 60)}
-              {item.content?.length > 60 ? '...' : ''}
-            </p>
-          )}
-        </div>
-      ),
-    },
-    {
-      header: 'Platform',
-      width: '120px',
-      render: (item) => (
-        <div className="flex items-center -space-x-1.5">
-          {(item.platforms || []).map((p) => (
-            <PlatformIcon key={p} platform={p} size={22} variant="chip" />
-          ))}
-          {(!item.platforms || item.platforms.length === 0) && (
-            <span className="text-xs text-muted-foreground">—</span>
-          )}
-        </div>
-      ),
+      header: 'Platforms',
+      icon: Share2,
+      width: '110px',
+      render: (item) =>
+        item.platforms?.length ? (
+          <div className="flex items-center -space-x-1">
+            {item.platforms.map((p) => (
+              <PlatformIcon key={p} platform={p} size={18} variant="chip" />
+            ))}
+          </div>
+        ) : null,
     },
     {
       header: 'Status',
-      width: '160px',
+      icon: CircleDot,
+      width: '170px',
       render: (item) => <StatusBadge status={displayStatus(item)} />,
     },
     {
-      header: 'Target Date',
-      width: '150px',
-      render: (item) => (
-        <span className="text-sm text-muted-foreground">
-          {item.target_date
-            ? format(new Date(item.target_date), 'MMM d, h:mm a')
-            : '—'}
-        </span>
-      ),
+      header: 'Target date',
+      icon: CalendarClock,
+      width: '160px',
+      render: (item) =>
+        item.target_date ? format(new Date(item.target_date), 'MMM d, h:mm a') : null,
     },
     {
       header: '',

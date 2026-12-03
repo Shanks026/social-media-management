@@ -259,14 +259,14 @@ export default function InvoicesTab() {
       width: '130px',
       cellClassName: 'text-muted-foreground',
       render: (inv) =>
-        inv.issue_date ? format(new Date(inv.issue_date), 'MMM d, yyyy') : '—',
+        inv.issue_date ? format(new Date(inv.issue_date), 'MMM d, yyyy') : null,
     },
     {
       header: 'Due Date',
       width: '130px',
       
       render: (inv) => {
-        if (!inv.due_date) return '—'
+        if (!inv.due_date) return null
         const isOverdue =
           inv.status !== 'PAID' && new Date(inv.due_date) < new Date()
         return (
@@ -280,7 +280,7 @@ export default function InvoicesTab() {
       header: 'Category',
       width: '130px',
       cellClassName: 'text-muted-foreground',
-      render: (inv) => inv.category || '—',
+      render: (inv) => inv.category || null,
     },
     {
       header: 'Status',
@@ -430,7 +430,7 @@ export default function InvoicesTab() {
       width: '130px',
       
       render: (inv) => {
-        if (!inv.next_invoice_date) return '—'
+        if (!inv.next_invoice_date) return null
         const isPast = new Date(inv.next_invoice_date) < new Date()
         return (
           <span className={cn(isPast && 'text-amber-600 font-medium')}>
