@@ -182,19 +182,19 @@ export default function Clients() {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-8 pt-8 pb-20 space-y-8 max-w-[1400px] mx-auto animate-page-fade-in">
+      <div className="px-6 pt-6 pb-16 space-y-5 max-w-[1400px] mx-auto animate-page-fade-in">
         {/* --- SECTION 1: HEADER & PRIMARY ACTION --- */}
         <div className="flex items-end justify-between">
           <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">
               Clients{' '}
               {realClientCount > 0 && (
-                <span className="text-muted-foreground/50 ml-2 font-extralight">
+                <span className="text-muted-foreground/60 ml-1.5 text-base font-normal">
                   {realClientCount}
                 </span>
               )}
             </h1>
-            <p className="text-sm text-muted-foreground font-normal">
+            <p className="text-sm text-muted-foreground">
               Manage your active partnerships and social pipelines.
             </p>
           </div>

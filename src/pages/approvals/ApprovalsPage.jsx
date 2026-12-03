@@ -610,7 +610,7 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="px-8 pt-8 pb-20 space-y-6 max-w-350 mx-auto animate-page-fade-in">
+    <div className="px-6 pt-6 pb-16 space-y-6 max-w-350 mx-auto animate-page-fade-in">
       <div className="space-y-1">
         <h1 className="text-3xl font-bold bricolage tracking-tight">Approvals</h1>
         <p className="text-sm text-muted-foreground">

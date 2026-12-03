@@ -423,7 +423,7 @@ export default function ProposalDetailPage() {
   // ── Loading / error states ──
   if (isLoading) {
     return (
-      <div className="px-8 pt-8 pb-20 max-w-[1400px] mx-auto space-y-4 animate-in fade-in duration-500">
+      <div className="px-6 pt-6 pb-16 max-w-[1400px] mx-auto space-y-4 animate-in fade-in duration-500">
         <Skeleton className="h-7 w-32" />
         <Skeleton className="h-9 w-80" />
         <Skeleton className="h-px w-full" />

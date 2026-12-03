@@ -27,11 +27,11 @@ const PlatformSelector = memo(
     }
 
     return (
-      <div className="space-y-4">
-        <Label className="text-base font-semibold">
-          Active Platforms & Handles
+      <div className="space-y-3">
+        <Label className="text-sm font-normal text-muted-foreground">
+          Choose the platforms and add each handle.
         </Label>
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 gap-2">
           {ENABLED_PLATFORMS.map((platform) => {
             const isSelected = selected.includes(platform.id)
             const hasError = errors?.social_links?.[platform.id]
@@ -59,26 +59,26 @@ const PlatformSelector = memo(
               <div
                 key={platform.id}
                 className={cn(
-                  'rounded-lg border transition-all bg-card/50 text-card-foreground shadow-sm',
-                  isSelected ? 'border-primary' : 'border-border',
+                  'rounded-lg border transition-colors text-card-foreground',
+                  isSelected ? 'border-foreground/25 bg-muted/30' : 'border-border',
                 )}
               >
                 {/* Header: Select/Deselect */}
                 <div
                   onClick={() => togglePlatform(platform.id)}
-                  className="flex items-center justify-between p-4 cursor-pointer select-none"
+                  className="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5">
                     <div
                       className={cn(
-                        'size-5 rounded border flex items-center justify-center transition-colors',
+                        'size-4 rounded border flex items-center justify-center transition-colors',
                         isSelected
                           ? 'bg-primary border-primary text-primary-foreground'
                           : 'border-input bg-background',
                       )}
                     >
                       {isSelected && (
-                        <Check className="size-3.5" strokeWidth={3} />
+                        <Check className="size-3" strokeWidth={3} />
                       )}
                     </div>
                     <img
@@ -105,8 +105,8 @@ const PlatformSelector = memo(
 
                 {/* Expansion Area: Handle & URL */}
                 {isSelected && (
-                  <div className="px-4 pb-4 space-y-4 animate-in fade-in slide-in-from-top-1">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="px-3 pb-3 space-y-3 animate-in fade-in slide-in-from-top-1">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {/* Handle Input */}
                       <div className="space-y-2">
                         <Label className="text-xs font-medium">

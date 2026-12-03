@@ -492,7 +492,7 @@ export default function TeamPage() {
   return (
     <div className="h-full bg-background overflow-y-auto overflow-x-hidden selection:bg-primary/10 [scrollbar-gutter:stable]">
       <div className="overflow-hidden">
-        <div className="px-8 pt-8 pb-20 space-y-6 max-w-350 mx-auto animate-in fade-in duration-700 fill-mode-both">
+        <div className="px-6 pt-6 pb-16 space-y-6 max-w-350 mx-auto animate-in fade-in duration-700 fill-mode-both">
 
           {/* ── Page header ── */}
           <div className="flex items-center justify-between gap-4">

@@ -124,7 +124,7 @@ export const UrgencyFilter = ({
   ]
 
   return (
-    <div className="flex items-center gap-1 rounded-md border p-0.5 bg-background shadow-sm">
+    <div className="flex items-center gap-0.5 rounded-md border p-0.5 bg-background">
       {options.map((opt) => {
         // 2. Ensure case-insensitive comparison for URL parameter stability
         const isActive = activeValue?.toLowerCase() === opt.value
@@ -135,10 +135,10 @@ export const UrgencyFilter = ({
             key={opt.value}
             onClick={() => onSelect(opt.value)}
             className={cn(
-              'h-8 px-3 py-1 inline-flex items-center gap-2 rounded-sm text-sm font-medium transition-all shrink-0',
+              'h-7 px-2.5 inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium transition-colors shrink-0',
               isActive
                 ? cn(
-                    'bg-muted shadow-inner',
+                    'bg-muted',
                     opt.activeColor || 'text-foreground',
                   )
                 : isUrgentHighlight
@@ -162,9 +162,9 @@ export const UrgencyFilter = ({
             {/* 3. Refined Count Badge Logic */}
             <span
               className={cn(
-                'text-[10px] px-1.5 py-0.5 rounded-full font-bold transition-colors min-w-[1.25rem] text-center',
+                'text-[10px] px-1.5 py-0.5 rounded-sm font-medium transition-colors min-w-[1.25rem] text-center',
                 isActive
-                  ? 'bg-background shadow-sm text-foreground' // Neutral active state
+                  ? 'bg-background text-foreground' // Neutral active state
                   : isUrgentHighlight
                     ? opt.persistentColor // Urgent stays red if count > 0
                     : 'bg-muted text-muted-foreground', // Default neutral

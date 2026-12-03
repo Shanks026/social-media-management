@@ -25,7 +25,7 @@ export default function DocumentsPage() {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-8 pt-8 pb-20 space-y-6 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+      <div className="px-6 pt-6 pb-16 space-y-6 max-w-[1400px] mx-auto animate-in fade-in duration-500">
         <div className="space-y-1">
           <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
             Documents{' '}

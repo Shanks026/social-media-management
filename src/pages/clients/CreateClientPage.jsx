@@ -319,18 +319,18 @@ export default function CreateClientPage({
   return (
     <div className="min-h-screen bg-background">
       <form onSubmit={form.handleSubmit(onFormSubmit, onFormError)}>
-        <div className="mx-auto max-w-4xl px-6 py-10 space-y-14 pb-32">
+        <div className="mx-auto max-w-3xl px-6 py-8 space-y-10 pb-28">
           {/* --- TOP NAVIGATION & TITLE --- */}
           <div className="space-y-6">
             <div className="space-y-1">
-              <h1 className="text-3xl font-normal tracking-tight bricolage">
+              <h1 className="text-xl font-semibold tracking-tight">
                 {standalone
                   ? 'Make it yours'
                   : isEditMode
                     ? `Edit ${existingClient?.name}`
                     : 'Onboard New Client'}
               </h1>
-              <p className="text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {standalone
                   ? 'Setup branding, socials, and contact information for your workspace.'
                   : isEditMode
@@ -342,7 +342,7 @@ export default function CreateClientPage({
 
           {/* Agency branding soft prompt — shown only for new external client creation */}
           {agencyBrandingMissing && !isEditMode && !standalone && (
-            <div className="flex items-start gap-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-5 py-4 text-sm">
+            <div className="flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm">
               <AlertTriangle
                 size={18}
                 className="mt-0.5 shrink-0 text-amber-500"
@@ -368,15 +368,15 @@ export default function CreateClientPage({
           )}
 
           {/* SECTION: Branding */}
-          <section className="space-y-8">
-            <h2 className="text-2xl font-normal bricolage">Branding & Identity</h2>
+          <section className="space-y-5">
+            <h2 className="text-base font-semibold tracking-tight">Branding & Identity</h2>
 
-            <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
+            <div className="flex flex-col md:flex-row gap-6 items-center md:items-start">
               <div className="shrink-0">
                 <div
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    'group relative flex size-32 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-dashed transition-all hover:bg-muted/50',
+                    'group relative flex size-24 cursor-pointer flex-col items-center justify-center rounded-full border border-dashed transition-all hover:bg-muted/50',
                     previewUrl ? 'border-primary/40' : 'border-border',
                     errors.logo_url && 'border-destructive/40 bg-destructive/5',
                   )}
@@ -427,7 +427,7 @@ export default function CreateClientPage({
                 )}
               </div>
 
-              <div className="flex-1 w-full space-y-6">
+              <div className="flex-1 w-full space-y-5">
                 <div className="space-y-2">
                   <Label>
                     {isInternalContext ? 'Agency Name' : 'Client Name'} <span className="text-destructive">*</span>
@@ -572,9 +572,9 @@ export default function CreateClientPage({
           </section>
 
           {/* SECTION: Socials */}
-          <section className="space-y-8">
-            <h2 className="text-2xl font-normal bricolage">Social Platforms</h2>
-            <div className="py-2">
+          <section className="space-y-5">
+            <h2 className="text-base font-semibold tracking-tight">Social Platforms</h2>
+            <div>
               <Controller
                 name="platforms"
                 control={form.control}
@@ -598,9 +598,9 @@ export default function CreateClientPage({
           </section>
 
           {/* SECTION: Contact Details */}
-          <section className="space-y-8">
-            <h2 className="text-2xl font-normal bricolage">Contact & Communication</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <section className="space-y-5">
+            <h2 className="text-base font-semibold tracking-tight">Contact & Communication</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <Label>
                   Primary Email <span className="text-destructive">*</span>
@@ -688,14 +688,12 @@ export default function CreateClientPage({
             <Button
               variant="outline"
               type="button"
-              size="lg"
               onClick={() => (onCancel ? onCancel() : navigate(-1))} // Go back
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              size="lg"
               disabled={mutation.isPending || isUploading}
             >
               {mutation.isPending ? (
