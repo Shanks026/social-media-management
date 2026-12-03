@@ -82,6 +82,7 @@ function answerAgency() {
   sb.answer('agency_plan', 'select', { data: PLAN, error: null })
   sb.answer('agency_usage', 'select', { data: USAGE, error: null })
   sb.answer('clients', 'select', { data: { email: 'agency@northwind.test', website: null, address: null }, count: 3, error: null })
+  sb.answer('rpc.my_workspace_lock_reason', { data: null, error: null })
 }
 
 describe('useSubscription()', () => {
@@ -98,6 +99,49 @@ describe('useSubscription()', () => {
     const { result } = renderHook(() => useSubscription(), { wrapper: createWrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual(EXPECTED)
+  })
+})
+
+// #260 (ADR 0009): the database decides whether the Workspace is Locked; the
+// hook reads that answer instead of working it out from the dates. The phases
+// shown before the lock (warning, critical, grace) still come from the dates.
+describe('useSubscription() lock', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-12-02T12:00:00Z'))
+    answerAgency()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function lockedBy(reason, plan = PLAN) {
+    sb.answer('agency_plan', 'select', { data: plan, error: null })
+    sb.answer('rpc.my_workspace_lock_reason', { data: reason, error: null })
+    const { result } = renderHook(() => useSubscription(), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    return result.current.data
+  }
+
+  it('locks a trial when the database says its trial ended, whatever the dates say', async () => {
+    const sub = await lockedBy('trial_ended')
+    expect(sub).toMatchObject({ is_locked: true, lock_reason: 'trial_ended', is_trial_locked: true, is_sub_locked: false })
+    expect(sub.trial_phase).toBe('active')
+  })
+
+  it('locks a paid Plan when the database says its subscription ended', async () => {
+    const sub = await lockedBy('subscription_ended', { ...PLAN, plan_name: 'ignite', subscription_ends_at: '2026-12-20T00:00:00Z' })
+    expect(sub).toMatchObject({ is_locked: true, is_trial_locked: false, is_sub_locked: true })
+  })
+
+  it('sends a deactivated Workspace to its Plan\'s expired screen', async () => {
+    expect(await lockedBy('inactive')).toMatchObject({ is_trial_locked: true, is_sub_locked: false })
+    expect(await lockedBy('inactive', { ...PLAN, plan_name: 'velocity' })).toMatchObject({ is_trial_locked: false, is_sub_locked: true })
+  })
+
+  it('is not Locked when the database says so, even with an ended trial date', async () => {
+    const sub = await lockedBy(null, { ...PLAN, trial_ends_at: '2026-11-20T00:00:00Z' })
+    expect(sub).toMatchObject({ is_locked: false, lock_reason: null, is_trial_locked: false, trial_phase: 'expired' })
   })
 })
 
@@ -135,6 +179,8 @@ const EXPECTED = {
   sub_days_remaining: null,
   subscription_ends_at: null,
   is_sub_locked: false,
+  is_locked: false,
+  lock_reason: null,
   deletion_scheduled_at: null,
   is_pending_deletion: false,
   onboarding_completed_at: '2026-11-20T00:00:00Z',

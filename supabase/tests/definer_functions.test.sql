@@ -82,6 +82,7 @@ INSERT INTO allowed (fn, who, reason) VALUES
   ('get_my_submissions_count(text)',           'authenticated', 'reads only the caller''s own submissions'),
 
   -- Workspace reads without a workspace id (#180): each reads the caller's.
+  ('workspace_lock_reason(uuid)',              'authenticated', 'RLS helper: why a workspace is Locked, from its plan dates (nothing private); #260'),
   ('get_team_members()',                       'authenticated', 'the caller''s workspace (get_my_agency_user_id); DEFINER to read auth.users; mobile numbers only for Owner/Admin or self'),
   ('get_removed_members()',                    'authenticated', 'the caller''s workspace (get_my_agency_user_id); DEFINER to read auth.users'),
   ('get_proposals_with_totals(uuid)',          'authenticated', 'Owner/Admin of the caller''s workspace only (get_my_agency_user_id), as RLS'),
