@@ -1,4 +1,3 @@
-import { initials } from '@/lib/format'
 import { useState } from 'react'
 import { LogOut, ChevronsUpDown, UserPlus, X } from 'lucide-react'
 import { useClearSessionCache } from '@/api/auth'
@@ -12,7 +11,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from '@/components/ui/sidebar'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import { MemberAvatar } from '@/components/MemberAvatar'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -66,33 +65,31 @@ export function NavUser({ user }) {
 
   const fullName =
     user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User'
-  const userInitials = initials(user?.user_metadata?.full_name, { email: user?.email })
+  const me = {
+    full_name: user?.user_metadata?.full_name,
+    email: user?.email,
+    avatar_url: user?.user_metadata?.avatar_url,
+  }
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu onOpenChange={(open) => { if (open) setAccounts(getLinkedAccounts()) }}>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton size="lg" tooltip="Account">
-              <Avatar className="size-8">
-                <AvatarImage src={user?.user_metadata?.avatar_url} />
-                <AvatarFallback>{userInitials}</AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col text-left min-w-0">
-                <span className="text-sm font-medium truncate">{fullName}</span>
-                <span className="text-xs text-muted-foreground truncate">
+            <SidebarMenuButton tooltip="Account" className="h-9 gap-2.5">
+              <MemberAvatar member={me} size="size-6" className="[&_span]:text-[10px]" />
+              <div className="flex flex-col text-left min-w-0 leading-tight">
+                <span className="text-[13px] font-medium text-foreground truncate">{fullName}</span>
+                <span className="text-[11px] text-muted-foreground truncate">
                   {roleLabel}
                 </span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ml-auto size-3.5 text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-64">
             <div className="flex items-center gap-3 px-3 py-2.5">
-              <Avatar className="size-9 shrink-0">
-                <AvatarImage src={user?.user_metadata?.avatar_url} />
-                <AvatarFallback>{userInitials}</AvatarFallback>
-              </Avatar>
+              <MemberAvatar member={me} size="size-9" />
               <div className="flex flex-col min-w-0">
                 <span className="text-sm font-medium truncate">{fullName}</span>
                 <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
@@ -111,12 +108,7 @@ export function NavUser({ user }) {
                     onClick={() => handleSwitch(account)}
                     className="group gap-2.5"
                   >
-                    <Avatar className="size-6 shrink-0">
-                      <AvatarImage src={account.avatar_url} />
-                      <AvatarFallback className="text-[10px]">
-                        {initials(account.full_name, { email: account.email })}
-                      </AvatarFallback>
-                    </Avatar>
+                    <MemberAvatar member={account} size="size-6" className="[&_span]:text-[10px]" />
                     <div className="flex flex-col min-w-0 flex-1">
                       <span className="text-sm truncate">{account.full_name || account.email}</span>
                       <span className="text-xs text-muted-foreground truncate">{account.email}</span>

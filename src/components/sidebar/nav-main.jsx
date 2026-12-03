@@ -152,6 +152,18 @@ const BASE_NAV_ITEMS = [
   },
 ]
 
+// Sidebar groups, in order. Every item in BASE_NAV_ITEMS appears in exactly one.
+const NAV_GROUPS = [
+  { label: 'Overview', titles: ['Dashboard', 'Chat'] },
+  { label: 'Clients', titles: ['Outreach', 'Clients'] },
+  {
+    label: 'Delivery',
+    titles: ['Deliverables', 'Submissions', 'Approvals', 'Campaigns', 'Tasks & Todos', 'Calendar'],
+  },
+  { label: 'Business', titles: ['Operations', 'Finance'] },
+  { label: 'Workspace', titles: ['My Organization', 'Settings'] },
+]
+
 function SubItemsList({ items, sub, isLoading, onNavigate }) {
   return (
     <>
@@ -272,12 +284,25 @@ export function NavMain() {
     )
     .filter((item) => !item.items || item.items.length > 0)
 
+  const groups = NAV_GROUPS.map((group) => ({
+    label: group.label,
+    items: group.titles
+      .map((title) => navItems.find((item) => item.title === title))
+      .filter(Boolean),
+  })).filter((group) => group.items.length > 0)
+
   return (
-    <SidebarGroup>
-      {!isCollapsed && <SidebarGroupLabel>Navigation</SidebarGroupLabel>}
+    <>
+      {groups.map((group) => (
+    <SidebarGroup key={group.label ?? 'main'} className="py-1">
+      {!isCollapsed && group.label && (
+        <SidebarGroupLabel className="h-7 text-xs font-medium text-muted-foreground/70">
+          {group.label}
+        </SidebarGroupLabel>
+      )}
       <SidebarGroupContent>
         <SidebarMenu>
-          {navItems.map((item) => {
+          {group.items.map((item) => {
             const isChildActive = item.items?.some(
               (child) => location.pathname === child.url,
             )
@@ -474,5 +499,7 @@ export function NavMain() {
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
+      ))}
+    </>
   )
 }

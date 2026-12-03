@@ -34,14 +34,7 @@ export default function AuthLayout({ children }) {
     <div className="min-h-screen w-full bg-background grid lg:grid-cols-2">
       {/* Left: the workflow, kept short. Hidden on small screens. */}
       <aside className="hidden lg:flex flex-col justify-between border-r bg-muted/40 px-12 py-10">
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/TerceroIcon.svg"
-            alt=""
-            className="size-6 object-contain dark:invert"
-          />
-          <span className="text-sm font-semibold tracking-tight">Tercero</span>
-        </div>
+        <span className="font-editorial text-2xl leading-none">Tercero</span>
 
         <div className="max-w-md space-y-8">
           <div className="space-y-2">

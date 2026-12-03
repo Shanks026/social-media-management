@@ -42,7 +42,7 @@ export function AppSidebar({ user, agencySettings }) {
         </SidebarContent>
 
         <Separator />
-        <SidebarFooter className="shrink-0">
+        <SidebarFooter className="shrink-0 px-2 py-1.5">
           <NavUser user={user} />
         </SidebarFooter>
       </Sidebar>

@@ -152,7 +152,7 @@ export function AppHeader({ agencySettings }) {
   const isTercero = name === APP_NAME || !name
 
   return (
-    <header className="sticky top-0 z-50 flex shrink-0 h-16 items-center px-4 md:px-8 border-b w-full bg-background/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 flex shrink-0 h-12 items-center px-4 md:px-6 border-b w-full bg-background/80 backdrop-blur-md">
       {/* --- MOBILE LOGO SECTION --- */}
       <div className="flex items-center md:hidden">
         <div
@@ -207,8 +207,9 @@ export function AppHeader({ agencySettings }) {
         </div>
       </div>
 
-      {/* --- DESKTOP BREADCRUMBS SECTION --- */}
-      <div className="hidden md:flex flex-col gap-1">
+      {/* --- DESKTOP: SIDEBAR TOGGLE + BREADCRUMBS --- */}
+      <div className="hidden md:flex items-center gap-2">
+        <SidebarTrigger className="-ml-1.5 size-7 text-muted-foreground hover:text-foreground" />
         <HeaderBreadcrumbs breadcrumbs={header.breadcrumbs} />
       </div>
 

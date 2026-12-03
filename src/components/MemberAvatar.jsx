@@ -1,6 +1,7 @@
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 import { initials } from '@/lib/format'
+import { avatarTone } from '@/lib/avatarTone'
 
 /**
  * The one avatar for a person (#150): the profile picture, falling back to
@@ -22,7 +23,8 @@ export function MemberAvatar({ member, size = 'size-7', shape = 'circle', classN
       <AvatarFallback
         className={cn(
           radius,
-          'bg-primary/10 text-[11px] font-semibold text-primary',
+          'text-[11px] font-semibold',
+          avatarTone(member),
         )}
       >
         {initials(name, { email, max: 2 })}

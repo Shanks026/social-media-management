@@ -102,13 +102,13 @@ export function SidebarSubCard() {
   const storageStatus = getStatusClasses(storagePercent)
 
   return (
-    <div className="px-3">
-      <Card className="shadow-none border-muted bg-muted/50 py-0 gap-0 overflow-hidden">
-        <CardHeader className="p-4 pb-2 space-y-2">
+    <div className="px-2">
+      <Card className="shadow-none border-border/60 bg-muted/30 py-0 gap-0 overflow-hidden rounded-lg">
+        <CardHeader className="p-3 pb-2 space-y-2">
           <div className="flex flex-col gap-2 items-start">
             <div className="flex justify-between items-center w-full">
-              <CardTitle className="text-[11px] font-bold flex items-center gap-2 uppercase tracking-widest text-primary">
-                <Zap className="size-3 fill-primary text-primary" />
+              <CardTitle className="text-xs font-medium flex items-center gap-1.5 capitalize text-foreground">
+                <Zap className="size-3 text-muted-foreground" />
                 {sub.plan_name} Plan
               </CardTitle>
               {badge && (
@@ -149,8 +149,8 @@ export function SidebarSubCard() {
           </div>
         </CardHeader>
 
-        <CardContent className="p-4 pt-0 space-y-4">
-          <div className="space-y-4">
+        <CardContent className="p-3 pt-0 space-y-3">
+          <div className="space-y-3">
             {/* Client Usage */}
             <div className="space-y-1.5">
               <div className="flex justify-between text-[10px] font-bold">
@@ -192,7 +192,7 @@ export function SidebarSubCard() {
 
           <Button
             size="sm"
-            className="w-full h-8 text-[11px] font-bold mt-2 shadow-sm uppercase tracking-wider"
+            className="w-full h-7 text-xs font-medium mt-1"
             variant="default"
             onClick={() => navigate('/billing?tab=subscription&scroll=true')}
           >
