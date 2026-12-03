@@ -1,6 +1,6 @@
 import { formatCurrency } from '@/lib/format'
 import React, { useState, useMemo } from 'react'
-import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   Plus,
   Calendar as CalendarIcon,
@@ -104,7 +104,6 @@ export default function OverviewTab({ client }) {
     [clientCampaigns],
   )
 
-  const [, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
 
 
@@ -740,15 +739,7 @@ export default function OverviewTab({ client }) {
                 variant="ghost"
                 size="sm"
                 className="h-8 text-[11px] text-muted-foreground hover:text-foreground px-2 -mr-2"
-                onClick={() =>
-                  setSearchParams(
-                    (prev) => {
-                      prev.set('tab', 'billing')
-                      return prev
-                    },
-                    { replace: false },
-                  )
-                }
+                onClick={() => navigate(`/clients/${client.id}/billing`)}
               >
                 View Billing <ArrowUpRight className="ml-1 h-3 w-3" />
               </Button>

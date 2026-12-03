@@ -208,8 +208,9 @@ export default function PostDetails() {
           { label: 'Clients', href: '/clients' },
           {
             label: post.clients?.name || 'Client',
-            href: `/clients/${clientId}`,
+            href: `/clients/${clientId}/overview`,
           },
+          { label: 'Deliverables', href: `/clients/${clientId}/deliverables` },
           { label: `${post.title} (v${post.version_number})` },
         ],
       })

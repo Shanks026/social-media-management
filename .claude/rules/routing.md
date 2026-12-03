@@ -21,9 +21,11 @@ Signed in, outside the shell (no sidebar or header):
 /welcome                     → WelcomePage
 
 Signed in, inside TrialGuardedShell (AppShell; sends locked plans to the expiry pages and removed members to /no-access):
-/dashboard, /chat, /clients, /myorganization, /campaigns, /campaigns/:campaignId,
+/dashboard, /chat, /clients, /campaigns, /campaigns/:campaignId,
 /deliverables, /tasks, /tasks/:taskId, /operations/notes, /operations/notes/:noteId,
 /operations/meetings, /calendar, /settings, /team, /help
+/myorganization                                   (setup page; once the Internal client exists it redirects to /myorganization/overview, or to the section named by an old ?tab=)
+/myorganization/:section                          (the Internal client's realm: same sections as a Client, never billing)
 /clients/:clientId                                (Client realm: redirects to overview, or to the section named by an old ?tab=)
 /clients/:clientId/:section                       (section: overview, deliverables, tasks, campaigns, billing, proposals, documents, calendar, settings; a hidden or unknown one redirects to overview)
 /clients/:clientId/deliverables/:postId

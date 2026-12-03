@@ -19,6 +19,8 @@ export function AppSidebar({ user, agencySettings }) {
   // sections; /clients/create is the create page, outside any realm.
   const realmMatch = useMatch('/clients/:clientId/*')
   const realmClientId = realmMatch?.params.clientId !== 'create' ? realmMatch?.params.clientId : null
+  // The Internal client's realm; /myorganization itself is the setup page.
+  const internalRealm = !!useMatch('/myorganization/:section')
 
   useEffect(() => {
     if (isMobile) {
@@ -36,7 +38,13 @@ export function AppSidebar({ user, agencySettings }) {
         <Separator />
         {/* Main Content Area: Takes up all available height */}
         <SidebarContent className="flex flex-col flex-1 min-h-0 overflow-x-hidden">
-          {realmClientId ? <ClientNav clientId={realmClientId} /> : <NavMain />}
+          {internalRealm ? (
+            <ClientNav internal />
+          ) : realmClientId ? (
+            <ClientNav clientId={realmClientId} />
+          ) : (
+            <NavMain />
+          )}
 
           {/* This is the magic part: flex-1 makes this grow to push settings down */}
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">

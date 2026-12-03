@@ -1132,7 +1132,7 @@ export default function CampaignDetailPage() {
                   className="gap-1.5 text-xs h-7 px-2 shrink-0"
                   onClick={() => {
                     setShareDialogOpen(false)
-                    navigate(`/clients/${campaign.client_id}`)
+                    navigate(`/clients/${campaign.client_id}/overview`)
                   }}
                 >
                   <ExternalLink className="size-3" />

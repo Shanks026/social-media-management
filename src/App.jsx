@@ -227,6 +227,9 @@ function AppRoutes() {
           <Route path="/chat" element={<ChatRoute />} />
           <Route path="/clients" element={<Clients />} />
           <Route path="/myorganization" element={<MyOrganization />} />
+          <Route path="/myorganization/:section" element={<ClientRealmLayout internal />}>
+            <Route index element={<ClientSectionPage />} />
+          </Route>
           <Route path="/clients/create" element={<RequirePermission cap="canCreateClients"><CreateClientPage /></RequirePermission>} />
           <Route
             path="/clients/:clientId/edit"

@@ -21,7 +21,6 @@ import {
   CreditCard,
   ListOrdered,
   Rocket,
-  Briefcase,
   Users,
   Settings,
   Settings2,
@@ -69,15 +68,8 @@ import {
 const BASE_NAV_ITEMS = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Chat', url: '/chat', icon: MessageCircle, requiresFlag: 'chat', showChatIndicator: true },
-  {
-    title: 'My Organization',
-    url: '/myorganization',
-    icon: Building2,
-    items: [
-      { title: 'Workspace', url: '/myorganization', icon: Briefcase },
-      { title: 'Team', url: '/team', icon: Users },
-    ],
-  },
+  { title: 'My Organization', url: '/myorganization', icon: Building2 },
+  { title: 'Team', url: '/team', icon: Users },
   {
     title: 'Outreach',
     url: '/outreach',
@@ -161,7 +153,7 @@ const NAV_GROUPS = [
     titles: ['Deliverables', 'Submissions', 'Approvals', 'Campaigns', 'Tasks & Todos', 'Calendar'],
   },
   { label: 'Business', titles: ['Operations', 'Finance'] },
-  { label: 'Workspace', titles: ['My Organization', 'Settings'] },
+  { label: 'Workspace', titles: ['My Organization', 'Team', 'Settings'] },
 ]
 
 function SubItemsList({ items, sub, isLoading, onNavigate }) {

@@ -99,7 +99,7 @@ export default function ManagementTab({ client }) {
               className="gap-2 w-fit shrink-0"
             >
               <Pencil size={14} />
-              Edit Profile
+              Edit details
             </Button>
           )}
         </div>

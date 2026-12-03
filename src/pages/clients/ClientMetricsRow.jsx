@@ -21,8 +21,8 @@ const TotalStatItem = ({ icon: Icon, count, label, valueClassName = 'text-foregr
  *
  * `section="all"` (default) — both groups side by side; used by ClientCard.
  * `section="financials"` — MRR/Margin only, no totals; used by
- * ClientProfileView, which shows the totals as counts on the tab labels
- * instead (Workflow/Tasks/Campaigns), so repeating them here would be redundant.
+ * the Overview section, whose sidebar shows the totals as counts
+ * (Deliverables/Tasks/Campaigns), so repeating them here would be redundant.
  */
 export default function ClientMetricsRow({ client, section = 'all', className = 'pt-4' }) {
   const showFinancials = !client.is_internal

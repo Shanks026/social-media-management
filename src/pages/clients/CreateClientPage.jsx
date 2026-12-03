@@ -215,7 +215,7 @@ export default function CreateClientPage({
           ? [
               {
                 label: existingClient?.name || 'Loading...',
-                href: `/clients/${clientId}`,
+                href: `/clients/${clientId}/settings`,
               },
             ]
           : []),
@@ -247,7 +247,12 @@ export default function CreateClientPage({
       }
 
       toast.success(isEditMode ? 'Client updated' : 'Client onboarded')
-      navigate(isEditMode ? `/clients/${clientId}` : fromProspect ? `/clients/${data.id}` : '/clients')
+      // Edit returns to Settings; a new Client opens on its Overview.
+      if (isEditMode) {
+        navigate(data?.is_internal ? '/myorganization/settings' : `/clients/${clientId}/settings`)
+      } else {
+        navigate(`/clients/${data.id}/overview`)
+      }
     },
     onError: (error) => {
       console.error('Update Error:', error)

@@ -103,7 +103,7 @@ export default function WeekTimeline({ clientId = null }) {
   const meetingsByDay = useMemo(() => groupByDay(meetings, 'datetime'), [meetings])
 
   const isLoading = loadingPosts || loadingMeetings
-  const calendarPath = isWorkspace ? '/calendar' : `/clients/${clientId}?tab=calendar`
+  const calendarPath = isWorkspace ? '/calendar' : `/clients/${clientId}/calendar`
 
   return (
     <Card className="border-none shadow-sm ring-1 ring-border/50 bg-card/50 dark:bg-card/30 flex flex-col gap-2 group h-full">

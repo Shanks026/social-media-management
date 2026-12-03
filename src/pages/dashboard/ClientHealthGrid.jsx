@@ -101,7 +101,7 @@ export default function ClientHealthGrid() {
                 <button
                   key={client.id}
                   className="flex flex-col items-start gap-3 rounded-xl border bg-card/40 p-4 text-left shadow-sm ring-1 ring-border/50 hover:bg-accent/50 hover:ring-border transition-all duration-200 w-full group overflow-hidden"
-                  onClick={() => navigate(`/clients/${client.id}`)}
+                  onClick={() => navigate(`/clients/${client.id}/overview`)}
                 >
                   <div className="flex items-center gap-3 w-full min-w-0">
                     <Avatar className="size-9 shrink-0 ring-2 ring-background shadow-sm transition-transform group-hover:scale-105">

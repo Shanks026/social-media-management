@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import { useHeader } from '@/components/misc/header-context'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
-import { useOutletContext } from 'react-router-dom'
+import { Navigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { legacyTabToSection } from '@/lib/clientRealm'
 
 // API & Components
-import ClientProfileView from '@/pages/clients/ClientProfileView'
 import { Button } from '@/components/ui/button'
 import OnboardingPage from '@/pages/onboarding/Onboarding'
 import { useInternalClient } from '@/api/clients'
@@ -39,6 +39,7 @@ export default function MyOrganization() {
   const { canEditWorkspace } = usePermissions()
   const { mutateAsync: activateInternalWorkspace } = useActivateInternalWorkspace()
   const { agencySettings, refreshAgency } = useOutletContext() || {}
+  const [searchParams] = useSearchParams()
 
   const [isActivating, setIsActivating] = useState(false)
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false)
@@ -86,8 +87,10 @@ export default function MyOrganization() {
     )
   }
 
+  // The Internal client's realm lives at /myorganization/:section; an old link
+  // with a tab in the query string lands on the matching section.
   if (internalClient) {
-    return <ClientProfileView client={internalClient} />
+    return <Navigate to={`/myorganization/${legacyTabToSection(searchParams.get('tab'))}`} replace />
   }
 
   if (isSetupModalOpen) {

@@ -153,11 +153,10 @@ export default function Clients() {
 
   function handleOpenClient(client) {
     if (client.is_internal) {
-      // Route to the dedicated HQ
-      navigate('/myorganization') // or whatever your route is for MyOrganization
+      // The Internal client's realm lives under its own base path
+      navigate('/myorganization/overview')
     } else {
-      // Route to standard client view
-      navigate(`/clients/${client.id}`)
+      navigate(`/clients/${client.id}/overview`)
     }
   }
 
