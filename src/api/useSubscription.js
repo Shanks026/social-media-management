@@ -8,7 +8,9 @@ import { fetchAgencyRow } from '@/api/agency'
 export { subscriptionKeys }
 
 // ── TESTING ONLY: set to a number (1–16+) to simulate a trial day.
-// Day 1 = first day of trial, Day 15 = grace period, Day 16 = locked.
+// Day 1 = first day of trial, Day 15 = grace period. It moves the banners
+// only: whether the Workspace is Locked comes from the database (#260), so to
+// see the lock screens, change the dates on the local agency_plan row.
 // Set to null for production.
 const TRIAL_DAY_OVERRIDE = null // e.g. TRIAL_DAY_OVERRIDE = 8
 
@@ -52,6 +54,11 @@ export function useSubscription() {
         .select('*', { count: 'exact', head: true })
         .eq('user_id', workspaceUserId)
         .eq('is_internal', false)
+
+      // Whether the Workspace is Locked is the database's call (ADR 0009, #260):
+      // null, 'trial_ended', 'subscription_ended' or 'inactive'.
+      const { data: lockReason, error: lockError } = await supabase.rpc('my_workspace_lock_reason')
+      if (lockError) throw lockError
 
       // Internal (agency) client — single source for agency contact details on invoices
       const { data: internalClient } = await supabase
@@ -176,11 +183,15 @@ export function useSubscription() {
         trial_phase: trialPhase,
         trial_days_remaining: trialDaysRemaining,
         trial_ends_at: sub.trial_ends_at ?? null,
-        is_trial_locked: trialPhase === 'expired',
+        // The lock comes from the database; the phases above only drive banners.
+        // A deactivated Workspace goes to its own Plan's expired screen.
+        is_locked: !!lockReason,
+        lock_reason: lockReason ?? null,
+        is_trial_locked: lockReason === 'trial_ended' || (lockReason === 'inactive' && isTrial),
         sub_phase: subPhase,
         sub_days_remaining: subDaysRemaining,
         subscription_ends_at: sub.subscription_ends_at ?? null,
-        is_sub_locked: subPhase === 'expired',
+        is_sub_locked: lockReason === 'subscription_ended' || (lockReason === 'inactive' && !isTrial),
 
         // Workspace deletion grace period
         deletion_scheduled_at: sub.scheduled_for_deletion_at ?? null,
