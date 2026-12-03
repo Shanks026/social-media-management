@@ -110,7 +110,7 @@ export default function ClientRealmLayout({ internal = false }) {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-6 pt-6 pb-16 space-y-5 max-w-[1400px] mx-auto animate-page-fade-in">
+      <div className="px-8 pt-8 pb-16 space-y-6 max-w-[1400px] mx-auto animate-page-fade-in">
         <Outlet context={{ client, basePath }} />
       </div>
 

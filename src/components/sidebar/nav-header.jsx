@@ -56,7 +56,7 @@ export function AppSidebarHeader({ agencySettings }) {
         <SidebarMenuItem className="flex items-center">
           <SidebarMenuButton
             size="default"
-            className={`hover:bg-transparent cursor-pointer group ${
+            className={`h-auto py-1 hover:bg-transparent cursor-pointer group ${
               isCollapsed ? 'justify-center p-0 w-full' : 'justify-start'
             }`}
             onClick={() => navigate('/dashboard')}
@@ -69,8 +69,8 @@ export function AppSidebarHeader({ agencySettings }) {
                     ? 'size-7'
                     : 'h-6 w-auto justify-start! overflow-visible! px-0.5'
                   : isCollapsed || !horizontalLogo
-                    ? 'size-6 bg-background'
-                    : 'h-6 w-auto max-w-36'
+                    ? 'size-8 bg-background'
+                    : 'h-8 w-auto max-w-40'
               }`}
             >
               {isLoading ? (

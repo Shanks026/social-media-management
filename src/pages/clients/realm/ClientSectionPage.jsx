@@ -84,8 +84,8 @@ export default function ClientSectionPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
+    <div className="space-y-6">
+      <div className="space-y-1.5">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">{page.title}</h1>
         <p className="text-sm text-muted-foreground">{page.subtitle}</p>
         {page.metrics && <ClientMetricsRow client={client} section="financials" className="pt-1" />}

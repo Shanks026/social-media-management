@@ -91,10 +91,10 @@ export function ClientNav({ clientId, internal = false }) {
       </SidebarGroup>
 
       {client && (
-        <div className={cn('flex items-center gap-2.5 px-3 py-2', isCollapsed && 'justify-center px-0')}>
+        <div className={cn('flex items-center gap-3 px-3 py-3', isCollapsed && 'justify-center px-0')}>
           <div
             className={cn(
-              'flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md text-[10px] font-semibold',
+              'flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-xs font-semibold',
               !client.logo_url && tone,
             )}
           >
@@ -106,7 +106,7 @@ export function ClientNav({ clientId, internal = false }) {
           </div>
           {!isCollapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium leading-tight text-foreground">{client.name}</p>
+              <p className="truncate text-sm font-semibold leading-tight text-foreground">{client.name}</p>
               <div className="mt-0.5 flex items-center gap-1.5">
                 {!isInternalClient && <TierBadge tier={client.tier} />}
                 {(client.status === 'PAUSED' || client.status === 'ARCHIVED') && (
@@ -119,9 +119,9 @@ export function ClientNav({ clientId, internal = false }) {
       )}
 
       {groups.map((group) => (
-        <SidebarGroup key={group.label} className="py-1">
+        <SidebarGroup key={group.label} className="py-1.5">
           {!isCollapsed && (
-            <SidebarGroupLabel className="h-7 text-xs font-medium text-muted-foreground/70">
+            <SidebarGroupLabel className="h-8 text-xs font-medium text-muted-foreground/70">
               {group.label}
             </SidebarGroupLabel>
           )}
