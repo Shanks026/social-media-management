@@ -24,7 +24,9 @@ Signed in, inside TrialGuardedShell (AppShell; sends locked plans to the expiry 
 /dashboard, /chat, /clients, /myorganization, /campaigns, /campaigns/:campaignId,
 /deliverables, /tasks, /tasks/:taskId, /operations/notes, /operations/notes/:noteId,
 /operations/meetings, /calendar, /settings, /team, /help
-/clients/:clientId, /clients/:clientId/deliverables/:postId
+/clients/:clientId                                (Client realm: redirects to overview, or to the section named by an old ?tab=)
+/clients/:clientId/:section                       (section: overview, deliverables, tasks, campaigns, billing, proposals, documents, calendar, settings; a hidden or unknown one redirects to overview)
+/clients/:clientId/deliverables/:postId
 /clients/create, /clients/:clientId/edit          (canCreateClients)
 /prospects, /prospects/:prospectId                (prospects)
 /proposals, /proposals/:proposalId                (proposals)

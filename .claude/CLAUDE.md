@@ -33,7 +33,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 ## Domains
 
-**Multi-surface tabs.** Feature tabs (`CampaignTab`, `DocumentsTab`, `TasksTab`, `ProposalTab`, `DeliverablesTab`) take an optional `clientId`: absent, the global page; present, scoped to that client inside `ClientProfileView`, which keeps its tab in the URL (`?tab=tasks`).
+**Multi-surface tabs.** Feature tabs (`CampaignTab`, `DocumentsTab`, `TasksTab`, `ProposalTab`, `DeliverablesTab`) take an optional `clientId`: absent, the global page; present, scoped to that client inside the Client realm (ADR 0012): `ClientRealmLayout` loads the client for `/clients/:clientId/*`, each section is a path (`/clients/:clientId/tasks`) rendered by `ClientSectionPage`, and the sidebar swaps to `ClientNav`. Sections, gating and old `?tab=` links come from `src/lib/clientRealm.js`. The Internal client still uses `ClientProfileView` with a tab in the URL until realm ticket 07.
 
 **Deliverables (posts).** Versioned: `posts` points at its current `post_versions` row. Statuses change only through database functions. Flow, RPCs and media-deletion rule: `.claude/rules/post-versioning.md`. `DraftPostForm` (`src/pages/posts/DraftPostForm.jsx`) is a page and a dialog (`open` / `onOpenChange`; `clientId`, `initialCampaignId` pre-fill). Two publishing modes: one `target_date`, or per-platform `platform_schedules`; marking either published queues `send-platform-published-email` from the database (`mark_published` / `mark_platform_published`), not from the browser. Public review at `/review/:token` is unauthenticated: branding flags come from joining the token through `post_versions → posts → clients → agency_plan`.
 
