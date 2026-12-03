@@ -27,7 +27,7 @@ export default function AssigneeFilterPopover({ members = [], selected = [], onC
         <Button
           variant="outline"
           className={cn(
-            'h-9 gap-2 shadow-none border-border/60 font-normal text-sm',
+            'h-8 gap-2 shadow-none border-border/60 font-normal text-[13px]',
             selected.length > 0 && 'border-foreground/40 bg-muted/50',
           )}
         >

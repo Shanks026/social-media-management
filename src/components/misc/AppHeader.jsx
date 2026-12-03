@@ -2,7 +2,7 @@ import { formatDate, initials } from '@/lib/format'
 import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
 import { ModeToggle } from './mode-toggle'
 import { useHeader } from './header-context'
-import { SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { useSubscription } from '@/api/useSubscription'
 import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
@@ -141,6 +141,7 @@ const DEFAULT_ICON = '/TerceroIcon.svg'
 
 export function AppHeader({ agencySettings }) {
   const { header } = useHeader()
+  const { state: sidebarState } = useSidebar()
   const { data: sub } = useSubscription()
 
   const name =
@@ -209,7 +210,9 @@ export function AppHeader({ agencySettings }) {
 
       {/* --- DESKTOP: SIDEBAR TOGGLE + BREADCRUMBS --- */}
       <div className="hidden md:flex items-center gap-2">
-        <SidebarTrigger className="-ml-1.5 size-7 text-muted-foreground hover:text-foreground" />
+        {sidebarState === 'collapsed' && (
+          <SidebarTrigger className="-ml-1.5 size-7 text-muted-foreground hover:text-foreground" />
+        )}
         <HeaderBreadcrumbs breadcrumbs={header.breadcrumbs} />
       </div>
 

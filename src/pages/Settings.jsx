@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useHeader } from '../components/misc/header-context'
 import { User, Building2, FileText, AlertTriangle } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
 
@@ -45,21 +46,17 @@ export default function Settings() {
   return (
     <div className="h-full bg-background overflow-y-auto overflow-x-hidden selection:bg-primary/10 [scrollbar-gutter:stable]">
       <div className="overflow-hidden">
-        <div className="px-6 pt-6 pb-16 space-y-8 max-w-[1400px] mx-auto animate-in fade-in duration-700 fill-mode-both">
+        <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-700 fill-mode-both">
           {/* PAGE HEADER */}
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              General
-            </h1>
-            <p className="text-sm text-muted-foreground font-normal">
-              Manage your profile and agency workspace.
-            </p>
-          </div>
+          <PageHeader
+            title="General"
+            subtitle="Manage your profile and agency workspace."
+          />
 
           <Tabs
             value={tab}
             onValueChange={handleTabChange}
-            className="space-y-6"
+            className="space-y-4"
           >
             <TabsList variant="underline">
               {[
@@ -74,7 +71,7 @@ export default function Settings() {
                   key={tab.value}
                   value={tab.value}
                 >
-                  <tab.icon className="size-4" />
+                  <tab.icon className="size-3.5" />
                   {tab.label}
                 </TabsTrigger>
               ))}

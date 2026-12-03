@@ -4,22 +4,20 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import {
-  Search,
   Plus,
   LayoutGrid,
-  TableProperties,
-  FilterX,
   Calendar as CalendarIcon,
+  TableProperties,
   Building2,
-  User,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 
 // UI Components
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
+import { PageHeader } from '@/components/ui/page-header'
+import { Filters } from '@/components/ui/filters'
+import { StatusSelect } from '@/components/StatusSelect'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -29,18 +27,7 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from '@/components/ui/empty'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Calendar } from '@/components/ui/calendar'
 import {
   DropdownMenu,
@@ -60,7 +47,6 @@ import { useClients } from '@/api/clients'
 import { useCampaigns } from '@/api/campaigns'
 import { useSubscription } from '@/api/useSubscription'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
-import { UrgencyFilter } from '@/pages/clients/ClientFilters'
 
 // ─── Deliverable type labels ────────────────────────────
 const DELIVERABLE_TYPE_LABELS = {
@@ -314,231 +300,163 @@ export function DeliverablesTab({ clientId = null }) {
     navigate(`/clients/${item.client_id}/deliverables/${item.version_id}`)
   }
 
+  // Secondary filters live behind the Filter button (progressive disclosure).
+  const filterDefs = [
+    !scoped && {
+      id: 'client',
+      label: 'Client',
+      type: 'select',
+      value: selectedClient,
+      onChange: setSelectedClient,
+      options: [
+        { value: 'all', label: 'All clients' },
+        ...clientOptions.map((c) => ({
+          value: c.id,
+          label: c.name,
+          icon: <ClientAvatar client={c} size="sm" />,
+        })),
+      ],
+    },
+    {
+      id: 'platform',
+      label: 'Platform',
+      type: 'select',
+      value: platform,
+      onChange: setPlatform,
+      options: [
+        { value: 'all', label: 'All platforms' },
+        ...ENABLED_PLATFORMS.map((p) => ({
+          value: p.id,
+          label: p.label,
+          icon: <PlatformIcon platform={p.id} size={16} />,
+        })),
+      ],
+    },
+    sub?.campaigns &&
+      allCampaigns.length > 0 && {
+        id: 'campaign',
+        label: 'Campaign',
+        type: 'select',
+        value: selectedCampaign,
+        onChange: setSelectedCampaign,
+        options: [
+          { value: 'all', label: 'All campaigns' },
+          ...allCampaigns.map((c) => ({ value: c.id, label: c.name })),
+        ],
+      },
+    {
+      id: 'health',
+      label: 'Health',
+      type: 'select',
+      value: healthFilter,
+      onChange: setHealthFilter,
+      options: [
+        { value: 'all', label: `All health (${healthCounts.all})` },
+        { value: 'urgent', label: `Urgent (${healthCounts.urgent})` },
+        { value: 'upcoming', label: `Upcoming (${healthCounts.upcoming})` },
+        { value: 'idle', label: `Idle (${healthCounts.idle})` },
+      ],
+    },
+    {
+      id: 'dates',
+      label: 'Date range',
+      type: 'custom',
+      active: !!dateRange.from,
+      chip: dateRange.from
+        ? dateRange.to
+          ? `${format(dateRange.from, 'MMM d')} - ${format(dateRange.to, 'MMM d')}`
+          : format(dateRange.from, 'MMM d')
+        : '',
+      onClear: () => setDateRange({ from: undefined, to: undefined }),
+      render: () => (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className={cn(TOOLBAR_CONTROL, 'w-full justify-start gap-1.5 font-normal')}>
+              <CalendarIcon className="size-3.5" />
+              {dateRange.from
+                ? dateRange.to
+                  ? `${format(dateRange.from, 'MMM d')} - ${format(dateRange.to, 'MMM d')}`
+                  : format(dateRange.from, 'MMM d')
+                : 'Pick a range'}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent side="right" align="start" className="w-auto p-0">
+            <Calendar
+              mode="range"
+              selected={dateRange}
+              onSelect={(range) => setDateRange(range || { from: undefined, to: undefined })}
+              numberOfMonths={1}
+            />
+          </PopoverContent>
+        </Popover>
+      ),
+    },
+    { id: 'mine', label: 'My work only', type: 'toggle', value: myWorkOnly, onChange: setMyWorkOnly },
+  ].filter(Boolean)
+
+  const newButton = (
+    <Button size="sm" onClick={() => setIsCreatePostOpen(true)} className="gap-1.5">
+      <Plus className="size-3.5" />
+      New Deliverable
+    </Button>
+  )
+
   // ─── Render ──────────────────────────────────
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* ── Header ─────────────────────── */}
-      <div className={cn('flex items-center', scoped ? 'justify-end' : 'justify-between')}>
-        {!scoped && (
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              Deliverables{' '}
-              {filteredPosts.length > 0 && (
-                <span className="text-muted-foreground/50 ml-2 font-extralight">
-                  {filteredPosts.length}
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Manage all deliverables across your organization
-            </p>
-          </div>
-        )}
+      {scoped ? (
+        <div className="flex justify-end">{newButton}</div>
+      ) : (
+        <PageHeader
+          title="Deliverables"
+          count={filteredPosts.length}
+          subtitle="Manage all deliverables across your organization"
+        >
+          {newButton}
+        </PageHeader>
+      )}
 
-        <div className="flex items-center gap-3">
-          <UrgencyFilter
-            activeValue={healthFilter}
-            onSelect={setHealthFilter}
-            counts={healthCounts}
-          />
+      {/* ── Toolbar: search, status, one Filter button; the rest on demand ── */}
+      <Toolbar>
+        <ToolbarSearch
+          value={search}
+          onChange={setSearch}
+          placeholder="Search content"
+          label="Search deliverables"
+        />
+        <StatusSelect
+          value={statusTab}
+          onValueChange={setStatusTab}
+          allLabel="All statuses"
+          allCount={counts.all}
+          statuses={statusTabs
+            .filter((tab) => tab.key !== 'ALL')
+            .map((tab) => ({ key: tab.key, label: tab.label, count: counts[tab.key] ?? 0 }))}
+        />
+        <Filters filters={filterDefs} />
+
+        <div className="ml-auto flex items-center border rounded-md overflow-hidden bg-background">
           <Button
-            onClick={() => setIsCreatePostOpen(true)}
-            className="gap-2 h-9"
+            variant="ghost"
+            size="icon"
+            onClick={() => setViewMode('card')}
+            aria-label="Card view"
+            className={cn('h-8 w-8 rounded-none', viewMode === 'card' && 'bg-muted')}
           >
-            <Plus size={16} />
-            New Deliverable
+            <LayoutGrid size={14} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setViewMode('table')}
+            aria-label="Table view"
+            className={cn('h-8 w-8 rounded-none', viewMode === 'table' && 'bg-muted')}
+          >
+            <TableProperties size={14} />
           </Button>
         </div>
-      </div>
-
-      {/* ── Tabs ──────────────────────── */}
-      <Tabs value={statusTab} onValueChange={setStatusTab} className="w-full">
-        {/* Ten status tabs don't fit a narrow viewport. The border lives on the
-            ScrollArea so the underline still spans the full width while the
-            triggers scroll beneath it. */}
-        <ScrollArea className="w-full border-b border-border/40">
-        <TabsList variant="underline" className="w-max border-none">
-          {statusTabs.map((tab) => {
-            const count = tab.key === 'ALL' ? counts.all : counts[tab.key]
-            return (
-              <TabsTrigger
-                key={tab.key}
-                value={tab.key}
-              >
-                {tab.label}
-                {count !== undefined && count > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="text-xs px-1.5 py-0 min-w-[20px] text-center"
-                  >
-                    {count}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-          <ScrollBar orientation="horizontal" className="h-1.5" />
-        </ScrollArea>
-      </Tabs>
-
-      {/* ── Controls Row ─────────────────── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        {/* Search */}
-        <div className="relative w-full sm:max-w-sm group shrink-0">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-          <Input
-            placeholder="Search content..."
-            aria-label="Search deliverables"
-            className="pl-9 h-9 bg-background border-border/60 shadow-none focus-visible:ring-1 w-full"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-
-        {/* Filters and Actions */}
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto sm:justify-end">
-          {/* Client Select (the workspace list only) */}
-          {!scoped && (
-            <Select value={selectedClient} onValueChange={setSelectedClient}>
-              <SelectTrigger aria-label="Client" className="w-[170px] h-9 text-xs">
-                <SelectValue placeholder="Client" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Clients</SelectItem>
-                {clientOptions.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    <div className="flex items-center gap-2">
-                      <ClientAvatar client={c} size="sm" />
-                      <span className="truncate">{c.name}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {/* Platform */}
-          <Select value={platform} onValueChange={setPlatform}>
-            <SelectTrigger aria-label="Platform" className="w-[145px] h-9 text-xs">
-              <SelectValue placeholder="Platform" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Platforms</SelectItem>
-              {ENABLED_PLATFORMS.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  <div className="flex items-center gap-2">
-                    <PlatformIcon platform={p.id} size={16} />
-                    {p.label}
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Campaign Filter — only shown when user has campaigns access */}
-          {sub?.campaigns && allCampaigns.length > 0 && (
-            <Select
-              value={selectedCampaign}
-              onValueChange={setSelectedCampaign}
-            >
-              <SelectTrigger aria-label="Campaign" className="w-[150px] h-9 text-xs">
-                <SelectValue placeholder="Campaign" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Campaigns</SelectItem>
-                {allCampaigns.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {/* Date Range Picker */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className={cn(
-                  'h-9 gap-2 text-xs',
-                  dateRange.from && 'text-primary border-primary/30',
-                )}
-              >
-                <CalendarIcon size={14} />
-                {dateRange.from
-                  ? dateRange.to
-                    ? `${format(dateRange.from, 'MMM d')} - ${format(dateRange.to, 'MMM d')}`
-                    : format(dateRange.from, 'MMM d')
-                  : 'Date Range'}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="range"
-                selected={dateRange}
-                onSelect={(range) =>
-                  setDateRange(range || { from: undefined, to: undefined })
-                }
-                numberOfMonths={2}
-              />
-            </PopoverContent>
-          </Popover>
-
-          {/* My Work Toggle */}
-          <Button
-            variant={myWorkOnly ? 'default' : 'outline'}
-            size="sm"
-            className="h-9 gap-1.5 text-xs"
-            onClick={() => setMyWorkOnly(v => !v)}
-          >
-            <User size={13} />
-            My Work
-          </Button>
-
-          {/* Clear filters */}
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              aria-label="Clear all filters"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-            >
-              <FilterX className="size-4" />
-            </button>
-          )}
-
-          {/* View Mode Toggle */}
-          <div className="flex items-center border rounded-lg overflow-hidden bg-background">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setViewMode('card')}
-              aria-label="Card view"
-              className={cn(
-                'h-9 w-9 rounded-none',
-                viewMode === 'card' && 'bg-muted',
-              )}
-            >
-              <LayoutGrid size={16} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setViewMode('table')}
-              aria-label="Table view"
-              className={cn(
-                'h-9 w-9 rounded-none',
-                viewMode === 'table' && 'bg-muted',
-              )}
-            >
-              <TableProperties size={16} />
-            </Button>
-          </div>
-        </div>
-      </div>
+      </Toolbar>
 
       {/* ── Content Area ─────────────── */}
       {viewMode === 'table' ? (

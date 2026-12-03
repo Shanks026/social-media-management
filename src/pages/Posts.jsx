@@ -17,7 +17,7 @@ export default function Posts() {
   }, [setHeader])
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+    <div className="px-6 pt-6 pb-16 max-w-[1400px] mx-auto animate-page-fade-in">
       <DeliverablesTab />
     </div>
   )

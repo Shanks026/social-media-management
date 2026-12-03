@@ -42,6 +42,8 @@ import {
 } from '@/components/ui/empty'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
+import { Toolbar, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import { cn } from '@/lib/utils'
 
 export default function SubscriptionsTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -232,33 +234,32 @@ export default function SubscriptionsTab() {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <h2 className="text-2xl font-normal bricolage">Subscriptions</h2>
-        <div className="flex items-center gap-3">
-          <Select value={filterMode} onValueChange={setFilterMode}>
-            <SelectTrigger className="w-[200px] border-dashed">
-              <SelectValue placeholder="Filter View" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Expenses</SelectItem>
-              <SelectItem value="INTERNAL">My Agency</SelectItem>
-              {clients.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            onClick={() => {
-              setEditingExpense(null)
-              setIsDialogOpen(true)
-            }}
-          >
-            <Plus className="mr-2 h-4 w-4" /> Add Expense
-          </Button>
-        </div>
-      </div>
+      <Toolbar>
+        <Select value={filterMode} onValueChange={setFilterMode}>
+          <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-[180px]')}>
+            <SelectValue placeholder="Filter View" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Expenses</SelectItem>
+            <SelectItem value="INTERNAL">My Agency</SelectItem>
+            {clients.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          size="sm"
+          className="ml-auto"
+          onClick={() => {
+            setEditingExpense(null)
+            setIsDialogOpen(true)
+          }}
+        >
+          <Plus className="size-3.5" /> Add Expense
+        </Button>
+      </Toolbar>
 
       <StatBar>
         <StatCell
@@ -275,7 +276,6 @@ export default function SubscriptionsTab() {
               <span className="text-sm font-normal text-muted-foreground ml-1">/ mo</span>
             </>
           }
-          valueClass="text-3xl font-medium bricolage"
           sub={filterMode === 'ALL' ? 'Combined cost across all accounts' : 'Projected based on this view'}
           icon={<TrendingUp className="h-3 w-3 text-primary" />}
         />
@@ -286,7 +286,7 @@ export default function SubscriptionsTab() {
               ? metrics.nextBill.name
               : <span className="text-muted-foreground font-normal">No upcoming bills</span>
           }
-          valueClass="text-2xl font-medium bricolage truncate"
+          valueClass="truncate"
           sub={
             metrics.nextBill ? (
               <div className="flex items-center gap-2">

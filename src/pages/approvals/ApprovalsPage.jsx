@@ -17,7 +17,6 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  Search,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -25,9 +24,10 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import {
   Table,
   TableBody,
@@ -280,22 +280,9 @@ function PendingTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Search deliverables…"
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            className="pl-8 h-9 text-sm"
-          />
-        </div>
-        {!isLoading && (
-          <span className="text-xs text-muted-foreground">
-            {queue.length} pending {queue.length === 1 ? 'item' : 'items'}
-          </span>
-        )}
-      </div>
+      <Toolbar>
+        <ToolbarSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Search deliverables" />
+      </Toolbar>
 
       {!isLoading && queue.length === 0 ? (
         <Empty className="py-20">
@@ -488,22 +475,9 @@ function LogTab({ action, emptyLabel, emptyDescription }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Search deliverables…"
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            className="pl-8 h-9 text-sm"
-          />
-        </div>
-        {!isLoading && (
-          <p className="text-xs text-muted-foreground">
-            {total} {total === 1 ? 'entry' : 'entries'}
-          </p>
-        )}
-      </div>
+      <Toolbar>
+        <ToolbarSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Search deliverables" />
+      </Toolbar>
 
       {!isLoading && events.length === 0 ? (
         <Empty className="py-20">
@@ -610,56 +584,41 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="px-6 pt-6 pb-16 space-y-6 max-w-350 mx-auto animate-page-fade-in">
-      <div className="space-y-1">
-        <h1 className="text-3xl font-bold bricolage tracking-tight">Approvals</h1>
-        <p className="text-sm text-muted-foreground">
-          Review member-submitted deliverables and track your team's approval history.
-        </p>
-      </div>
+    <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
+      <PageHeader
+        title="Approvals"
+        subtitle="Review member-submitted deliverables and track your team's approval history."
+      />
 
-      <Tabs value={activeTab} onValueChange={setTab}>
-        <TabsList variant="underline">
-          <TabsTrigger value="pending">
-            Pending
-            {pendingCount > 0 && (
-              <span className="tabular-nums text-xs text-muted-foreground">{pendingCount}</span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="approved">
-            Approved
-            {approvedCount > 0 && (
-              <span className="tabular-nums text-xs text-muted-foreground">{approvedCount}</span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="changes">
-            Changes Requested
-            {changesCount > 0 && (
-              <span className="tabular-nums text-xs text-muted-foreground">{changesCount}</span>
-            )}
-          </TabsTrigger>
-        </TabsList>
+      <PageTabs
+        value={activeTab}
+        onValueChange={setTab}
+        tabs={[
+          { value: 'pending', label: 'Pending', count: pendingCount },
+          { value: 'approved', label: 'Approved', count: approvedCount },
+          { value: 'changes', label: 'Changes Requested', count: changesCount },
+        ]}
+      />
 
-        <TabsContent value="pending" className="mt-6">
-          <PendingTab />
-        </TabsContent>
+      {activeTab === 'pending' && <PendingTab />}
 
-        <TabsContent value="approved" className="mt-6">
-          <LogTab
-            action="approved"
-            emptyLabel="No approvals yet"
-            emptyDescription="Approved deliverables will appear here."
-          />
-        </TabsContent>
+      {activeTab === 'approved' && (
+        <LogTab
+          key="approved"
+          action="approved"
+          emptyLabel="No approvals yet"
+          emptyDescription="Approved deliverables will appear here."
+        />
+      )}
 
-        <TabsContent value="changes" className="mt-6">
-          <LogTab
-            action="changes_requested"
-            emptyLabel="No changes requested yet"
-            emptyDescription="Deliverables sent back for revision will appear here."
-          />
-        </TabsContent>
-      </Tabs>
+      {activeTab === 'changes' && (
+        <LogTab
+          key="changes"
+          action="changes_requested"
+          emptyLabel="No changes requested yet"
+          emptyDescription="Deliverables sent back for revision will appear here."
+        />
+      )}
     </div>
   )
 }

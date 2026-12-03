@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
 import {
@@ -11,14 +11,8 @@ import { useSubscription } from '@/api/useSubscription'
 import { CampaignCard } from './CampaignCard'
 import { CampaignDialog } from './CampaignDialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import {
   Tooltip,
   TooltipContent,
@@ -106,14 +100,16 @@ function CampaignTabContent({ clientId, isCreateOpen, setIsCreateOpen, campaigns
     }
   }, [isCreateOpen])
 
-  const filtered = campaigns.filter((c) => {
-    const matchesSearch =
+  const searchMatched = campaigns.filter(
+    (c) =>
       !search ||
       c.name.toLowerCase().includes(search.toLowerCase()) ||
-      (c.goal && c.goal.toLowerCase().includes(search.toLowerCase()))
-    const matchesStatus = statusFilter === 'All' || c.status === statusFilter
-    return matchesSearch && matchesStatus
-  })
+      (c.goal && c.goal.toLowerCase().includes(search.toLowerCase())),
+  )
+  const statusCount = (s) => searchMatched.filter((c) => c.status === s).length
+  const filtered = searchMatched.filter(
+    (c) => statusFilter === 'All' || c.status === statusFilter,
+  )
 
   function handleEdit(campaign) {
     setEditingCampaign(campaign)
@@ -147,45 +143,40 @@ function CampaignTabContent({ clientId, isCreateOpen, setIsCreateOpen, campaigns
 
   return (
     <div className="space-y-4">
+      {/* --- STATUS TABS --- */}
+      <PageTabs
+        value={statusFilter}
+        onValueChange={setStatusFilter}
+        tabs={[
+          { value: 'All', label: 'All', count: searchMatched.length },
+          { value: 'ACTIVE', label: 'Active', count: statusCount('ACTIVE') },
+          { value: 'COMPLETED', label: 'Completed', count: statusCount('COMPLETED') },
+        ]}
+      />
+
       {/* --- TOOLBAR --- */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[300px] max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Search campaigns..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9 text-sm"
-            />
-          </div>
+      <Toolbar>
+        <ToolbarSearch
+          placeholder="Search campaigns"
+          value={search}
+          onChange={setSearch}
+        />
 
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[160px] h-9 text-sm">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">All Statuses</SelectItem>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="COMPLETED">Completed</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {isFilterActive && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearch('')
+              setStatusFilter('All')
+            }}
+            className="h-8 px-2.5 text-[13px] font-normal text-muted-foreground hover:text-foreground"
+          >
+            Reset filters
+          </Button>
+        )}
 
-        <div className="lg:ml-auto flex items-center gap-4">
-          {isFilterActive && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSearch('')
-                setStatusFilter('All')
-              }}
-              className="text-muted-foreground font-normal hover:text-foreground h-9 px-3"
-            >
-              Reset Filters
-            </Button>
-          )}
-
+        <div className="ml-auto flex items-center gap-3">
           {campaignsLimit !== null && !isLoading && (
             <span className="text-xs text-muted-foreground">
               {campaigns.length} / {campaignsLimit} campaigns
@@ -198,11 +189,11 @@ function CampaignTabContent({ clientId, isCreateOpen, setIsCreateOpen, campaigns
                 <span>
                   <Button
                     onClick={() => !atLimit && setIsCreateOpen(true)}
-                    size="default"
-                    className="gap-2 h-9"
+                    size="sm"
+                    className="gap-1.5"
                     disabled={atLimit}
                   >
-                    <Plus className="size-4" />
+                    <Plus className="size-3.5" />
                     <span>New Campaign</span>
                   </Button>
                 </span>
@@ -215,7 +206,7 @@ function CampaignTabContent({ clientId, isCreateOpen, setIsCreateOpen, campaigns
             </Tooltip>
           )}
         </div>
-      </div>
+      </Toolbar>
 
       {/* --- CONTENT grid matching Clients.jsx --- */}
       {isLoading ? (

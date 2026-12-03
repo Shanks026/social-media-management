@@ -3,13 +3,11 @@ import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import {
-  Filter,
   Plus,
   Trash2,
   ArrowUpRight,
   ArrowDownLeft,
   Building2,
-  Search,
   Edit2,
   TrendingUp,
   TrendingDown,
@@ -18,8 +16,8 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { StatBar, StatCell } from '@/components/ui/stat-bar'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 import {
   Select,
   SelectContent,
@@ -229,116 +227,75 @@ export default function LedgerTab() {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500">
-      {/* HEADER ACTIONS STAYS THE SAME */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Search Bar */}
-
-        <span className="text-2xl font-normal bricolage">Ledger - Transactions</span>
-
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative w-full md:w-[300px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search description..."
-              className="pl-9 border focus:border-solid transition-all"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          {/* Client Filter */}
-          <Select value={filterMode} onValueChange={setFilterMode}>
-            <SelectTrigger className="w-[180px] border-dashed">
-              <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                <Filter className="h-3.5 w-3.5" />
-                <SelectValue placeholder="Filter View" />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Transactions</SelectItem>
-              <SelectItem value={internalAccount?.id || 'INTERNAL'}>
-                Internal (My Agency)
+      <Toolbar>
+        <ToolbarSearch
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Search transactions"
+        />
+        {/* Client Filter */}
+        <Select value={filterMode} onValueChange={setFilterMode}>
+          <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-[180px]')}>
+            <SelectValue placeholder="Filter View" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Transactions</SelectItem>
+            <SelectItem value={internalAccount?.id || 'INTERNAL'}>
+              Internal (My Agency)
+            </SelectItem>
+            {clients.length > 0 && (
+              <div className="h-px bg-border my-2 mx-1" />
+            )}
+            {clients.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
               </SelectItem>
-              {clients.length > 0 && (
-                <div className="h-px bg-border my-2 mx-1" />
-              )}
-              {clients.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            ))}
+          </SelectContent>
+        </Select>
 
-          {/* Add Button */}
-          <Button size="sm" onClick={() => setIsDialogOpen(true)} className="">
-            <Plus className="h-4 w-4" /> Record
-          </Button>
-        </div>
-      </div>
+        {/* Add Button */}
+        <Button size="sm" onClick={() => setIsDialogOpen(true)} className="ml-auto">
+          <Plus className="size-3.5" /> Record
+        </Button>
+      </Toolbar>
 
-      {/* KPI Cards */}
+      {/* KPIs */}
       {!isLoading && transactions.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="rounded-2xl border-none bg-card/50 shadow-sm ring-1 ring-border/50 dark:bg-card/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Net Profit
-              </CardTitle>
-              <Scale className="h-4 w-4 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold tracking-tight ${kpis.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                {kpis.net >= 0 ? '+' : ''}{formatCurrency(kpis.net)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Income minus expenses</p>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl border-none bg-card/50 shadow-sm ring-1 ring-border/50 dark:bg-card/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Revenue
-              </CardTitle>
-              <TrendingUp className="h-4 w-4 text-emerald-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-                {formatCurrency(kpis.income)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">All income entries</p>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl border-none bg-card/50 shadow-sm ring-1 ring-border/50 dark:bg-card/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Expenses
-              </CardTitle>
-              <TrendingDown className="h-4 w-4 text-rose-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tracking-tight text-foreground">
-                {formatCurrency(kpis.expenses)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">All expense entries</p>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl border-none bg-card/50 shadow-sm ring-1 ring-border/50 dark:bg-card/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Transactions
-              </CardTitle>
-              <Hash className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tracking-tight text-foreground">
-                {kpis.count}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Entries in current view</p>
-            </CardContent>
-          </Card>
-        </div>
+        <StatBar>
+          <StatCell
+            label="Net Profit"
+            value={`${kpis.net >= 0 ? '+' : ''}${formatCurrency(kpis.net)}`}
+            valueClass={
+              kpis.net >= 0
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400'
+            }
+            sub="Income minus expenses"
+            icon={<Scale className="h-3 w-3 text-primary" />}
+          />
+          <StatCell
+            label="Revenue"
+            value={formatCurrency(kpis.income)}
+            valueClass="text-emerald-600 dark:text-emerald-400"
+            sub="All income entries"
+            icon={<TrendingUp className="h-3 w-3 text-emerald-500" />}
+            iconBg="bg-emerald-100 dark:bg-emerald-950"
+          />
+          <StatCell
+            label="Expenses"
+            value={formatCurrency(kpis.expenses)}
+            sub="All expense entries"
+            icon={<TrendingDown className="h-3 w-3 text-rose-500" />}
+            iconBg="bg-rose-100 dark:bg-rose-950"
+          />
+          <StatCell
+            label="Transactions"
+            value={kpis.count}
+            sub="Entries in current view"
+            icon={<Hash className="h-3 w-3 text-muted-foreground" />}
+          />
+        </StatBar>
       )}
 
       {isLoading ? (

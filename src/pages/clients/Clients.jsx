@@ -4,9 +4,9 @@ import {
   useNavigate,
   } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Lock, Plus, FilterX } from 'lucide-react'
+import { LayoutGrid, Lock, Plus, TableProperties } from 'lucide-react'
 
-import { useClientsWithPipeline, useDeleteClient } from '@/api/clients'
+import { useClientsWithPipeline } from '@/api/clients'
 import { getUrgencyStatus } from '@/lib/client-helpers'
 import { isNeedsAttention } from '@/lib/domain/clientStatus'
 import { useHeader } from '@/components/misc/header-context'
@@ -14,7 +14,10 @@ import { useSubscription } from '../../api/useSubscription'
 import { usePermissions } from '@/api/usePermissions'
 
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { PageHeader } from '@/components/ui/page-header'
+import { Toolbar } from '@/components/ui/toolbar'
+import { Filters } from '@/components/ui/filters'
+import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import { cn } from '@/lib/utils'
 import {
   Empty,
@@ -27,10 +30,9 @@ import {
 // CreateClient import removed as it's now a dedicated page
 import ClientCard from './ClientCard'
 import { ClientCardSkeleton } from './ClientCardSkeleton'
+import ClientsTable from './ClientsTable'
 import {
   SearchBar,
-  IndustryFilter,
-  TierFilter,
   UrgencyFilter,
   StatusFilter,
 } from './ClientFilters'
@@ -58,6 +60,8 @@ export default function Clients() {
   const industry = searchParams.get('industry') || 'all'
   const tier = searchParams.get('tier') || 'all'
   const status = searchParams.get('status') || 'ACTIVE'
+  // Table is the default; the card grid is the other view, kept in the URL.
+  const view = searchParams.get('view') === 'card' ? 'card' : 'table'
 
   // Refactored to navigate to the dedicated page
   const handleCreateClick = () => {
@@ -84,7 +88,7 @@ export default function Clients() {
     industry !== 'all' ||
     tier !== 'all' ||
     status !== 'ACTIVE'
-  const resetFilters = () => setSearchParams({})
+  const resetFilters = () => setSearchParams(view === 'card' ? { view: 'card' } : {})
 
   const { data, isLoading } = useClientsWithPipeline({
     search,
@@ -134,23 +138,6 @@ export default function Clients() {
 
   const realClientCount = clients.filter((c) => !c.is_internal).length
 
-  const deleteMutation = useDeleteClient()
-
-  function handleDelete(client) {
-    return new Promise((resolve, reject) => {
-      deleteMutation.mutate(client.id, {
-        onSuccess: () => {
-          toast.success('Client deleted')
-          resolve()
-        },
-        onError: () => {
-          toast.error('Failed to delete client')
-          reject()
-        },
-      })
-    })
-  }
-
   function handleOpenClient(client) {
     if (client.is_internal) {
       // The Internal client's realm lives under its own base path
@@ -160,108 +147,103 @@ export default function Clients() {
     }
   }
 
-  if (isLoading) {
-    return (
-      <div className="p-8 space-y-8 animate-pulse">
-        <div className="flex items-center justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-48 rounded-md" />
-            <Skeleton className="h-4 w-32 rounded-md" />
-          </div>
-          <Skeleton className="h-11 w-36 rounded-full" />
-        </div>
-        <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <ClientCardSkeleton key={i} />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-6 pt-6 pb-16 space-y-5 max-w-[1400px] mx-auto animate-page-fade-in">
-        {/* --- SECTION 1: HEADER & PRIMARY ACTION --- */}
-        <div className="flex items-end justify-between">
-          <div className="space-y-1">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              Clients{' '}
-              {realClientCount > 0 && (
-                <span className="text-muted-foreground/60 ml-1.5 text-base font-normal">
-                  {realClientCount}
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Manage your active partnerships and social pipelines.
-            </p>
-          </div>
-
+      <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
+        <PageHeader
+          title="Clients"
+          count={realClientCount}
+          subtitle="Manage your active partnerships and social pipelines."
+        >
           {canCreateClients && (
             <Button
+              size="sm"
               onClick={handleCreateClick}
               disabled={isSubLoading}
               className={cn(
-                'h-9 gap-2 transition-all duration-300',
+                'gap-1.5',
                 subscription?.is_client_limit_reached &&
                   'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border text-xs',
               )}
             >
               {subscription?.is_client_limit_reached ? (
                 <>
-                  <Lock className="h-4 w-4" />
+                  <Lock className="size-3.5" />
                   <span>Limit Reached</span>
                 </>
               ) : (
                 <>
-                  <Plus className="h-4 w-4" />
+                  <Plus className="size-3.5" />
                   <span>Create Client</span>
                 </>
               )}
             </Button>
           )}
-        </div>
+        </PageHeader>
 
-        {/* --- SECTION 2: THE TOOLBAR --- */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={search} onChange={(v) => updateParams('q', v)} />
-            <IndustryFilter
-              value={industry}
-              onValueChange={(v) => updateParams('industry', v)}
-            />
-            <TierFilter
-              value={tier}
-              onValueChange={(v) => updateParams('tier', v)}
-            />
-            <StatusFilter
-              value={status}
-              onValueChange={(v) => updateParams('status', v)}
-            />
-            {isFilterActive && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                aria-label="Clear all filters"
-                className="h-9 w-9 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-              >
-                <FilterX className="size-4" />
-              </button>
-            )}
+        <UrgencyFilter
+          activeValue={urgency}
+          onSelect={(v) => updateParams('urgency', v)}
+          counts={counts}
+        />
+
+        {/* --- THE TOOLBAR: search, status, one Filter button --- */}
+        <Toolbar>
+          <SearchBar value={search} onChange={(v) => updateParams('q', v)} />
+          <StatusFilter value={status} onValueChange={(v) => updateParams('status', v)} />
+          <Filters
+            filters={[
+              {
+                id: 'industry',
+                label: 'Industry',
+                type: 'select',
+                value: industry,
+                onChange: (v) => updateParams('industry', v),
+                options: [
+                  { value: 'all', label: 'All industries' },
+                  ...INDUSTRY_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+                ],
+              },
+              {
+                id: 'tier',
+                label: 'Tier',
+                type: 'select',
+                value: tier,
+                onChange: (v) => updateParams('tier', v),
+                options: [
+                  { value: 'all', label: 'All tiers' },
+                  { value: 'VIP', label: 'VIP' },
+                  { value: 'PRO', label: 'PRO' },
+                  { value: 'BASIC', label: 'Basic' },
+                  { value: 'INTERNAL', label: 'Internal' },
+                ],
+              },
+            ]}
+          />
+          <div className="ml-auto flex items-center overflow-hidden rounded-md border bg-background">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Table view"
+              onClick={() => updateParams('view', '')}
+              className={cn('h-8 w-8 rounded-none', view === 'table' && 'bg-muted')}
+            >
+              <TableProperties className="size-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Card view"
+              onClick={() => updateParams('view', 'card')}
+              className={cn('h-8 w-8 rounded-none', view === 'card' && 'bg-muted')}
+            >
+              <LayoutGrid className="size-3.5" />
+            </Button>
           </div>
+        </Toolbar>
 
-          <div className="lg:ml-auto flex items-center gap-4">
-            <UrgencyFilter
-              activeValue={urgency}
-              onSelect={(v) => updateParams('urgency', v)}
-              counts={counts}
-            />
-          </div>
-        </div>
-
-        {/* --- SECTION 3: THE CONTENT GRID --- */}
-        {sortedClients.length === 0 ? (
+        {/* --- THE CLIENTS TABLE --- */}
+        {!isLoading && sortedClients.length === 0 ? (
           <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
             <EmptyContent>
               <div className="text-4xl leading-none select-none mb-2">
@@ -304,17 +286,16 @@ export default function Clients() {
               )}
             </EmptyContent>
           </Empty>
-        ) : (
-          <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
-            {sortedClients.map((client) => (
-              <ClientCard
-                key={client.id}
-                client={client}
-                onOpen={handleOpenClient}
-                onDelete={handleDelete}
-              />
-            ))}
+        ) : view === 'card' ? (
+          <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+            {isLoading
+              ? Array.from({ length: 6 }).map((_, i) => <ClientCardSkeleton key={i} />)
+              : sortedClients.map((client) => (
+                  <ClientCard key={client.id} client={client} onOpen={handleOpenClient} />
+                ))}
           </div>
+        ) : (
+          <ClientsTable clients={sortedClients} isLoading={isLoading} onOpen={handleOpenClient} />
         )}
       </div>
 

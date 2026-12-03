@@ -5,6 +5,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -57,7 +58,7 @@ export function AppSidebarHeader({ agencySettings }) {
           <SidebarMenuButton
             size="default"
             className={`h-auto py-1 hover:bg-transparent cursor-pointer group ${
-              isCollapsed ? 'justify-center p-0 w-full' : 'justify-start'
+              isCollapsed ? 'justify-center p-0 w-full' : 'min-w-0 flex-1 w-auto justify-start'
             }`}
             onClick={() => navigate('/dashboard')}
           >
@@ -173,6 +174,11 @@ export function AppSidebarHeader({ agencySettings }) {
             )}
           </SidebarMenuButton>
 
+          {/* The collapse toggle sits at the sidebar header's right edge; once the
+              sidebar is collapsed the app header carries it instead. */}
+          {!isCollapsed && !isMobile && (
+            <SidebarTrigger className="ml-1 size-7 shrink-0 text-muted-foreground hover:text-foreground" />
+          )}
         </SidebarMenuItem>
       </SidebarMenu>
     </SidebarHeader>

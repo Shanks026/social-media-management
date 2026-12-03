@@ -18,14 +18,12 @@ import {
 } from '@dnd-kit/core'
 import {
   Plus,
-  Filter,
-  Search,
   LayoutGrid,
   Columns3,
   List,
   ChevronDown,
   ChevronRight,
-  User,
+  Check,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -45,7 +43,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -56,7 +53,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Filters } from '@/components/ui/filters'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 
 import { useSearchParams, Navigate, useNavigate } from 'react-router-dom'
 import { useHeader } from '@/components/misc/header-context'
@@ -71,7 +71,7 @@ import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import TaskCard from '@/components/tasks/TaskCard'
 import { taskStatusCfg, taskPriorityCfg } from '@/components/tasks/taskPresentation'
 import { PRIORITIES, STATUSES as TASK_STATUSES } from '@/lib/domain/taskStatus'
-import AssigneeFilterPopover from '@/components/tasks/AssigneeFilterPopover'
+import { MemberAvatar } from '@/components/MemberAvatar'
 import { cn } from '@/lib/utils'
 import {
   Empty,
@@ -477,7 +477,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-card overflow-hidden mt-4">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <Table className="table-fixed">
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
@@ -689,187 +689,212 @@ export default function TasksAndReminders() {
 
   // -- Render --
 
+  // Secondary filters live behind the Filter button; status stays on the tabs.
+  const clientLabel =
+    selectedClient === 'general'
+      ? 'General (no client)'
+      : selectedClient === 'internal'
+        ? 'Internal'
+        : (clientMap[selectedClient]?.name ?? 'Client')
+
+  const filterDefs = [
+    {
+      id: 'client',
+      label: 'Client',
+      type: 'custom',
+      active: selectedClient !== 'all',
+      chip: `Client: ${clientLabel}`,
+      onClear: () => setParams({ client: '', mine: '' }),
+      render: () => (
+        <Select
+          value={selectedClient}
+          onValueChange={(val) => setParams({ client: val === 'all' ? '' : val, mine: '' })}
+        >
+          <SelectTrigger size="sm" aria-label="Client" className={cn(TOOLBAR_CONTROL, 'w-full font-normal')}>
+            <SelectValue placeholder="Client" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All clients</SelectItem>
+            <SelectItem value="general">General (no client)</SelectItem>
+            <SelectItem value="internal">Internal</SelectItem>
+            {clientsData?.realClients?.length > 0 && (
+              <>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel className="text-[11px]">Clients</SelectLabel>
+                  {clientsData.realClients.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      <div className="flex items-center gap-2">
+                        <ClientAvatar client={c} size="sm" />
+                        <span className="truncate">{c.name}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </>
+            )}
+          </SelectContent>
+        </Select>
+      ),
+    },
+    {
+      id: 'priority',
+      label: 'Priority',
+      type: 'select',
+      value: selectedPriority,
+      onChange: (val) => setParam('priority', val, 'all'),
+      options: [
+        { value: 'all', label: 'All priorities' },
+        ...PRIORITIES.map((key) => {
+          const cfg = taskPriorityCfg(key)
+          return {
+            value: key,
+            label: cfg.label,
+            icon: <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />,
+          }
+        }),
+      ],
+    },
+    canAssignTasks && {
+      id: 'assignees',
+      label: 'Assignee',
+      type: 'custom',
+      active: selectedAssignees.length > 0,
+      chip:
+        selectedAssignees.length === 1
+          ? `Assignee: ${memberList.find((m) => m.id === selectedAssignees[0])?.name ?? '1 selected'}`
+          : `Assignees: ${selectedAssignees.length}`,
+      onClear: () => setParam('assignees', '', ''),
+      render: () =>
+        memberList.length === 0 ? (
+          <p className="px-2 py-2 text-xs text-muted-foreground">No team members</p>
+        ) : (
+          <div className="max-h-56 space-y-px overflow-y-auto">
+            {memberList.map((m) => {
+              const isSelected = selectedAssignees.includes(m.id)
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() =>
+                    setParam(
+                      'assignees',
+                      (isSelected
+                        ? selectedAssignees.filter((x) => x !== m.id)
+                        : [...selectedAssignees, m.id]
+                      ).join(','),
+                      '',
+                    )
+                  }
+                  className={cn(
+                    'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors',
+                    isSelected ? 'bg-muted' : 'hover:bg-muted/60',
+                  )}
+                >
+                  <MemberAvatar member={m} size="size-6" className="ring-1 ring-border" />
+                  <span className="flex-1 truncate">{m.name}</span>
+                  {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
+                </button>
+              )
+            })}
+          </div>
+        ),
+    },
+    !isOwner && {
+      id: 'mine',
+      label: 'Assigned to me',
+      type: 'toggle',
+      value: assignedToMe,
+      onChange: (on) => setParam('mine', on ? '1' : null, null),
+    },
+    {
+      id: 'creator',
+      label: 'Created by me',
+      type: 'toggle',
+      value: createdByMe,
+      onChange: (on) => setParam('creator', on ? '1' : null, null),
+    },
+  ].filter(Boolean)
+
+
   // After every hook, so the redirect never changes the hook order.
   if (deepLinkedTaskId) return <Navigate to={`/tasks/${deepLinkedTaskId}`} replace />
 
   return (
-    <div className="p-8 max-w-350 mx-auto space-y-6 animate-in fade-in duration-500">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            Tasks & Todos{' '}
-            {filteredTasks.length > 0 && (
-              <span className="text-muted-foreground/50 ml-2 font-extralight">
-                {filteredTasks.length}
-              </span>
-            )}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            All tasks and to-dos across your organization
-          </p>
-        </div>
-
-        <TaskDialog
-          clientId={defaultClientId}
-        >
-          <Button className="gap-2 h-9">
-            <Plus size={16} />
+    <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+      <PageHeader
+        title="Tasks & Todos"
+        count={filteredTasks.length}
+        subtitle="All tasks and to-dos across your organization"
+      >
+        <TaskDialog clientId={defaultClientId}>
+          <Button size="sm">
+            <Plus className="size-3.5" />
             New Task
           </Button>
         </TaskDialog>
-      </div>
+      </PageHeader>
 
-      <Tabs value={statusTab} onValueChange={(v) => setParam('tab', v, 'ALL')}>
-        {/* â"€â"€ Status Tabs â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
-        <TabsList variant="underline">
-          {STATUS_TABS.map((tab) => (
-            <TabsTrigger key={tab.key} value={tab.key}>
-              {tab.label}
-              {counts[tab.key] > 0 && (
-                <span className="tabular-nums text-xs text-muted-foreground">{counts[tab.key]}</span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <PageTabs
+        value={statusTab}
+        onValueChange={(v) => setParam('tab', v, 'ALL')}
+        tabs={STATUS_TABS.map((tab) => ({
+          value: tab.key,
+          label: tab.label,
+          count: counts[tab.key] ?? 0,
+        }))}
+      />
 
-        {/* Controls Row */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-5">
-          <div className="relative w-full lg:max-w-sm group shrink-0">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input
-              placeholder="Search tasks..."
-              className="pl-9 h-9 bg-background border-border/60 shadow-none focus-visible:ring-1 w-full"
-              value={search}
-              onChange={(e) => setParam('q', e.target.value, '')}
-            />
-          </div>
+      <Toolbar>
+        <ToolbarSearch
+          value={search}
+          onChange={(v) => setParam('q', v, '')}
+          placeholder="Search tasks"
+        />
 
-          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            {!isOwner && (
-              <Button
-                variant={assignedToMe ? 'default' : 'outline'}
-                onClick={() => setParam('mine', assignedToMe ? null : '1', null)}
-                className="gap-2 shadow-none font-normal h-9 shrink-0"
-              >
-                <User className="size-3.5" />
-                Assigned to me
-              </Button>
+        <Filters filters={filterDefs} />
+
+        {/* View toggle, pushed to the end */}
+        <div className="ml-auto flex items-center rounded-md border bg-background overflow-hidden shrink-0">
+          <button
+            onClick={() => setView('grid')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
             )}
-
-            <Button
-              variant={createdByMe ? 'default' : 'outline'}
-              onClick={() => setParam('creator', createdByMe ? null : '1', null)}
-              className="gap-2 shadow-none font-normal h-9 shrink-0"
-            >
-              <User className="size-3.5" />
-              Created by me
-            </Button>
-
-            {canAssignTasks && (
-              <AssigneeFilterPopover
-                members={memberList}
-                selected={selectedAssignees}
-                onChange={(ids) => setParam('assignees', ids.join(','), '')}
-              />
+            title="Grid view"
+          >
+            <LayoutGrid className="size-3.5" />
+          </button>
+          <button
+            onClick={() => setView('kanban')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'kanban' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
             )}
-
-            <Select
-              value={selectedClient}
-              onValueChange={(val) => setParams({ client: val === 'all' ? '' : val, mine: '' })}
-            >
-              <SelectTrigger className="w-40 h-9 shadow-none bg-background font-normal shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Filter size={14} className="shrink-0 opacity-50" />
-                  <span className="truncate"><SelectValue placeholder="Client" /></span>
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Clients</SelectItem>
-                <SelectItem value="general">General (no client)</SelectItem>
-                <SelectItem value="internal">Internal</SelectItem>
-                {clientsData?.realClients?.length > 0 && (
-                  <>
-                    <SelectSeparator />
-                    <SelectGroup>
-                      <SelectLabel className="text-[11px]">Clients</SelectLabel>
-                      {clientsData.realClients.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          <div className="flex items-center gap-2">
-                            <ClientAvatar client={c} size="sm" />
-                            <span className="truncate">{c.name}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </>
-                )}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={selectedPriority}
-              onValueChange={(val) => setParam('priority', val, 'all')}
-            >
-              <SelectTrigger className="w-36 h-9 shadow-none bg-background font-normal shrink-0">
-                <SelectValue placeholder="Priority" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Priorities</SelectItem>
-                <SelectSeparator />
-                {PRIORITIES.map((key) => ({ key, cfg: taskPriorityCfg(key) })).map(({ key, cfg }) => (
-                  <SelectItem key={key} value={key}>
-                    <div className="flex items-center gap-2">
-                      <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
-                      {cfg.label}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* View toggle — pushed to end */}
-            <div className="flex items-center rounded-md border bg-background shadow-sm overflow-hidden shrink-0">
-              <button
-                onClick={() => setView('grid')}
-                className={cn(
-                  'h-9 w-9 flex items-center justify-center transition-colors',
-                  view === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
-                )}
-                title="Grid view"
-              >
-                <LayoutGrid size={15} />
-              </button>
-              <button
-                onClick={() => setView('kanban')}
-                className={cn(
-                  'h-9 w-9 flex items-center justify-center transition-colors',
-                  view === 'kanban' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
-                )}
-                title="Kanban view"
-              >
-                <Columns3 size={15} />
-              </button>
-              <button
-                onClick={() => setView('table')}
-                className={cn(
-                  'h-9 w-9 flex items-center justify-center transition-colors',
-                  view === 'table' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
-                )}
-                title="Table view"
-              >
-                <List size={15} />
-              </button>
-            </div>
-          </div>
+            title="Kanban view"
+          >
+            <Columns3 className="size-3.5" />
+          </button>
+          <button
+            onClick={() => setView('table')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'table' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
+            )}
+            title="Table view"
+          >
+            <List className="size-3.5" />
+          </button>
         </div>
+      </Toolbar>
 
         {/* Tasks content */}
         {isLoadingTasks || isLoadingClients ? (
           view === 'table' ? (
             <TasksTableView tasks={[]} isLoading clientMap={{}} memberMap={{}} currentUserId={currentUserId} />
           ) : (
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))] pt-4">
+            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))]">
               {[...Array(8)].map((_, i) => (
                 <div key={i} className="rounded-xl border bg-card shadow-sm overflow-hidden">
                   <div className="p-4 space-y-3">
@@ -890,7 +915,7 @@ export default function TasksAndReminders() {
             </div>
           )
         ) : filteredTasks.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5 mt-6">
+          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
             <EmptyContent>
               <div className="text-4xl leading-none select-none mb-2">
                 {search.trim() || statusTab !== 'ALL' || selectedClient !== 'all' || selectedPriority !== 'all' || selectedAssignees.length > 0 || assignedToMe || createdByMe ? '🔍' : '✅'}
@@ -945,7 +970,7 @@ export default function TasksAndReminders() {
             currentUserId={currentUserId}
           />
         ) : (
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))] pt-4">
+          <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))]">
             {displayTasks.map((task) => (
               <TaskCard
                 key={task.id}
@@ -958,7 +983,6 @@ export default function TasksAndReminders() {
             ))}
           </div>
         )}
-      </Tabs>
     </div>
   )
 }

@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Plus,
-  Search,
   Pencil,
   Trash2,
   Archive,
@@ -19,17 +18,10 @@ import { ProposalDialog } from '@/components/proposals/ProposalDialog'
 import { UploadProposalDialog } from '@/components/proposals/UploadProposalDialog'
 import { ProposalsUpgradePrompt } from '@/components/proposals/ProposalsUpgradePrompt'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Filters } from '@/components/ui/filters'
+import { StatusSelect } from '@/components/StatusSelect'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,7 +60,6 @@ import {
   statusLabel as proposalStatusLabel,
 } from '@/lib/domain/proposalStatus'
 
-const STATUS_TABS = ['all', ...DISPLAY_STATUSES]
 const ALL_CLIENTS = 'all'
 const PROSPECTS_ONLY = '__prospect__'
 
@@ -85,32 +76,34 @@ function ProposalRowSkeleton() {
   )
 }
 
-// The workspace-wide list's Client filter: its own component so the Client
-// options are read only where it shows (not in a Client's or Prospect's list).
-function ClientFilter({ value, onChange }) {
+// The workspace-wide list's Client filter, behind the Filter button: its own
+// component so the Client options are read only where it shows (not in a
+// Client's or Prospect's list).
+function ClientFilters({ value, onChange }) {
   const { data: clientsData } = useClients()
   const realClients = clientsData?.realClients ?? []
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger
-        aria-label="Client"
-        className="w-[180px] bg-muted/20 border-border/40"
-      >
-        <SelectValue placeholder="All clients" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL_CLIENTS}>All clients</SelectItem>
-        <SelectItem value={PROSPECTS_ONLY}>Prospects</SelectItem>
-        {realClients.map((c) => (
-          <SelectItem key={c.id} value={c.id}>
-            <div className="flex items-center gap-2">
-              <ClientAvatar client={c} size="sm" />
-              <span className="truncate">{c.name}</span>
-            </div>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Filters
+      filters={[
+        {
+          id: 'client',
+          label: 'Client',
+          type: 'select',
+          value,
+          onChange,
+          allValue: ALL_CLIENTS,
+          options: [
+            { value: ALL_CLIENTS, label: 'All clients' },
+            { value: PROSPECTS_ONLY, label: 'Prospects' },
+            ...realClients.map((c) => ({
+              value: c.id,
+              label: c.name,
+              icon: <ClientAvatar client={c} size="sm" />,
+            })),
+          ],
+        },
+      ]}
+    />
   )
 }
 
@@ -208,34 +201,44 @@ export function ProposalTab({ clientId, prospect }) {
   }
 
   return (
-    <div className="space-y-4 py-4">
+    <div className="space-y-4">
       {/* ── Toolbar ── */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search proposals..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-muted/20 border-border/40"
-          />
-        </div>
+      <Toolbar>
+        <ToolbarSearch
+          placeholder="Search proposals"
+          value={search}
+          onChange={setSearch}
+        />
+        <StatusSelect
+          entity="proposal"
+          value={activeTab}
+          onValueChange={setActiveTab}
+          allValue="all"
+          allLabel="All statuses"
+          allCount={matching.filter((p) => inTab(p, 'all')).length}
+          statuses={DISPLAY_STATUSES.map((st) => ({
+            key: st,
+            label: proposalStatusLabel(st),
+            count: matching.filter((p) => inTab(p, st)).length,
+          }))}
+        />
         {unscoped && (
-          <ClientFilter value={clientFilter} onChange={setClientFilter} />
+          <ClientFilters value={clientFilter} onChange={setClientFilter} />
         )}
         {isFiltered && (
           <Button
             variant="ghost"
+            size="sm"
             onClick={() => {
               setSearch('')
               setClientFilter(ALL_CLIENTS)
             }}
-            className="text-muted-foreground h-9 px-3"
+            className="h-8 px-2.5 text-[13px] text-muted-foreground"
           >
             Reset
           </Button>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-3">
           {!limitLoading && proposalsLimit !== null && (
             <span className="text-xs text-muted-foreground tabular-nums">
               {activeCount} of {proposalsLimit} used
@@ -243,37 +246,15 @@ export function ProposalTab({ clientId, prospect }) {
           )}
           <Button
             size="sm"
-            className="gap-2 h-9"
+            className="gap-1.5"
             onClick={openUploadDialog}
             disabled={limitLoading}
           >
-            <Plus className="size-4" />
+            <Plus className="size-3.5" />
             New Proposal
           </Button>
         </div>
-      </div>
-
-      {/* ── Status tabs ── */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList variant="underline">
-          {STATUS_TABS.map((tab) => {
-            const count = matching.filter((p) => inTab(p, tab)).length
-            return (
-              <TabsTrigger key={tab} value={tab}>
-                {tab === 'all' ? 'All' : proposalStatusLabel(tab)}
-                {count > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="text-xs px-1.5 py-0 min-w-5 text-center"
-                  >
-                    {count}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-      </Tabs>
+      </Toolbar>
 
       {/* ── Content ── */}
       {isLoading ? (

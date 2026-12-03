@@ -5,6 +5,7 @@ import { usePermissions } from '@/api/usePermissions'
 import { CampaignTab } from '@/components/campaigns/CampaignTab'
 import { PlanUpgradePrompt } from '@/components/misc/PlanUpgradePrompt'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Plus } from 'lucide-react'
 import { useState, useEffect } from 'react'
@@ -30,10 +31,8 @@ export default function CampaignsPage() {
   if (!sub?.campaigns) {
     return (
       <div className="min-h-full bg-background selection:bg-primary/10">
-        <div className="px-6 pt-6 pb-16 max-w-[1400px] mx-auto animate-page-fade-in">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage mb-4">
-            Campaigns
-          </h1>
+        <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
+          <PageHeader title="Campaigns" />
           <PlanUpgradePrompt
             title="Campaigns are a Velocity feature"
             description="Group posts into named campaigns, track progress, and manage client deliverables — available on Velocity and above."
@@ -45,26 +44,15 @@ export default function CampaignsPage() {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-6 pt-6 pb-16 space-y-8 max-w-[1400px] mx-auto animate-page-fade-in">
+      <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
         {/* --- SECTION 1: HEADER --- */}
-        <div className="flex items-end justify-between">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              Campaigns{' '}
-              {!campaignsLoading && campaignCount > 0 && (
-                <span className="text-muted-foreground/50 ml-2 font-extralight">
-                  {campaignCount}
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-muted-foreground font-normal">
-              Organize and track your content initiatives across all your social
-              channels.
-            </p>
-          </div>
-
+        <PageHeader
+          title="Campaigns"
+          count={campaignsLoading ? 0 : campaignCount}
+          subtitle="Organize and track your content initiatives across all your social channels."
+        >
           {canCreateCampaigns && (
-            <div className="flex items-center gap-3">
+            <>
               {campaignsLimit !== null && !campaignsLoading && (
                 <span className="text-xs text-muted-foreground">
                   {campaignCount} / {campaignsLimit} campaigns
@@ -74,11 +62,12 @@ export default function CampaignsPage() {
                 <TooltipTrigger asChild>
                   <span>
                     <Button
+                      size="sm"
                       onClick={() => !atLimit && setIsCreateOpen(true)}
-                      className="gap-2 h-9"
+                      className="gap-1.5"
                       disabled={atLimit}
                     >
-                      <Plus size={16} />
+                      <Plus className="size-3.5" />
                       New Campaign
                     </Button>
                   </span>
@@ -89,9 +78,9 @@ export default function CampaignsPage() {
                   </TooltipContent>
                 )}
               </Tooltip>
-            </div>
+            </>
           )}
-        </div>
+        </PageHeader>
 
         {/* --- SECTION 2: THE CONTENT --- */}
         <CampaignTab

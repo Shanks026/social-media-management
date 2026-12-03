@@ -8,6 +8,7 @@ import { legacyTabToSection } from '@/lib/clientRealm'
 
 // API & Components
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import OnboardingPage from '@/pages/onboarding/Onboarding'
 import { useInternalClient } from '@/api/clients'
 import { useActivateInternalWorkspace } from '@/api/agency'
@@ -113,16 +114,12 @@ export default function MyOrganization() {
 
   return (
     <div className="h-full bg-background overflow-y-auto selection:bg-primary/10">
-      <div className="px-6 pt-6 pb-16 space-y-8 max-w-[1400px] mx-auto">
+      <div className="px-6 pt-6 pb-16 space-y-6 max-w-[1400px] mx-auto">
         {/* PAGE HEADER */}
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            Workspace
-          </h1>
-          <p className="text-sm text-muted-foreground font-normal">
-            Provision and manage your internal agency operational workspace.
-          </p>
-        </div>
+        <PageHeader
+          title="Workspace"
+          subtitle="Provision and manage your internal agency operational workspace."
+        />
 
         {agencySettings?.agency_name ? (
           /* PATH B: Brand identity done — offer one-click workspace activation */

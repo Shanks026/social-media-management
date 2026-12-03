@@ -9,12 +9,13 @@ import {
   flexRender,
   createColumnHelper,
 } from '@tanstack/react-table'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 import { useHeader } from '@/components/misc/header-context'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -62,7 +63,6 @@ import {
   ArrowUp,
   ArrowDown,
   RotateCcw,
-  Search,
   Pencil,
   Briefcase,
 } from 'lucide-react'
@@ -492,31 +492,24 @@ export default function TeamPage() {
   return (
     <div className="h-full bg-background overflow-y-auto overflow-x-hidden selection:bg-primary/10 [scrollbar-gutter:stable]">
       <div className="overflow-hidden">
-        <div className="px-6 pt-6 pb-16 space-y-6 max-w-350 mx-auto animate-in fade-in duration-700 fill-mode-both">
+        <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-700 fill-mode-both">
 
           {/* ── Page header ── */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-                Team
-              </h1>
-              <p className="text-sm text-muted-foreground font-normal">
-                Manage workspace members, invites, and access.
-              </p>
-            </div>
-
+          <PageHeader
+            title="Team"
+            subtitle="Manage workspace members, invites, and access."
+          >
             {isAdmin && (
-              <div className="flex items-center gap-2 shrink-0">
+              <>
                 {/* Job titles for the workspace. Admins get a read-only view —
                     every write is owner-gated in RLS — so this sits outside the
                     canManageTeam block that wraps invite + active links. */}
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-2"
                   onClick={() => setJobRolesOpen(true)}
                 >
-                  <Briefcase size={14} />
+                  <Briefcase className="size-3.5" />
                   {canManageTeam ? 'Manage job roles' : 'Job roles'}
                 </Button>
 
@@ -525,8 +518,8 @@ export default function TeamPage() {
                 {/* ── Active Links popover ── */}
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="gap-2">
-                      <Link size={14} />
+                    <Button variant="outline" size="sm">
+                      <Link className="size-3.5" />
                       Active Links
                       {pendingInvites.length > 0 && (
                         <Badge variant="secondary" className="text-xs px-1.5 py-0 min-w-4.5 text-center">
@@ -658,60 +651,39 @@ export default function TeamPage() {
                   </PopoverContent>
                 </Popover>
 
-                <Button size="sm" className="gap-2" onClick={() => setInviteOpen(true)}>
-                  <UserPlus size={14} />
+                <Button size="sm" onClick={() => setInviteOpen(true)}>
+                  <UserPlus className="size-3.5" />
                   Invite Team Member
                 </Button>
                   </>
                 )}
-              </div>
+              </>
             )}
-          </div>
+          </PageHeader>
 
           {/* ── Tabs ── */}
           {canManageTeam && (
-            <Tabs
+            <PageTabs
               value={activeTab}
               onValueChange={(v) => { setActiveTab(v); setRoleFilter('all') }}
-              className="w-full"
-            >
-              <TabsList variant="underline">
-                {[
-                  { key: 'active', label: 'Active Members', count: members.length },
-                  { key: 'removed', label: 'Removed', count: removedMembers.length },
-                ].map((tab) => (
-                  <TabsTrigger
-                    key={tab.key}
-                    value={tab.key}
-                  >
-                    {tab.label}
-                    {tab.count > 0 && (
-                      <Badge variant="secondary" className="text-xs px-1.5 py-0 min-w-5 text-center">
-                        {tab.count}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+              tabs={[
+                { value: 'active', label: 'Active Members', count: members.length },
+                { value: 'removed', label: 'Removed', count: removedMembers.length },
+              ]}
+            />
           )}
 
           {/* ── Search + filter toolbar ── */}
           {!membersLoading && (
-            <div className="flex items-center gap-3">
-              <div className="relative w-60">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-                <Input
-                  placeholder="Search members…"
-                  value={globalFilter}
-                  onChange={(e) => setGlobalFilter(e.target.value)}
-                  className="pl-8 h-8 text-sm"
-                />
-              </div>
-              <div className="flex-1" />
+            <Toolbar>
+              <ToolbarSearch
+                value={globalFilter}
+                onChange={setGlobalFilter}
+                placeholder="Search members…"
+              />
               {activeTab === 'active' && roleOptions.length > 1 && (
                 <Select value={roleFilter} onValueChange={setRoleFilter}>
-                  <SelectTrigger size="sm" className="w-40 h-8">
+                  <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'ml-auto w-40')}>
                     <SelectValue>
                       {(() => {
                         const opt = roleOptions.find((o) => o.key === roleFilter)
@@ -742,7 +714,7 @@ export default function TeamPage() {
                   </SelectContent>
                 </Select>
               )}
-            </div>
+            </Toolbar>
           )}
 
           {/* ── Table ── */}

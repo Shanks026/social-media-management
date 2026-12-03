@@ -1,5 +1,4 @@
 import { formatDate, initials } from '@/lib/format'
-import { useState } from 'react'
 import { cn } from '@/lib/utils'
 
 const CLIENT_TYPE_LABELS = {
@@ -9,16 +8,7 @@ const CLIENT_TYPE_LABELS = {
   one_off: 'One-Off',
   advisory: 'Advisory',
 }
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
 import { CalendarDays } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { getUrgencyStatus } from '@/lib/client-helpers'
 import IndustryBadge from './IndustryBadge'
@@ -98,9 +88,7 @@ const PipelineStages = ({ pipeline }) => {
 }
 
 
-function ClientCard({ client, onOpen, onDelete }) {
-  const [deleteOpen, setDeleteOpen] = useState(false)
-
+function ClientCard({ client, onOpen }) {
   const platforms = client.platforms || []
   const pipeline = client.pipeline || {
     drafts: 0,
@@ -128,7 +116,7 @@ function ClientCard({ client, onOpen, onDelete }) {
             : 'dark:bg-card/70 dark:border-none',
         )}
       >
-        <CardContent className="p-7 flex flex-col gap-4 h-full">
+        <CardContent className="p-5 flex flex-col gap-3 h-full">
           {/* Header: logo + name + tier + industry */}
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 shrink-0 rounded-xl overflow-hidden bg-muted">
@@ -162,14 +150,14 @@ function ClientCard({ client, onOpen, onDelete }) {
           </div>
 
           {/* Pipeline: only the stages that have work, blocked ones emphasised */}
-          <div className="pt-4">
+          <div className="pt-2">
             <PipelineStages pipeline={pipeline} />
           </div>
 
-          <ClientMetricsRow client={client} />
+          <ClientMetricsRow client={client} className="pt-1" />
 
           {/* Footer: platform icons | next post / joined date */}
-          <div className="mt-auto flex items-center justify-between pt-5 border-t border-dashed border-border">
+          <div className="mt-auto flex items-center justify-between pt-4 border-t border-dashed border-border">
             <PlatformStack platforms={platforms} max={3} size={22} />
 
             {/* Right: next scheduled post with urgency indicator, or joined date */}
@@ -199,31 +187,6 @@ function ClientCard({ client, onOpen, onDelete }) {
         </CardContent>
       </Card>
 
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent onClick={(e) => e.stopPropagation()}>
-          <DialogHeader>
-            <DialogTitle>Confirm Deletion</DialogTitle>
-            <DialogDescription>
-              Remove <span className="font-bold">{client.name}</span> from the
-              workspace?
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                onDelete(client)
-                setDeleteOpen(false)
-              }}
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

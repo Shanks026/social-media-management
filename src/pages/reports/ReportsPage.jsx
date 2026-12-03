@@ -10,6 +10,9 @@ import { useClientReportData } from '@/api/reports'
 import { downloadClientReportPDF } from '@/utils/downloadClientReportPDF'
 
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
+import { Toolbar, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import { cn } from '@/lib/utils'
 import {
   Select,
   SelectContent,
@@ -112,23 +115,17 @@ export default function ReportsPage() {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-6 pt-6 pb-16 space-y-8 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+      <div className="px-6 pt-6 pb-16 space-y-6 max-w-[1400px] mx-auto animate-page-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              Reports
-            </h1>
-            <p className="text-sm text-muted-foreground font-normal">
-              Generate a branded report for any client — deliverables, finance, and engagement.
-            </p>
-          </div>
-        </div>
+        <PageHeader
+          title="Reports"
+          subtitle="Generate a branded report for any client: deliverables, finance and engagement."
+        />
 
         {/* Controls */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <Toolbar>
           <Select value={clientId} onValueChange={setClientId}>
-            <SelectTrigger className="w-[240px]">
+            <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-[240px]')}>
               <SelectValue placeholder="Select a client" />
             </SelectTrigger>
             <SelectContent>
@@ -162,16 +159,17 @@ export default function ReportsPage() {
           <Button
             onClick={handleGenerate}
             disabled={!clientId || isFetching || generating || !report}
-            className="gap-2 ml-auto h-9"
+            size="sm"
+            className="gap-1.5 ml-auto"
           >
             {generating ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Download className="size-4" />
+              <Download className="size-3.5" />
             )}
             {generating ? 'Generating…' : 'Generate PDF'}
           </Button>
-        </div>
+        </Toolbar>
 
         {/* Body */}
         {!clientId ? (
