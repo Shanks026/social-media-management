@@ -84,16 +84,16 @@ export function LoginForm({ className, client, onSuccess, ...props }) {
 
         {/* Error */}
         {error && (
-          <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <div className="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
             <AlertCircle className="size-4 mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Submit */}
-        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+        <Button type="submit" className="w-full" disabled={loading}>
           {loading && <Loader2 className="size-4 animate-spin" />}
-          {loading ? 'Diving right in…' : 'Login'}
+          {loading ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
 
