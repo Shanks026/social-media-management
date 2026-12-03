@@ -53,13 +53,17 @@ GRANT INSERT ON t_flag_seen TO anon;
 
 CREATE FUNCTION pg_temp.expect_refusal(p_sql text, p_like text, p_fail text) RETURNS void
 LANGUAGE plpgsql AS $$
+DECLARE v_said text;
 BEGIN
   EXECUTE p_sql;
   RAISE EXCEPTION 'FAIL: %', p_fail;
 EXCEPTION WHEN OTHERS THEN
   IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
-  IF SQLERRM NOT LIKE '%' || p_like || '%' THEN
-    RAISE EXCEPTION 'FAIL: % (refused with "%" instead)', p_fail, SQLERRM;
+  -- A refusal is its key (ADR 0009) plus readable text in the detail.
+  GET STACKED DIAGNOSTICS v_said = PG_EXCEPTION_DETAIL;
+  v_said := SQLERRM || ': ' || coalesce(v_said, '');
+  IF v_said NOT LIKE '%' || p_like || '%' THEN
+    RAISE EXCEPTION 'FAIL: % (refused with "%" instead)', p_fail, v_said;
   END IF;
 END $$;
 GRANT EXECUTE ON FUNCTION pg_temp.expect_refusal(text, text, text) TO anon;

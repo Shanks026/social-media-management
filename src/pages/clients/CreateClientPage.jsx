@@ -251,7 +251,8 @@ export default function CreateClientPage({
     },
     onError: (error) => {
       console.error('Update Error:', error)
-      toast.error('Update failed. Check console for details.')
+      // A refusal (the Plan's Client limit) arrives as a readable message.
+      toast.error(error?.key ? error.message : 'Update failed. Check console for details.')
     },
   })
 
