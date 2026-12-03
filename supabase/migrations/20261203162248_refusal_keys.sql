@@ -1,12 +1,9 @@
 -- #253 (ADR 0009): a refused rule raises SQLSTATE P0001 with a stable key as
 -- its message and readable text in its detail. public.refuse() is the one way
 -- to raise one. The refusals that existed before the keys move to it: the
--- Client limit and the Deliverable status moves (ADR 0004).
---
--- Also drops clients_enforce_limit. The policy read clients from inside a
--- policy on clients, so Postgres refused every Client insert with "infinite
--- recursion detected in policy"; as a second permissive INSERT policy it never
--- limited anything either. The check_client_limit trigger is the limit.
+-- Client limit and the Deliverable status moves (ADR 0004). The Client limit
+-- is the check_client_limit trigger alone; the recursive clients_enforce_limit
+-- policy was dropped by 20261203082926.
 
 CREATE OR REPLACE FUNCTION public.refuse(p_key text, p_detail text DEFAULT NULL)
  RETURNS void
@@ -20,8 +17,6 @@ $function$;
 
 COMMENT ON FUNCTION public.refuse(text, text) IS
   'Raises a refusal: SQLSTATE P0001, a stable key as the message (plan_limit:*, plan_feature:*, plan_locked, not_allowed, invalid_transition, field_locked:*), readable text as the detail. ADR 0009.';
-
-DROP POLICY clients_enforce_limit ON public.clients;
 
 CREATE OR REPLACE FUNCTION public.approve_internally(p_post_version_id uuid)
  RETURNS void
