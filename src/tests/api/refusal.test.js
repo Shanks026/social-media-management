@@ -25,6 +25,12 @@ describe('readRefusal', () => {
     expect(readRefusal(refused(key)).message).toBe(message)
   })
 
+  it("uses the database's own text for plan_locked when it gives one (a public link)", () => {
+    expect(readRefusal(refused('plan_locked', 'This link is temporarily unavailable.')).message).toBe(
+      'This link is temporarily unavailable.',
+    )
+  })
+
   it('names the feature a Plan lacks', () => {
     expect(readRefusal(refused('plan_feature:reports')).message).toBe(
       "Your Plan doesn't include Reports. Upgrade your Plan to use it.",

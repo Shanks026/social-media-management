@@ -4,6 +4,7 @@
 // useQuery/useMutation/invalidateQueries or import supabase for campaigns.
 import { supabase } from '@/lib/supabase'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { asReadableError } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { campaignKeys, postKeys } from '@/api/queryKeys'
@@ -254,7 +255,7 @@ export async function submitCampaignPostReview(postReviewToken, decision, feedba
     p_decision: decision,
     p_feedback: feedback,
   })
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 

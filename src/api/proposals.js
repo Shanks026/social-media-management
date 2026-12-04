@@ -4,6 +4,7 @@
 import { supabase } from '@/lib/supabase'
 import { useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { asReadableError } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/api/useSubscription'
 import { resolveWorkspace } from '@/lib/workspace'
@@ -393,12 +394,12 @@ export async function fetchProposalByToken(token) {
 
 export async function markProposalViewed(token) {
   const { error } = await supabase.rpc('mark_proposal_viewed', { p_token: token })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 export async function acceptProposal(token) {
   const { error } = await supabase.rpc('accept_proposal', { p_token: token })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 export async function sendProposalEmail({ recipientEmail, recipientName, proposalTitle, proposalUrl, agencyUserId }) {
@@ -419,7 +420,7 @@ export async function declineProposal(token, reason = null) {
     p_token: token,
     p_reason: reason,
   })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 export async function requestProposalChanges(token, notes = null) {
@@ -427,5 +428,5 @@ export async function requestProposalChanges(token, notes = null) {
     p_token: token,
     p_notes: notes,
   })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }

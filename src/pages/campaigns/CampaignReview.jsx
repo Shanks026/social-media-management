@@ -427,8 +427,9 @@ export default function CampaignReview() {
       setApprovedIds((prev) => new Set([...prev, selectedPost.post_id]))
       setFeedback('')
       advanceSelection(selectedPost.post_id)
-    } catch {
-      toast.error('Failed to submit — please try again')
+    } catch (err) {
+      // A refusal (a Locked workspace's link, #262) says what happened.
+      toast.error(err?.key ? err.message : 'Failed to submit — please try again')
     } finally {
       setIsSubmitting(false)
     }
@@ -443,8 +444,9 @@ export default function CampaignReview() {
       setRevisedIds((prev) => new Set([...prev, selectedPost.post_id]))
       setFeedback('')
       advanceSelection(selectedPost.post_id)
-    } catch {
-      toast.error('Failed to submit — please try again')
+    } catch (err) {
+      // A refusal (a Locked workspace's link, #262) says what happened.
+      toast.error(err?.key ? err.message : 'Failed to submit — please try again')
     } finally {
       setIsSubmitting(false)
     }
