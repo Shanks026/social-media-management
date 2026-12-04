@@ -42,6 +42,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { ClientLogo } from '@/components/ClientLogo'
 
 const EXPENSE_CATEGORIES = [
   'Software Subscription',
@@ -338,17 +339,7 @@ export function AddSubscriptionDialog({
                         {clients.map((c) => (
                           <SelectItem key={c.id} value={c.id}>
                             <div className="flex items-center gap-2">
-                              {c.logo_url ? (
-                                <img
-                                  src={c.logo_url}
-                                  alt=""
-                                  className="size-4 rounded-sm object-cover"
-                                />
-                              ) : (
-                                <div className="size-4 rounded-sm bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground uppercase">
-                                  {c.name?.[0]}
-                                </div>
-                              )}
+                              <ClientLogo client={c} size="size-4" />
                               <span>{c.name}</span>
                             </div>
                           </SelectItem>

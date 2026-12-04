@@ -36,6 +36,7 @@ import {
   MapPin,
 } from 'lucide-react'
 
+import { ClientLogo } from '@/components/ClientLogo'
 const CLIENT_TYPE_LABELS = {
   monthly_retainer: 'Monthly Retainer',
   project_based: 'Project-Based',
@@ -107,17 +108,7 @@ export default function ManagementTab({ client }) {
         {/* Row 1: Logo */}
         <div className="flex items-start gap-6">
           <div className="relative flex size-28 items-center justify-center rounded-2xl border border-border bg-muted/20 overflow-hidden shadow-sm shrink-0">
-            {client.logo_url ? (
-              <img
-                src={client.logo_url}
-                alt={client.name}
-                className="size-full object-cover"
-              />
-            ) : (
-              <span className="text-3xl font-bold text-muted-foreground/40">
-                {client.name?.slice(0, 2).toUpperCase()}
-              </span>
-            )}
+            <ClientLogo client={client} size="size-28" className="rounded-2xl" />
           </div>
         </div>
 

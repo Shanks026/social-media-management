@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import CreateMeetingDialog from '@/components/CreateMeetingDialog'
 import MeetingCard from '@/components/meetings/MeetingCard'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
 const STATUS_FILTERS = [
   { value: 'all',       label: 'All' },
@@ -167,19 +168,21 @@ export default function MeetingsTab({ clientId, campaignId, campaignName }) {
 
       {/* ── Grouped grid ── */}
       {filteredMeetings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center text-center py-14 gap-2">
-          <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-            <CalendarDays className="h-4 w-4 opacity-50" />
-          </div>
-          <p className="text-base font-normal text-foreground bricolage">
+        <Empty>
+          <EmptyMedia variant="icon">
+            {allMeetings.length === 0 ? <CalendarDays /> : <Search />}
+          </EmptyMedia>
+          <EmptyHeader>
+          <EmptyTitle>
             {allMeetings.length === 0 ? 'No meetings yet' : 'No meetings match these filters'}
-          </p>
-          <p className="text-xs text-muted-foreground/70">
+          </EmptyTitle>
+          <EmptyDescription>
             {allMeetings.length === 0
               ? `Schedule a meeting to track calls for this ${campaignId ? 'campaign' : 'client'}.`
               : 'Try adjusting your search or filters.'}
-          </p>
-        </div>
+          </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <div className="space-y-8">
           {sections.map((section) => (

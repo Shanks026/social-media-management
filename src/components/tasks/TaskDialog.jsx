@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Megaphone } from 'lucide-react'
+import { Building2, CalendarClock, Flag, Megaphone, PencilRuler, UserRoundCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -24,8 +24,9 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
-import { DeliverablePickerSection } from '@/components/tasks/DeliverablePickerSection'
+import { DeliverablePickerSection, DeliverablePickerPane } from '@/components/tasks/DeliverablePickerSection'
 import { TASK_PRIORITY_OPTIONS } from '@/components/tasks/taskPresentation'
+import { PriorityIcon } from '@/components/tasks/PriorityIcon'
 import { useCreateTask, useUpdateTask, useTaskPostIds } from '@/api/tasks'
 import { useClients } from '@/api/clients'
 import { useActiveCampaignsByClient } from '@/api/campaigns'
@@ -63,14 +64,19 @@ const emptyValues = (clientId) => ({
   postIds: [],
 })
 
+// Attio's attribute rows, the same as the task page's sidebar: an icon and
+// a muted 13px label, then a borderless value that fills on hover.
 const triggerClass =
-  'h-7 border-0 shadow-none bg-transparent hover:bg-muted/60 focus:ring-0 px-2 text-sm w-auto max-w-full'
+  '-ml-2 h-8 w-auto max-w-full border-0 bg-transparent px-2 text-[13px] shadow-none transition-colors hover:bg-muted/70 focus-visible:ring-1 data-[state=open]:bg-muted/70'
 
-function MetaRow({ label, children }) {
+function MetaRow({ icon: Icon, label, children }) {
   return (
-    <div className="flex items-center gap-3 min-h-8">
-      <span className="text-xs text-muted-foreground w-20 shrink-0">{label}</span>
-      <div className="flex-1 min-w-0">{children}</div>
+    <div className="grid min-h-8 grid-cols-[124px_1fr] items-center gap-x-2">
+      <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+        {Icon && <Icon className="size-3.5 shrink-0" />}
+        {label}
+      </span>
+      <div className="min-w-0 text-[13px]">{children}</div>
     </div>
   )
 }
@@ -116,6 +122,11 @@ export default function TaskDialog({
   const isControlled = open !== undefined && onOpenChange !== undefined
   const isOpen = isControlled ? open : internalOpen
   const setIsOpen = isControlled ? onOpenChange : setInternalOpen
+  // The deliverable picker is a second pane the dialog widens to show.
+  const [pickerOpen, setPickerOpen] = useState(false)
+  useEffect(() => {
+    if (!isOpen) setPickerOpen(false)
+  }, [isOpen])
 
   const form = useForm({
     resolver: zodResolver(schema),
@@ -240,6 +251,12 @@ export default function TaskDialog({
     })
   }
 
+  const togglePost = (post) =>
+    form.setValue(
+      'postIds',
+      postIds.includes(post.id) ? postIds.filter((id) => id !== post.id) : [...postIds, post.id],
+    )
+
   const autoResizeDesc = (e) => {
     e.target.style.height = 'auto'
     e.target.style.height = e.target.scrollHeight + 'px'
@@ -248,10 +265,16 @@ export default function TaskDialog({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden max-h-[85vh] flex flex-col">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/50 space-y-0.5 shrink-0">
-          <DialogTitle>{isEdit ? 'Edit Task' : 'Add Task'}</DialogTitle>
-          <DialogDescription>
+      <DialogContent
+        className={cn(
+          'flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 transition-[max-width] duration-200 sm:flex-row',
+          pickerOpen ? 'sm:h-[85vh] sm:max-w-[min(1080px,calc(100vw-4rem))]' : 'sm:max-w-lg',
+        )}
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <DialogHeader className="shrink-0 space-y-0.5 border-b px-6 py-4">
+          <DialogTitle className="text-base font-semibold">{isEdit ? 'Edit task' : 'New task'}</DialogTitle>
+          <DialogDescription className="text-[13px]">
             Track work, set deadlines, and stay on top of what needs to get done.
           </DialogDescription>
         </DialogHeader>
@@ -263,17 +286,17 @@ export default function TaskDialog({
           >
             <div className="flex-1 overflow-y-auto min-h-0">
               {/* ── Writing area ── */}
-              <div className="px-6 pt-6 pb-6">
+              <div className="px-6 pt-5 pb-4">
                 <FormField
                   control={form.control}
                   name="title"
                   render={({ field }) => (
-                    <FormItem className="mb-3">
+                    <FormItem className="mb-1.5">
                       <FormControl>
                         <input
                           autoFocus
-                          placeholder="Enter task title..."
-                          className="w-full text-xl font-semibold bg-transparent border-none outline-none placeholder:text-muted-foreground/30 text-foreground"
+                          placeholder="Task title"
+                          className="w-full border-none bg-transparent text-lg font-semibold tracking-tight text-foreground outline-none placeholder:text-muted-foreground/50"
                           {...field}
                         />
                       </FormControl>
@@ -286,9 +309,9 @@ export default function TaskDialog({
                   name="description"
                   render={({ field }) => (
                     <textarea
-                      placeholder="Add a description..."
+                      placeholder="Add a description"
                       rows={2}
-                      className="w-full text-sm bg-transparent border-none outline-none placeholder:text-muted-foreground/40 resize-none leading-relaxed text-muted-foreground focus:text-foreground transition-colors"
+                      className="w-full resize-none border-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60"
                       {...field}
                       onChange={(e) => {
                         field.onChange(e)
@@ -300,12 +323,12 @@ export default function TaskDialog({
               </div>
 
               {/* ── Metadata rows ── */}
-              <div className="border-t border-border/50 px-6 py-5 space-y-2">
-                <MetaRow label="Client">
+              <div className="space-y-0.5 border-t px-6 py-4">
+                <MetaRow icon={Building2} label="Client">
                   {!isEdit && lockClient && selectedClient ? (
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-2">
                       <ClientAvatar client={selectedClient} size="sm" />
-                      <span className="font-medium">{selectedClient.name}</span>
+                      <span>{selectedClient.name}</span>
                     </div>
                   ) : (
                     <Select
@@ -348,8 +371,8 @@ export default function TaskDialog({
                     this is a UI rule only.) Editing without the permission shows
                     who has the Task, read-only. */}
                 {!canAssignTasks && isEdit && (
-                  <MetaRow label="Assignee">
-                    <span className="px-2 text-sm">
+                  <MetaRow icon={UserRoundCheck} label="Assignee">
+                    <span>
                       {(() => {
                         const current = teamMembers.find(
                           (m) => m.member_user_id === task.assigned_to,
@@ -364,7 +387,7 @@ export default function TaskDialog({
                   </MetaRow>
                 )}
                 {canAssignTasks && (
-                  <MetaRow label="Assignee">
+                  <MetaRow icon={UserRoundCheck} label="Assignee">
                     <FormField
                       control={form.control}
                       name="assignedTo"
@@ -416,25 +439,27 @@ export default function TaskDialog({
                   </MetaRow>
                 )}
 
-                <MetaRow label="Priority">
+                <MetaRow icon={Flag} label="Priority">
                   <FormField
                     control={form.control}
                     name="priority"
                     render={({ field }) => (
-                      <div className="flex items-center gap-1">
+                      <div className="-ml-2 flex flex-wrap items-center gap-0.5" role="radiogroup" aria-label="Priority">
                         {TASK_PRIORITY_OPTIONS.map((p) => (
                           <button
                             key={p.value}
                             type="button"
+                            role="radio"
+                            aria-checked={field.value === p.value}
                             onClick={() => field.onChange(p.value)}
                             className={cn(
-                              'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all',
+                              'flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                               field.value === p.value
-                                ? p.active
-                                : 'text-muted-foreground hover:bg-muted/60',
+                                ? 'bg-muted font-medium text-foreground'
+                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                             )}
                           >
-                            <span className={cn('size-1.5 rounded-full shrink-0', p.dot)} />
+                            <PriorityIcon priority={p.value} className="size-3" />
                             {p.label}
                           </button>
                         ))}
@@ -443,7 +468,7 @@ export default function TaskDialog({
                   />
                 </MetaRow>
 
-                <MetaRow label="Due date">
+                <MetaRow icon={CalendarClock} label="Due date">
                   <FormField
                     control={form.control}
                     name="dueAt"
@@ -451,18 +476,18 @@ export default function TaskDialog({
                       <input
                         type="datetime-local"
                         aria-label="Due date"
-                        className="h-7 text-sm bg-transparent border-0 outline-none text-muted-foreground hover:text-foreground transition-colors px-2 rounded-md hover:bg-muted/60 cursor-pointer"
+                        className="-ml-2 h-8 cursor-pointer rounded-md border-0 bg-transparent px-2 text-[13px] text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-1 focus-visible:ring-ring"
                         {...field}
                       />
                     )}
                   />
                 </MetaRow>
 
-                <MetaRow label="Campaign">
+                <MetaRow icon={Megaphone} label="Campaign">
                   {!isEdit && campaignId ? (
-                    <div className="flex items-center gap-1.5 px-2 text-sm text-foreground">
+                    <div className="flex items-center gap-1.5 text-foreground">
                       <Megaphone className="size-3 text-muted-foreground shrink-0" />
-                      <span className="font-medium truncate">{campaignName ?? 'Campaign'}</span>
+                      <span className="truncate">{campaignName ?? 'Campaign'}</span>
                     </div>
                   ) : (
                     <FormField
@@ -497,21 +522,17 @@ export default function TaskDialog({
                 </MetaRow>
 
                 {/* Deliverable — own row, full width */}
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-xs text-muted-foreground">Deliverable</span>
+                <div className="space-y-2 pt-2">
+                  <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <PencilRuler className="size-3.5 shrink-0" />
+                    Deliverables
+                  </span>
                   <DeliverablePickerSection
-                    posts={availablePosts}
                     selectedPosts={selectedPosts}
-                    onToggle={(post) =>
-                      form.setValue(
-                        'postIds',
-                        postIds.includes(post.id)
-                          ? postIds.filter((id) => id !== post.id)
-                          : [...postIds, post.id],
-                      )
-                    }
+                    onToggle={togglePost}
                     onClear={() => form.setValue('postIds', [])}
-                    showClient={!selectedClientId}
+                    onOpenPicker={() => setPickerOpen((o) => !o)}
+                    pickerOpen={pickerOpen}
                     disabled={loadingPosts}
                   />
                 </div>
@@ -519,10 +540,10 @@ export default function TaskDialog({
             </div>
 
             {/* ── Footer ── */}
-            <div className="border-t border-border/50 px-6 py-4 flex items-center justify-end gap-2 shrink-0">
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t px-6 py-3">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => setIsOpen(false)}
                 disabled={mutation.isPending}
@@ -530,11 +551,23 @@ export default function TaskDialog({
                 Cancel
               </Button>
               <Button type="submit" size="sm" disabled={mutation.isPending}>
-                {mutation.isPending ? 'Saving...' : isEdit ? 'Save Changes' : 'Save Task'}
+                {mutation.isPending ? 'Saving…' : isEdit ? 'Save changes' : 'Create task'}
               </Button>
             </div>
           </form>
         </Form>
+        </div>
+
+        {pickerOpen && (
+          <DeliverablePickerPane
+            posts={availablePosts}
+            selectedPosts={selectedPosts}
+            onToggle={togglePost}
+            onClear={() => form.setValue('postIds', [])}
+            onClose={() => setPickerOpen(false)}
+            showClient={!selectedClientId}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

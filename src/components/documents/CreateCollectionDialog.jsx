@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { Building2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -33,6 +32,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { useSaveCollection } from '@/api/documents'
 import { useSubscription } from '@/api/useSubscription'
+import { ClientLogo } from '@/components/ClientLogo'
 
 const baseSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
@@ -139,15 +139,7 @@ export default function CreateCollectionDialog({
                             <SelectLabel>Workspace</SelectLabel>
                             <SelectItem value={internalAccount.id}>
                               <span className="flex items-center gap-2">
-                                {internalAccount.logo_url ? (
-                                  <img
-                                    src={internalAccount.logo_url}
-                                    alt=""
-                                    className="size-4 rounded-full object-cover"
-                                  />
-                                ) : (
-                                  <Building2 className="size-4 text-muted-foreground" />
-                                )}
+                                <ClientLogo client={internalAccount} size="size-4" />
                                 {internalAccount.name}
                               </span>
                             </SelectItem>
@@ -159,15 +151,7 @@ export default function CreateCollectionDialog({
                             {realClients.map((c) => (
                               <SelectItem key={c.id} value={c.id}>
                                 <span className="flex items-center gap-2">
-                                  {c.logo_url ? (
-                                    <img
-                                      src={c.logo_url}
-                                      alt=""
-                                      className="size-4 rounded-full object-cover"
-                                    />
-                                  ) : (
-                                    <Building2 className="size-4 text-muted-foreground" />
-                                  )}
+                                  <ClientLogo client={c} size="size-4" />
                                   {c.name}
                                 </span>
                               </SelectItem>

@@ -41,6 +41,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -474,16 +475,16 @@ export default function MeetingsPage() {
           ))}
         </div>
       ) : filteredMeetings.length === 0 && view === 'grid' ? (
-        <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">
+            <EmptyMedia>
               {isFiltered ? '🔍' : '🎥'}
-            </div>
+            </EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 {isFiltered ? 'No meetings found' : 'No meetings scheduled'}
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 {isFiltered
                   ? 'No meetings match your current filters. Try adjusting your search.'
                   : 'Schedule a meeting to stay on top of client calls, check-ins, and reviews.'}

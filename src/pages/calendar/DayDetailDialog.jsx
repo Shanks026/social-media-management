@@ -24,6 +24,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import MeetingRow from '@/components/MeetingRow'
 import { useMarkMeetingDone } from '@/hooks/useMarkMeetingDone'
@@ -200,11 +201,11 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
               </div>
             ) : (
               <div className="h-full flex items-center justify-center">
-                <Empty className="max-w-md border-none bg-transparent">
+                <Empty size="sm" className="max-w-md">
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">
+                    <EmptyMedia>
                       {isFiltered ? '🔍' : '📅'}
-                    </div>
+                    </EmptyMedia>
                     <EmptyTitle>
                       {regularPosts.length === 0 ? 'No posts scheduled' : 'No results found'}
                     </EmptyTitle>
@@ -214,7 +215,7 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
                         : "No posts match your current filters."}
                     </EmptyDescription>
                     {isFiltered && (
-                      <Button variant="outline" size="sm" onClick={resetFilters} className="mt-4">
+                      <Button variant="outline" size="sm" onClick={resetFilters}>
                         Clear filters
                       </Button>
                     )}
@@ -245,9 +246,9 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
               </div>
             ) : (
               <div className="h-full flex items-center justify-center">
-                <Empty className="max-w-md border-none bg-transparent">
+                <Empty size="sm" className="max-w-md">
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">🎥</div>
+                    <EmptyMedia>🎥</EmptyMedia>
                     <EmptyTitle>No meetings scheduled</EmptyTitle>
                     <EmptyDescription>No meetings are scheduled for this date.</EmptyDescription>
                   </EmptyHeader>

@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import StatusBadge from '@/components/StatusBadge'
 import { CustomTable } from '@/components/CustomTable'
+import { Empty, EmptyHeader, EmptyTitle, EmptyMedia } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 export default function DashboardInvoiceTable() {
   const navigate = useNavigate()
@@ -39,13 +41,7 @@ export default function DashboardInvoiceTable() {
       render: (inv) =>
         inv.client && !inv.client.is_internal ? (
           <div className="flex items-center gap-2">
-            {inv.client.logo_url && (
-              <img
-                src={inv.client.logo_url}
-                className="h-5 w-5 rounded-full object-cover"
-                alt="Client Logo"
-              />
-            )}
+            <ClientLogo client={inv.client} size="size-5" />
             <span className="text-sm truncate">{inv.client.name}</span>
           </div>
         ) : (
@@ -104,12 +100,14 @@ export default function DashboardInvoiceTable() {
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden px-6 rounded-b-2xl">
         {!isLoadingInvoices && tableData.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center py-8 gap-2">
-            <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-              <FileText className="h-4 w-4" />
-            </div>
-            <p className="text-sm text-muted-foreground">No recent invoices</p>
-          </div>
+          <Empty size="sm">
+            <EmptyMedia variant="icon">
+              <FileText />
+            </EmptyMedia>
+            <EmptyHeader>
+              <EmptyTitle>No recent invoices</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <CustomTable
             columns={columns}

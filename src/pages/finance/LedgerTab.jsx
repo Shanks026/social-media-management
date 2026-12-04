@@ -40,7 +40,9 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 export default function LedgerTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -99,13 +101,7 @@ export default function LedgerTab() {
           </Badge>
         ) : (
           <div className="flex items-center gap-2">
-            {t.client?.logo_url && (
-              <img
-                src={t.client.logo_url}
-                className="w-4 h-4 rounded-full border border-border shrink-0"
-                alt=""
-              />
-            )}
+            <ClientLogo client={t.client} size="size-4" />
             <span className="text-sm text-muted-foreground truncate">
               {t.client?.name}
             </span>
@@ -301,18 +297,18 @@ export default function LedgerTab() {
       {isLoading ? (
         <CustomTable columns={columns} data={[]} isLoading={true} />
       ) : filteredData.length === 0 ? (
-        <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">
+            <EmptyMedia>
               {searchTerm || filterMode !== 'ALL' ? '🔍' : '🧾'}
-            </div>
+            </EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 {searchTerm || filterMode !== 'ALL'
                   ? 'No transactions found'
                   : 'No transactions yet'}
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 {searchTerm || filterMode !== 'ALL'
                   ? 'No transactions match your current filters. Try adjusting your search.'
                   : 'Record your first transaction to start tracking agency income and expenses.'}

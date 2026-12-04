@@ -2,12 +2,13 @@ import { isBefore, formatDistanceToNow } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 import { useClientPipeline } from '@/api/clients'
 import { ArrowUpRight, UserStar } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Empty, EmptyHeader, EmptyTitle, EmptyMedia } from '@/components/ui/empty'
 
+import { ClientLogo } from '@/components/ClientLogo'
 function getHealthStatus(client) {
   const { drafts, pending, revisions, scheduled, next_post_at } =
     client.pipeline
@@ -82,12 +83,14 @@ export default function ClientHealthGrid() {
             ))}
           </div>
         ) : realClients.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-8 gap-2">
-            <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-              <UserStar className="h-4 w-4" />
-            </div>
-            <p className="text-sm text-muted-foreground">No clients yet</p>
-          </div>
+          <Empty size="sm">
+            <EmptyMedia variant="icon">
+              <UserStar />
+            </EmptyMedia>
+            <EmptyHeader>
+              <EmptyTitle>No clients yet</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mt-2">
             {realClients.map((client) => {
@@ -104,12 +107,7 @@ export default function ClientHealthGrid() {
                   onClick={() => navigate(`/clients/${client.id}/overview`)}
                 >
                   <div className="flex items-center gap-3 w-full min-w-0">
-                    <Avatar className="size-9 shrink-0 ring-2 ring-background shadow-sm transition-transform group-hover:scale-105">
-                      <AvatarImage src={client.logo_url} alt={client.name} />
-                      <AvatarFallback className="text-xs font-semibold bg-primary/5 text-primary">
-                        {client.name.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
+                    <ClientLogo client={client} size="size-9" className="transition-transform group-hover:scale-105" />
                     <div className="flex flex-col flex-1 min-w-0">
                       <span className="text-sm font-semibold truncate text-foreground/90 group-hover:text-foreground transition-colors">
                         {client.name}

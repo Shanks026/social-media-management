@@ -1,6 +1,5 @@
 import { PlatformIcon } from '@/components/PlatformIcon'
 import { platformById, platformLabel, platformLogo } from '@/lib/domain/platforms'
-import { initials } from '@/lib/format'
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { format, formatDistanceToNow } from 'date-fns'
@@ -63,6 +62,7 @@ import { cn } from '@/lib/utils'
 import SocialMediaPreview from '../socialMediaPreview/SocialMediaPreview'
 import PostLinkedTasks from '@/components/tasks/PostLinkedTasks'
 
+import { ClientLogo } from '@/components/ClientLogo'
 /**
  * Utility: Media Type Check
  */
@@ -776,12 +776,7 @@ export default function PostContent({
             {post.clients?.name && (
               <MetaItem label="Created for">
                 <span className="inline-flex items-center gap-1.5">
-                  <Avatar className="size-4 rounded-sm">
-                    <AvatarImage src={post.clients.logo_url} />
-                    <AvatarFallback className="rounded-sm text-[9px]">
-                      {initials(post.clients.name, { max: 1 })}
-                    </AvatarFallback>
-                  </Avatar>
+                  <ClientLogo client={post.clients} size="size-4" />
                   <span className="truncate font-medium">{post.clients.name}</span>
                 </span>
               </MetaItem>

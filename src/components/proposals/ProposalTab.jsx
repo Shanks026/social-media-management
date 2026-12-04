@@ -54,6 +54,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import StatusBadge from '@/components/StatusBadge'
 import {
@@ -273,14 +274,14 @@ export function ProposalTab({ clientId, prospect }) {
           Couldn't load proposals: {error.message || 'something went wrong'}
         </p>
       ) : filtered.length === 0 ? (
-        <Empty className="py-16 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">📋</div>
+            <EmptyMedia>📋</EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 No Proposals
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 {narrowed
                   ? 'No proposals match your filters.'
                   : prospectId
@@ -291,8 +292,8 @@ export function ProposalTab({ clientId, prospect }) {
               </EmptyDescription>
             </EmptyHeader>
             {!narrowed && (
-              <Button onClick={openUploadDialog} variant="outline" className="mt-2">
-                <Upload className="size-4 mr-2" />
+              <Button onClick={openUploadDialog} variant="outline" size="sm">
+                <Upload className="size-4" />
                 Upload a proposal
               </Button>
             )}

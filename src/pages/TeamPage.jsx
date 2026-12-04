@@ -88,6 +88,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 
 import { SYSTEM_ROLE_PALETTE } from '@/lib/team-roles'
@@ -727,20 +728,20 @@ export default function TeamPage() {
               ))}
             </div>
           ) : tableData.length === 0 ? (
-            <Empty className="py-16 border border-dashed rounded-2xl bg-muted/5">
+            <Empty>
               <EmptyContent>
-                <div className="text-4xl leading-none select-none mb-2">
+                <EmptyMedia>
                   {activeTab === 'removed' ? '🗂️' : '👥'}
-                </div>
+                </EmptyMedia>
                 <EmptyHeader>
-                  <EmptyTitle className="font-bold text-xl">
+                  <EmptyTitle>
                     {activeTab === 'removed'
                       ? 'No removed members'
                       : members.length === 0
                         ? 'Just you for now'
                         : 'No members match this filter'}
                   </EmptyTitle>
-                  <EmptyDescription className="font-normal">
+                  <EmptyDescription>
                     {activeTab === 'removed'
                       ? 'Members you remove from the workspace show up here.'
                       : members.length === 0

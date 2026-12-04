@@ -47,6 +47,8 @@ import { useTransactions } from '@/api/transactions'
 import { useExpenses } from '@/api/expenses'
 import { useInvoices } from '@/api/invoices'
 import { useSubscription } from '@/api/useSubscription'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // --- CHART CONFIGURATION ---
 const chartConfig = {
@@ -379,17 +381,15 @@ export default function OverviewPage() {
 
                 if (!hasItems) {
                   return (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center py-12 gap-2">
-                      <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground mb-1">
-                        <TrendingUp className="h-4 w-4" />
-                      </div>
-                      <p className="text-sm font-medium text-foreground">
-                        All clear
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        No pending payments found.
-                      </p>
-                    </div>
+                    <Empty size="sm">
+                      <EmptyMedia variant="icon">
+                        <TrendingUp />
+                      </EmptyMedia>
+                      <EmptyHeader>
+                        <EmptyTitle>All clear</EmptyTitle>
+                        <EmptyDescription>No pending payments found.</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
                   )
                 }
 
@@ -432,16 +432,8 @@ export default function OverviewPage() {
                             <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center border border-primary/5">
                               <Building2 className="h-3.5 w-3.5 text-primary" />
                             </div>
-                          ) : client?.logo_url ? (
-                            <img
-                              src={client.logo_url}
-                              className="w-7 h-7 rounded-full object-cover border border-border"
-                              alt=""
-                            />
                           ) : (
-                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground">
-                              {client?.name?.charAt(0) || 'C'}
-                            </div>
+                            <ClientLogo client={client} size="size-7" />
                           )}
                         </div>
                         <div className="min-w-0">

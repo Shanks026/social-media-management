@@ -26,7 +26,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 - `src/components/ui/page-header.jsx`, `page-tabs.jsx`, `toolbar.jsx`: every page's title block (`PageHeader`), tab bar with counts (`PageTabs`) and 32px search and filter row (`Toolbar`, `ToolbarSearch`, `TOOLBAR_CONTROL`). One tab-like control per page; a second one (health) goes in the toolbar as a Select.
 - `src/components/CustomTable.jsx` (columns with `icon`, `align`, pinned first column) and `TableFrame` from `src/components/ui/table.jsx`: every list table, Attio style (13px, 40px rows, column dividers, muted header). Keep columns few and meaningful; leave an empty cell empty.
 - `src/components/ui/badge.jsx`: every badge, Attio style (rounded-md, light tint, dark text, no border). Variants `neutral` (default), `outline`, `destructive`, `solid`; `tone` takes a status colour family from `statusTone`, `dot` adds the coloured dot, `size="sm"` for dense spots. `StatusBadge` is this badge with `tone` and `dot`.
-- Avatars: people (`MemberAvatar`) are round; agencies and Clients (logos) are rounded squares.
+- Avatars: people (`MemberAvatar`) are round; Clients (`ClientLogo` in `src/components/ClientLogo.jsx`) are rounded squares. Without a picture both show initials on a stable colour from `avatarTone` (Clients one letter).
 - `src/components/ui/stat-bar.jsx`: `StatBar` + `StatCell`, the metric row on Finance, Dashboard, Reports, Campaign and Prospects.
 - `src/components/WorkflowHealth.jsx`: half-donut of deliverable statuses; fully prop-driven.
 - `src/components/ui/empty.jsx`: every empty state. Skill: `.claude/skills/empty-states/SKILL.md`.

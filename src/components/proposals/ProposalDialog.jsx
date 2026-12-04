@@ -40,6 +40,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
 import ProposalPreview from './ProposalPreview'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -392,13 +393,7 @@ export function ProposalDialog({
                             {clients.map((c) => (
                               <SelectItem key={c.id} value={`client:${c.id}`}>
                                 <div className="flex items-center gap-2">
-                                  {c.logo_url ? (
-                                    <img src={c.logo_url} alt="" className="size-5 rounded-[4px] object-cover shrink-0" />
-                                  ) : (
-                                    <div className="size-5 rounded-full bg-muted flex items-center justify-center shrink-0">
-                                      <span className="text-[10px] font-medium text-muted-foreground leading-none">{c.name[0]}</span>
-                                    </div>
-                                  )}
+                                  <ClientLogo client={c} size="size-5" />
                                   {c.name}
                                 </div>
                               </SelectItem>

@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { ClipboardList, ChevronRight } from 'lucide-react'
 import { useTasksForPost } from '@/api/tasks'
-import { taskStatusCfg, taskPriorityCfg } from '@/components/tasks/taskPresentation'
+import { taskPriorityCfg } from '@/components/tasks/taskPresentation'
 import { cn } from '@/lib/utils'
+import StatusBadge from '@/components/StatusBadge'
 
 /**
  * Reverse view of task→deliverable linking: the tasks that reference this
@@ -34,7 +35,6 @@ export default function PostLinkedTasks({ postId }) {
 
       <div className="flex flex-col gap-1.5">
         {tasks.map((task) => {
-          const statusCfg = taskStatusCfg(task.status)
           const priorityCfg = taskPriorityCfg(task.priority)
           return (
             <Link
@@ -61,15 +61,7 @@ export default function PostLinkedTasks({ postId }) {
                   {format(new Date(task.due_at), 'd MMM')}
                 </span>
               )}
-              <span
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium shrink-0',
-                  statusCfg.className,
-                )}
-              >
-                <span className={cn('size-1.5 rounded-full shrink-0', statusCfg.dot)} />
-                {statusCfg.label}
-              </span>
+              <StatusBadge entity="task" status={task.status} size="sm" />
               <ChevronRight className="size-4 text-muted-foreground/40 shrink-0 group-hover:text-muted-foreground transition-colors" />
             </Link>
           )

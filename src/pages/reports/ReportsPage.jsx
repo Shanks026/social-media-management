@@ -32,7 +32,9 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
+  EmptyMedia,
 } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 export default function ReportsPage() {
   const { setHeader } = useHeader()
@@ -173,14 +175,14 @@ export default function ReportsPage() {
 
         {/* Body */}
         {!clientId ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">📊</div>
+              <EmptyMedia>📊</EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   Select a client
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   Choose a client to preview their numbers and generate a branded report.
                 </EmptyDescription>
               </EmptyHeader>
@@ -191,19 +193,7 @@ export default function ReportsPage() {
             {/* Client header */}
             <div className="flex items-center gap-4">
               {selectedClient && (
-                selectedClient.logo_url ? (
-                  <img
-                    src={selectedClient.logo_url}
-                    alt={selectedClient.name}
-                    className="size-12 rounded-lg object-cover ring-1 ring-border shrink-0"
-                  />
-                ) : (
-                  <div className="size-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                    <span className="text-sm font-semibold text-muted-foreground">
-                      {selectedClient.name?.slice(0, 2).toUpperCase()}
-                    </span>
-                  </div>
-                )
+                <ClientLogo client={selectedClient} size="size-12" className="ring-1 ring-border" />
               )}
               <div className="min-w-0">
                 <p className="text-2xl bricolage font-bold text-foreground truncate mb-1">

@@ -27,6 +27,7 @@ import { ReactionPicker } from '@/components/thread/ReactionPicker'
 import { reactWith } from '@/components/thread/reactWith'
 import { InlineEditBox } from '@/components/thread/InlineEditBox'
 import { DeleteMessageDialog } from '@/components/thread/DeleteMessageDialog'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
 // ─── Reactions ─────────────────────────────────────────────────────────────────
 
@@ -310,13 +311,13 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <div className="flex flex-col items-center justify-center text-center py-14 gap-2">
-          <div className="text-4xl leading-none select-none mb-1">💬</div>
-          <p className="text-base font-normal text-foreground">No comments yet</p>
-          <p className="text-sm text-muted-foreground">
-            Start the discussion — leave a note for your team.
-          </p>
-        </div>
+        <Empty>
+          <EmptyMedia>💬</EmptyMedia>
+          <EmptyHeader>
+            <EmptyTitle>No comments yet</EmptyTitle>
+            <EmptyDescription>Start the discussion: leave a note for your team.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         orderedComments.map((c) => (
           <CommentRow

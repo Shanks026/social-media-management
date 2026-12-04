@@ -53,6 +53,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import { StatBar, StatCell } from '@/components/ui/stat-bar'
 import { cn } from '@/lib/utils'
@@ -291,14 +292,14 @@ export default function ProspectsPage() {
             </div>
           )
         ) : filtered.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5 animate-in fade-in duration-500">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">🎯</div>
+              <EmptyMedia>🎯</EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   {isFiltered ? 'No Prospects Found' : 'No Prospects Yet'}
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   {isFiltered
                     ? 'No prospects match your current filters.'
                     : 'Import a CSV from Apollo, Apify, or Google Maps, or add your first prospect manually.'}
@@ -306,12 +307,12 @@ export default function ProspectsPage() {
               </EmptyHeader>
               {!isFiltered && (
                 <div className="flex items-center gap-3 mt-2">
-                  <Button variant="outline" onClick={() => setImportOpen(true)}>
-                    <Upload className="size-4 mr-2" />
+                  <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+                  <Upload className="size-4" />
                     Import CSV
                   </Button>
-                  <Button onClick={() => setAddOpen(true)}>
-                    <Plus className="size-4 mr-2" />
+                  <Button size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus className="size-4" />
                     Add Manually
                   </Button>
                 </div>

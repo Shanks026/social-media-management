@@ -10,128 +10,60 @@ description: >
 
 # Empty States in Tercero
 
-## The Two Patterns
+## One component, two sizes
 
-There are exactly two empty state patterns in Tercero. Choose based on context:
+Every empty state is `<Empty>` from `@/components/ui/empty`, Attio style: no frame, a large emoji or an icon tile, a 16px medium title and a 14px muted sentence (14px and 13px at `size="sm"`), small buttons. The look lives in the component defaults, so **pass content, not classes**: no `className` on `Empty`, `EmptyTitle` or `EmptyDescription` (only layout such as `max-w-md` when a container needs it).
 
-| Pattern            | When to use                                             | Component                         |
-| ------------------ | ------------------------------------------------------- | --------------------------------- |
-| **Compact inline** | Small card widgets on the dashboard                     | Raw `div` with dashed circle icon |
-| **Full section**   | Full page lists, tabs within pages, large content areas | `<Empty>` component               |
+| Size | When | Markup |
+| --- | --- | --- |
+| default | Pages, tabs, large content areas | `<Empty>` |
+| `size="sm"` | Dashboard and overview cards, popovers, dialogs, side panels | `<Empty size="sm">` |
 
----
+Media, pick one:
 
-## Pattern 1 — Compact Inline (Dashboard Cards)
-
-Use this inside small dashboard widget cards where vertical space is limited.
-
-```jsx
-<div className="flex-1 flex flex-col items-center justify-center text-center py-8 gap-2">
-  <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-    <CalendarIcon className="h-4 w-4" />
-  </div>
-  <p className="text-sm text-muted-foreground">No upcoming meetings</p>
-</div>
-```
-
-Rules:
-
-- Dashed circle container (`border border-dashed rounded-full`), `h-10 w-10`
-- Icon is `h-4 w-4` inside the circle, `text-muted-foreground`
-- Single short label, `text-sm text-muted-foreground`
-- No CTA button — the card header already has a `+` button
-- `py-8` vertical padding, `flex-1` to fill available card height
-
----
-
-## Pattern 2 — Full Section (Pages & Tabs)
-
-Use the `<Empty>` component from `@/components/ui/empty` for all full page and tab empty states.
+- `<EmptyMedia>🤝</EmptyMedia>`: a large emoji, the default for pages and tabs.
+- `<EmptyMedia variant="icon"><CalendarDays /></EmptyMedia>`: a lucide icon on a small raised tile, for compact cards and secondary panels. Never size the icon; the tile does.
 
 ```jsx
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-  EmptyMedia,
-} from '@/components/ui/empty'
-import { Button } from '@/components/ui/button'
-import { Plus, SomeIcon } from 'lucide-react'
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
-;<Empty className="py-20 border border-dashed rounded-2xl bg-muted/5 animate-in fade-in zoom-in-95 duration-500">
+<Empty>
   <EmptyContent>
-    <EmptyMedia variant="icon">
-      <SomeIcon className="size-6 text-muted-foreground/60" />
-    </EmptyMedia>
+    <EmptyMedia>{isFiltered ? '🔍' : '🧾'}</EmptyMedia>
     <EmptyHeader>
-      <EmptyTitle className="font-bold text-xl">No Items Yet</EmptyTitle>
-      <EmptyDescription className="font-normal">
-        Helpful sentence explaining what this section is for and how to get
-        started.
-      </EmptyDescription>
-    </EmptyHeader>
-    <Button
-      onClick={handleCreate}
-      variant="outline"
-      className="mt-2 rounded-full px-6 font-medium"
-    >
-      <Plus className="size-4 mr-2" />
-      Create your first item
-    </Button>
-  </EmptyContent>
-</Empty>
-```
-
-Rules:
-
-- No animation on the `<Empty>` container — it inherits the page load animation
-- `EmptyMedia variant="icon"` — icon is `size-6 text-muted-foreground/60`
-- `EmptyTitle` — use `font-bold text-xl` for consistency (base component is `bricolage font-bold`)
-- `EmptyDescription` — use `font-normal`, keep to 1–2 sentences
-- Primary CTA button: `variant="outline" size="sm"` — default shape, no `rounded-full`
-- "Clear filters" CTA: `variant="link"` with `className="text-primary font-medium"` — never `variant="outline"`
-- When filters are active, change the icon to `Search` and swap the CTA to "Clear all filters"
-
-### Filtered vs. unfiltered state
-
-Always show **two versions** of the empty state: one when the list is truly empty, one when filters return no results:
-
-```jsx
-const isEmpty = data.length === 0
-const isFiltered = Boolean(searchQuery || activeFilter !== 'all')
-
-<Empty ...>
-  <EmptyContent>
-    <EmptyMedia variant="icon">
-      {isFiltered
-        ? <Search className="size-6 text-muted-foreground/60" />
-        : <SomeIcon className="size-6 text-muted-foreground/60" />}
-    </EmptyMedia>
-    <EmptyHeader>
-      <EmptyTitle className="font-bold text-xl">
-        {isFiltered ? 'No results found' : 'No items yet'}
-      </EmptyTitle>
-      <EmptyDescription className="font-normal">
+      <EmptyTitle>{isFiltered ? 'No invoices found' : 'No invoices yet'}</EmptyTitle>
+      <EmptyDescription>
         {isFiltered
-          ? "No items match your current filters. Try adjusting your search."
-          : "You haven't added anything yet. Get started below."}
+          ? 'No invoices match your current filters. Try adjusting your search.'
+          : 'Generate your first invoice and start tracking client billing.'}
       </EmptyDescription>
     </EmptyHeader>
     {isFiltered ? (
-      <Button variant="link" onClick={clearFilters} className="text-primary font-medium">
-        Clear all filters
-      </Button>
+      <Button variant="link" size="sm" onClick={clearFilters}>Clear all filters</Button>
     ) : (
-      <Button onClick={handleCreate} variant="outline" className="mt-2 rounded-full px-6 font-medium">
-        <Plus className="size-4 mr-2" />
-        Create your first item
+      <Button variant="outline" size="sm" onClick={handleCreate}>
+        <Plus className="size-4" /> New Invoice
       </Button>
     )}
   </EmptyContent>
 </Empty>
+
+// A dashboard card
+<Empty size="sm">
+  <EmptyMedia variant="icon"><CalendarIcon /></EmptyMedia>
+  <EmptyHeader>
+    <EmptyTitle>No upcoming meetings</EmptyTitle>
+  </EmptyHeader>
+</Empty>
 ```
+
+Rules:
+
+- Buttons are `size="sm"`: `variant="outline"` to create, `variant="link"` to clear filters. Icons inside buttons take no margin; the button's gap spaces them.
+- Two versions where a list can be filtered: truly empty (create CTA) and filtered (🔍 or `Search`, "Clear all filters").
+- Compact cards have no CTA when the card header already has a `+` button.
+- No hand-rolled empty states (dashed circles, bare `<p>No items</p>` blocks): use `<Empty>`. A table's own empty row (`CustomTable emptyMessage`) and picker "no results" lines are not empty states.
+- Copy: one short title, at most one or two sentences, no em dashes.
 
 ---
 
@@ -293,26 +225,16 @@ import {
 
 ## What NOT to do
 
-```jsx
-// ❌ Don't use alert() or custom notification state
-// ❌ Don't use a different component (e.g. a custom empty-state component) — use <Empty> from ui/
-// ❌ Don't omit animate-in on full section empty states
-// ❌ Don't use variant="default" or variant="solid" on CTA buttons — use "outline" or "link"
-// ❌ Don't show the same text for filtered vs. unfiltered empty states
-// ❌ Don't put a CTA in a filtered empty state that creates a new item — use "Clear filters"
-// ❌ Don't use emoji or decorative text in empty state copy
-// ❌ Don't hardcode colors — use token classes (text-muted-foreground, bg-muted/5, etc.)
-```
+- Don't add classes to restyle `Empty`, `EmptyTitle` or `EmptyDescription`; change `src/components/ui/empty.jsx` instead.
+- Don't frame empty states (dashed borders, tinted boxes, rounded-2xl panels) or animate them.
+- Don't use filled (`default`) CTA buttons except as the second of two choices; never a large or rounded-full one.
+- Don't show the same text for filtered and unfiltered states, or a create CTA in a filtered state.
+- Don't hardcode colours; the component's tokens handle light and dark.
 
----
+## Checklist
 
-## Checklist when implementing an empty state
-
-- [ ] Identified correct pattern (compact inline vs. full section)
-- [ ] Correct icon from the per-section reference above
-- [ ] Two versions: truly empty vs. filtered (for sections with search/filter)
-- [ ] CTA present when section supports creation and list is truly empty
-- [ ] Filtered CTA is "Clear filters" only, never "Create item"
-- [ ] `animate-in fade-in zoom-in-95 duration-500` on `<Empty>` container
-- [ ] Copy matches tone: concise, benefit-focused, no filler words
-- [ ] No hard-coded colors — Tailwind token classes only
+- [ ] `<Empty>` (page or tab) or `<Empty size="sm">` (card, popover, dialog)
+- [ ] Emoji media for pages and tabs; icon tile for compact cards
+- [ ] Filtered and unfiltered versions where the list has search or filters
+- [ ] CTA `size="sm"`, outline to create, link to clear filters
+- [ ] No className overrides on the Empty parts

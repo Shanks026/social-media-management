@@ -46,8 +46,8 @@ function open(props = {}) {
   return { ...view, onOpenChange, onSuccess }
 }
 
-const titleBox = () => screen.getByPlaceholderText('Enter task title...')
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Save Task' }))
+const titleBox = () => screen.getByPlaceholderText('Task title')
+const save = () => userEvent.click(screen.getByRole('button', { name: 'Create task' }))
 const inserted = () => sb.writes('tasks', 'insert')[0]?.args[0]
 
 async function pick(name, option) {
@@ -213,9 +213,10 @@ describe('creating a Task', () => {
     open()
 
     await userEvent.type(titleBox(), 'Review content')
-    await userEvent.click(await screen.findByText('Click to link deliverables'))
-    await userEvent.click(await screen.findByRole('button', { name: /Launch teaser/ }))
-    await userEvent.click(screen.getByRole('button', { name: /Reel/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Link deliverables' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Launch teaser/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Reel/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
     await save()
 
     await waitFor(() => expect(sb.writes('task_posts', 'insert')).toHaveLength(1))

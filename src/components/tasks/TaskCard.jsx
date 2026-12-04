@@ -363,10 +363,15 @@ export default function TaskCard({ task, clientMap, campaignMap = {}, memberMap 
               <span
                 className={cn(
                   'inline-flex items-center gap-1.5 whitespace-nowrap text-[13px]',
-                  overdue ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground',
+                  overdue
+                    ? 'text-red-700 dark:text-red-400'
+                    : task.status === 'COMPLETED'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-muted-foreground',
                 )}
               >
                 {overdue && <span className="size-1.5 shrink-0 rounded-full bg-red-500" />}
+                {task.status === 'COMPLETED' && <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />}
                 {dueLabel}
               </span>
             )}

@@ -70,6 +70,7 @@ import { usePermissions } from '@/api/usePermissions'
 import TaskDialog from '@/components/tasks/TaskDialog'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import TaskCard from '@/components/tasks/TaskCard'
+import { PriorityIcon } from '@/components/tasks/PriorityIcon'
 import StatusBadge from '@/components/StatusBadge'
 import { taskStatusCfg, taskPriorityCfg } from '@/components/tasks/taskPresentation'
 import { PRIORITIES, STATUSES as TASK_STATUSES } from '@/lib/domain/taskStatus'
@@ -81,6 +82,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 
 // --- Constants ---
@@ -349,12 +351,8 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       header: ({ column }) => <SortableColHeader column={column} label="Status" />,
       cell: ({ getValue }) => {
         const status = getValue()
-        const cfg = taskStatusCfg(status)
         return (
-          <Badge variant="outline" className={cn('gap-1.5', cfg.className)}>
-            <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
-            {cfg.label}
-          </Badge>
+          <StatusBadge entity="task" status={status} />
         )
       },
     }),
@@ -366,8 +364,8 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
         const cfg = taskPriorityCfg(priority)
         if (!cfg) return null
         return (
-          <Badge variant="outline" className="gap-1.5">
-            <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
+          <Badge className="gap-1.5 px-2">
+            <PriorityIcon priority={priority} className="size-3" />
             {cfg.label}
           </Badge>
         )
@@ -459,7 +457,16 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
           new Date(task.due_at).getTime() < new Date().getTime() &&
           (task.status === 'TODO' || task.status === 'IN_PROGRESS')
         return (
-          <span className={cn('text-sm whitespace-nowrap', overdue ? 'text-destructive font-medium' : 'text-muted-foreground')}>
+          <span
+            className={cn(
+              'text-sm whitespace-nowrap',
+              overdue
+                ? 'text-destructive font-medium'
+                : task.status === 'COMPLETED'
+                  ? 'font-medium text-emerald-700 dark:text-emerald-400'
+                  : 'text-muted-foreground',
+            )}
+          >
             {task.status === 'COMPLETED'
               ? `Done ${format(new Date(displayDate), 'd MMM')}`
               : overdue
@@ -754,7 +761,7 @@ export default function TasksAndReminders() {
           return {
             value: key,
             label: cfg.label,
-            icon: <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />,
+            icon: <PriorityIcon priority={key} />,
           }
         }),
       ],
@@ -919,18 +926,18 @@ export default function TasksAndReminders() {
             </div>
           )
         ) : filteredTasks.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">
+              <EmptyMedia>
                 {search.trim() || statusTab !== 'ALL' || selectedClient !== 'all' || selectedPriority !== 'all' || selectedAssignees.length > 0 || assignedToMe || createdByMe ? '🔍' : '✅'}
-              </div>
+              </EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   {search.trim() || statusTab !== 'ALL' || selectedClient !== 'all' || selectedPriority !== 'all' || selectedAssignees.length > 0 || assignedToMe || createdByMe
                     ? 'No tasks found'
                     : 'No tasks yet'}
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   {search.trim() || statusTab !== 'ALL' || selectedClient !== 'all' || selectedPriority !== 'all' || selectedAssignees.length > 0 || assignedToMe || createdByMe
                     ? 'No tasks match your current filters. Try adjusting your search.'
                     : 'Capture action items, reminders, and team to-dos here.'}

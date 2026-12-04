@@ -25,6 +25,7 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
+  EmptyMedia,
 } from '@/components/ui/empty'
 
 // CreateClient import removed as it's now a dedicated page
@@ -244,18 +245,18 @@ export default function Clients() {
 
         {/* --- THE CLIENTS TABLE --- */}
         {!isLoading && sortedClients.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">
+              <EmptyMedia>
                 {isFilterActive ? '🔍' : '🤝'}
-              </div>
+              </EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   {isFilterActive
                     ? 'No clients match your criteria'
                     : 'Ready to scale your agency?'}
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   {isFilterActive
                     ? 'Adjust your filters or search terms to find specific client profiles.'
                     : 'Onboard your first partner to start managing their content strategy and workflow.'}

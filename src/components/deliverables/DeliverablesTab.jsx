@@ -29,6 +29,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Calendar } from '@/components/ui/calendar'
@@ -469,18 +470,18 @@ export function DeliverablesTab({ clientId = null }) {
               ))}
             </div>
           ) : filteredPosts.length === 0 ? (
-            <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+            <Empty>
               <EmptyContent>
-                <div className="text-4xl leading-none select-none mb-2">
+                <EmptyMedia>
                   {hasActiveFilters ? '🔍' : '📝'}
-                </div>
+                </EmptyMedia>
                 <EmptyHeader>
-                  <EmptyTitle className="font-bold text-xl">
+                  <EmptyTitle>
                     {hasActiveFilters
                       ? 'No deliverables found'
                       : 'No deliverables yet'}
                   </EmptyTitle>
-                  <EmptyDescription className="font-normal">
+                  <EmptyDescription>
                     {hasActiveFilters
                       ? 'No deliverables match your current filters. Try adjusting your search or filter criteria.'
                       : scoped

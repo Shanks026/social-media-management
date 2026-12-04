@@ -27,19 +27,11 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { clientSections } from '@/lib/clientRealm'
-import { avatarTone } from '@/lib/avatarTone'
 import { cn } from '@/lib/utils'
 
+import { ClientLogo } from '@/components/ClientLogo'
 // clientSections() names icons as strings; this is the one place they resolve.
 const ICONS = { PieChart, LayoutGrid, ListTodo, Megaphone, Calendar, FileText, Receipt, FolderOpen, Settings2 }
-
-const initialsOf = (name) =>
-  (name || 'CL')
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 
 /**
  * Sidebar navigation inside a Client realm (ADR 0012): a way back, the
@@ -71,7 +63,6 @@ export function ClientNav({ clientId, internal = false }) {
   }
 
   const groups = client ? clientSections(client, permissions) : []
-  const tone = client ? avatarTone({ name: client.name }) : null
 
   return (
     <>
@@ -92,18 +83,7 @@ export function ClientNav({ clientId, internal = false }) {
 
       {client && (
         <div className={cn('flex items-center gap-3 px-3 py-3', isCollapsed && 'justify-center px-0')}>
-          <div
-            className={cn(
-              'flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-xs font-semibold',
-              !client.logo_url && tone,
-            )}
-          >
-            {client.logo_url ? (
-              <img src={client.logo_url} alt={client.name} className="size-full object-cover" />
-            ) : (
-              initialsOf(client.name)
-            )}
-          </div>
+          <ClientLogo client={client} size="size-9" />
           {!isCollapsed && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold leading-tight text-foreground">{client.name}</p>

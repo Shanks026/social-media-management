@@ -282,11 +282,9 @@ export default function Notes() {
         <p className="text-destructive text-sm">{error.message || 'Failed to load notes'}</p>
       ) : filteredNotes.length === 0 ? (
         <Empty>
-          <EmptyMedia>
-            <span className="text-5xl">📝</span>
-          </EmptyMedia>
+          <EmptyMedia>📝</EmptyMedia>
           <EmptyHeader>
-            <EmptyTitle className="font-bold text-xl">
+            <EmptyTitle>
               {noFilters ? 'No notes yet' : 'No notes match'}
             </EmptyTitle>
             <EmptyDescription>
@@ -303,8 +301,8 @@ export default function Notes() {
           </EmptyHeader>
           {noFilters && (
             <EmptyContent>
-              <Button onClick={handleNewNote} disabled={createMutation.isPending}>
-                <Plus className="size-4 mr-2" />
+              <Button variant="outline" size="sm" onClick={handleNewNote} disabled={createMutation.isPending}>
+              <Plus className="size-4" />
                 New Note
               </Button>
             </EmptyContent>

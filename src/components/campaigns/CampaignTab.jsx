@@ -35,6 +35,7 @@ import {
   EmptyTitle,
   EmptyDescription,
   EmptyContent,
+  EmptyMedia,
 } from '@/components/ui/empty'
 
 function CampaignSkeleton() {
@@ -228,14 +229,14 @@ function CampaignTabContent({ clientId, isCreateOpen, setIsCreateOpen, campaigns
           ))}
         </div>
       ) : (
-        <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">📣</div>
+            <EmptyMedia>📣</EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 No Campaigns Found
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 {isFilterActive
                   ? "We couldn't find any campaigns matching your current filters."
                   : "You haven't created any content campaigns yet. Start your first initiative!"}
@@ -245,7 +246,7 @@ function CampaignTabContent({ clientId, isCreateOpen, setIsCreateOpen, campaigns
               <Button
                 onClick={() => setIsCreateOpen && setIsCreateOpen(true)}
                 variant="outline"
-                className="mt-2"
+                size="sm"
               >
                 <Plus className="size-4" />
                 Create your first campaign

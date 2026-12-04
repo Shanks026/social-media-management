@@ -22,7 +22,7 @@ export default function ClientCard({ client, onOpen }) {
     >
       {/* Who */}
       <div className="flex w-full items-center gap-3">
-        <ClientAvatar client={client} className="size-9 rounded-md" />
+        <ClientAvatar client={client} size="size-9" />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1">
             <span className="truncate text-sm font-medium text-foreground">{client.name}</span>

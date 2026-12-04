@@ -1,4 +1,3 @@
-import { initials } from '@/lib/format'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { useState, useEffect, useMemo } from 'react'
 import {
@@ -47,13 +46,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-} from '@/components/ui/empty'
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 import { useHeader } from '@/components/misc/header-context'
 import {
   usePendingApprovals,
@@ -64,9 +57,9 @@ import {
 } from '@/api/posts'
 import { useTeamMembers } from '@/api/team'
 import { PlatformStack } from '@/components/PlatformIcon'
-import { cn } from '@/lib/utils'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 
+import { ClientLogo } from '@/components/ClientLogo'
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = 25
@@ -80,17 +73,7 @@ function isVideoUrl(url) {
 // ── Shared avatar components ──────────────────────────────────────────────────
 
 function ClientAvatar({ name, logoUrl, size = 'sm' }) {
-  const [imgError, setImgError] = useState(false)
-  const sz = size === 'sm' ? 'size-7' : 'size-8'
-  const txt = size === 'sm' ? 'text-[10px]' : 'text-xs'
-  if (logoUrl && !imgError) {
-    return <img src={logoUrl} alt={name} onError={() => setImgError(true)} className={cn(sz, 'rounded-md object-cover shrink-0 ring-1 ring-border bg-muted')} />
-  }
-  return (
-    <span className={cn(sz, txt, 'rounded-md bg-muted flex items-center justify-center font-semibold text-muted-foreground shrink-0 ring-1 ring-border')}>
-      {initials(name, { max: 1 })}
-    </span>
-  )
+  return <ClientLogo client={{ name, logo_url: logoUrl }} size={size === 'sm' ? 'size-7' : 'size-8'} />
 }
 
 // ── Table helpers ─────────────────────────────────────────────────────────────
@@ -286,17 +269,22 @@ function PendingTab() {
       </Toolbar>
 
       {!isLoading && queue.length === 0 ? (
-        <Empty className="py-20">
+        <Empty>
           <EmptyContent>
             <EmptyHeader>
               <CheckCircle2 className="size-9 text-muted-foreground/30 mx-auto mb-3" />
-              <EmptyTitle className="font-bold text-xl">All caught up</EmptyTitle>
+              <EmptyTitle>All caught up</EmptyTitle>
               <EmptyDescription>No deliverables waiting for review.</EmptyDescription>
             </EmptyHeader>
           </EmptyContent>
         </Empty>
       ) : !isLoading && rows.length === 0 ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">No results match your search.</p>
+        <Empty>
+          <EmptyMedia>🔍</EmptyMedia>
+          <EmptyHeader>
+            <EmptyTitle>No results match your search</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <TableFrame>
           <Table className="table-fixed">
@@ -480,11 +468,11 @@ function LogTab({ action, emptyLabel, emptyDescription }) {
       </Toolbar>
 
       {!isLoading && events.length === 0 ? (
-        <Empty className="py-20">
+        <Empty>
           <EmptyContent>
             <EmptyHeader>
               <RotateCcw className="size-9 text-muted-foreground/30 mx-auto mb-3" />
-              <EmptyTitle className="font-bold text-xl">{emptyLabel}</EmptyTitle>
+              <EmptyTitle>{emptyLabel}</EmptyTitle>
               <EmptyDescription>{emptyDescription}</EmptyDescription>
             </EmptyHeader>
           </EmptyContent>

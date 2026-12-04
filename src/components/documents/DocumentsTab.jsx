@@ -38,6 +38,7 @@ import {
   EmptyTitle,
   EmptyDescription,
   EmptyContent,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import {
@@ -48,8 +49,6 @@ import DocumentCard from './DocumentCard'
 import UploadMetaDialog from './UploadMetaDialog'
 import CollectionCard from './CollectionCard'
 import CreateCollectionDialog from './CreateCollectionDialog'
-
-const EMPTY_BOX = 'py-20 border border-dashed rounded-2xl bg-muted/5'
 
 /**
  * The one Documents list (spec #208).
@@ -335,7 +334,7 @@ export default function DocumentsTab({ clientId, prospectId }) {
   )
 
   const clearFiltersLink = (
-    <EmptyContent className="mt-4">
+    <EmptyContent>
       <Button
         variant="link"
         onClick={clearFilters}
@@ -539,17 +538,17 @@ export default function DocumentsTab({ clientId, prospectId }) {
           <TabsContent value="all" className="space-y-4">
             {filteredDocs.length === 0 ? (
               isFilterActive ? (
-                <Empty className={EMPTY_BOX}>
+                <Empty>
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">
+                    <EmptyMedia>
                       {onlyArchivedFilter ? '📁' : '🔍'}
-                    </div>
-                    <EmptyTitle className="font-bold text-xl">
+                    </EmptyMedia>
+                    <EmptyTitle>
                       {onlyArchivedFilter
                         ? 'No archived documents'
                         : 'No documents match your filters'}
                     </EmptyTitle>
-                    <EmptyDescription className="font-normal">
+                    <EmptyDescription>
                       {onlyArchivedFilter
                         ? 'No documents have been archived yet.'
                         : 'Try adjusting your filters or search terms.'}
@@ -558,13 +557,13 @@ export default function DocumentsTab({ clientId, prospectId }) {
                   {!onlyArchivedFilter && clearFiltersLink}
                 </Empty>
               ) : (
-                <Empty className={EMPTY_BOX}>
+                <Empty>
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">📁</div>
-                    <EmptyTitle className="font-bold text-xl">
+                    <EmptyMedia>📁</EmptyMedia>
+                    <EmptyTitle>
                       {archivedCount > 0 ? 'No active documents' : 'No documents yet'}
                     </EmptyTitle>
-                    <EmptyDescription className="font-normal">
+                    <EmptyDescription>
                       {archivedCount > 0
                         ? `You have ${archivedCount} archived document${archivedCount !== 1 ? 's' : ''}.`
                         : targetProspectId
@@ -573,7 +572,7 @@ export default function DocumentsTab({ clientId, prospectId }) {
                     </EmptyDescription>
                   </EmptyHeader>
                   {archivedCount > 0 && (
-                    <EmptyContent className="mt-4">
+                    <EmptyContent>
                       <Button
                         variant="outline"
                         size="sm"
@@ -608,18 +607,18 @@ export default function DocumentsTab({ clientId, prospectId }) {
               {/* Collections */}
               <TabsContent value="collections" className="space-y-3">
                 {collections.length === 0 ? (
-                  <Empty className={EMPTY_BOX}>
+                  <Empty>
                     <EmptyHeader>
-                      <div className="text-4xl leading-none select-none mb-2">📁</div>
-                      <EmptyTitle className="font-bold text-xl">
+                      <EmptyMedia>📁</EmptyMedia>
+                      <EmptyTitle>
                         No collections yet
                       </EmptyTitle>
-                      <EmptyDescription className="font-normal">
+                      <EmptyDescription>
                         Create a collection to group related documents.
                       </EmptyDescription>
                     </EmptyHeader>
                     {canManage && (
-                      <EmptyContent className="mt-4">
+                      <EmptyContent>
                         {newCollectionButton('outline', 'sm')}
                       </EmptyContent>
                     )}
@@ -633,26 +632,26 @@ export default function DocumentsTab({ clientId, prospectId }) {
               <TabsContent value="ungrouped">
                 {ungroupedDocs.length === 0 ? (
                   isFilterActive ? (
-                    <Empty className={EMPTY_BOX}>
+                    <Empty>
                       <EmptyHeader>
-                        <div className="text-4xl leading-none select-none mb-2">🔍</div>
-                        <EmptyTitle className="font-bold text-xl">
+                        <EmptyMedia>🔍</EmptyMedia>
+                        <EmptyTitle>
                           No ungrouped documents match your filters
                         </EmptyTitle>
-                        <EmptyDescription className="font-normal">
+                        <EmptyDescription>
                           Try adjusting your filters or search terms.
                         </EmptyDescription>
                       </EmptyHeader>
                       {clearFiltersLink}
                     </Empty>
                   ) : (
-                    <Empty className="py-12 border border-dashed rounded-2xl bg-muted/5">
+                    <Empty>
                       <EmptyHeader>
-                        <div className="text-4xl leading-none select-none mb-2">📁</div>
-                        <EmptyTitle className="font-bold text-xl">
+                        <EmptyMedia>📁</EmptyMedia>
+                        <EmptyTitle>
                           No ungrouped documents
                         </EmptyTitle>
-                        <EmptyDescription className="font-normal">
+                        <EmptyDescription>
                           All documents are organised into collections.
                         </EmptyDescription>
                       </EmptyHeader>

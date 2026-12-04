@@ -70,6 +70,7 @@ import {
   ALLOWED_CHART_STATUSES as ALLOWED_STATUSES,
   STATUS_DISPLAY_MAP,
 } from '@/lib/statusTone'
+import { Empty, EmptyHeader, EmptyTitle, EmptyMedia } from '@/components/ui/empty'
 
 function normalizeStatus(raw) {
   if (!raw) return 'DRAFT'
@@ -310,14 +311,14 @@ export default function OverviewTab({ client }) {
                     <Skeleton className="h-12 w-full" />
                   </div>
                 ) : visibleMeetings.length === 0 ? (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center py-10 gap-2">
-                    <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                      <CalendarIcon className="h-4 w-4" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      No upcoming meetings
-                    </p>
-                  </div>
+                  <Empty size="sm">
+                    <EmptyMedia variant="icon">
+                      <CalendarIcon />
+                    </EmptyMedia>
+                    <EmptyHeader>
+                      <EmptyTitle>No upcoming meetings</EmptyTitle>
+                    </EmptyHeader>
+                  </Empty>
                 ) : (
                   <div className="flex flex-col flex-1">
                     <div className="flex flex-col gap-3">
@@ -368,14 +369,14 @@ export default function OverviewTab({ client }) {
                     ))}
                   </div>
                 ) : visibleNotes.length === 0 ? (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center py-10 gap-2">
-                    <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                      <ClipboardCheck className="h-4 w-4" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      No open tasks for this client
-                    </p>
-                  </div>
+                  <Empty size="sm">
+                    <EmptyMedia variant="icon">
+                      <ClipboardCheck />
+                    </EmptyMedia>
+                    <EmptyHeader>
+                      <EmptyTitle>No open tasks for this client</EmptyTitle>
+                    </EmptyHeader>
+                  </Empty>
                 ) : (
                   <div className="flex flex-col flex-1">
                     <div className="flex flex-col gap-3">
@@ -615,14 +616,14 @@ export default function OverviewTab({ client }) {
                   ))}
                 </div>
               ) : recentTransactions.length === 0 ? (
-                <div className="flex flex-col items-center justify-center text-center py-6 gap-2 flex-1">
-                  <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                    <CircleDollarSign className="h-4 w-4 opacity-50" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    No recent transactions
-                  </p>
-                </div>
+                <Empty size="sm">
+                  <EmptyMedia variant="icon">
+                    <CircleDollarSign />
+                  </EmptyMedia>
+                  <EmptyHeader>
+                    <EmptyTitle>No recent transactions</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
               ) : (
                 <div className="space-y-3 mt-1">
                   {recentTransactions.map((tx) => (
@@ -761,14 +762,14 @@ export default function OverviewTab({ client }) {
                   ))}
                 </div>
               ) : recentTransactions.length === 0 ? (
-                <div className="flex flex-col items-center justify-center text-center py-6 gap-2 flex-1">
-                  <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                    <CircleDollarSign className="h-4 w-4 opacity-50" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    No recent transactions
-                  </p>
-                </div>
+                <Empty size="sm">
+                  <EmptyMedia variant="icon">
+                    <CircleDollarSign />
+                  </EmptyMedia>
+                  <EmptyHeader>
+                    <EmptyTitle>No recent transactions</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
               ) : (
                 <div className="space-y-3 mt-1">
                   {recentTransactions.map((tx) => (

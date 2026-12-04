@@ -55,6 +55,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
 // ── Type config ───────────────────────────────────────────────────────────────
 
@@ -387,13 +388,15 @@ export default function ProspectOutreachTab({ prospectId }) {
             ))}
           </div>
         ) : outreach.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-16 gap-2 rounded-2xl border border-dashed border-border/50 bg-muted/5">
-            <div className="text-4xl leading-none select-none mb-1">💬</div>
-            <p className="text-base font-normal text-foreground">No outreach yet</p>
-            <p className="text-sm text-muted-foreground">
-              Log your first touchpoint — WhatsApp, Instagram, email, call, or in person.
-            </p>
-          </div>
+          <Empty>
+            <EmptyMedia>💬</EmptyMedia>
+            <EmptyHeader>
+              <EmptyTitle>No outreach yet</EmptyTitle>
+              <EmptyDescription>
+                Log your first touchpoint: WhatsApp, Instagram, email, call, or in person.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div>
             {outreach.map((activity) => (
@@ -423,10 +426,14 @@ export default function ProspectOutreachTab({ prospectId }) {
             ))}
           </div>
         ) : statusChanges.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-12 gap-1.5 rounded-2xl border border-dashed border-border/50 bg-muted/5">
-            <ArrowRightLeft className="size-5 text-muted-foreground/50 mb-1" />
-            <p className="text-sm text-muted-foreground">No status changes yet</p>
-          </div>
+          <Empty size="sm">
+            <EmptyMedia variant="icon">
+              <ArrowRightLeft />
+            </EmptyMedia>
+            <EmptyHeader>
+              <EmptyTitle>No status changes yet</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div>
             {statusChanges.map((activity) => (

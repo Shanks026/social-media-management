@@ -1,4 +1,3 @@
-import { initials } from '@/lib/format'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { useState, useMemo, useEffect } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
@@ -32,6 +31,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { PlatformStack } from '@/components/PlatformIcon'
 
+import { ClientLogo } from '@/components/ClientLogo'
 // ─── helpers ────────────────────────────────────────────────────────────────
 
 function timeAgo(iso) {
@@ -42,22 +42,7 @@ function timeAgo(iso) {
 // ─── shared avatar components ────────────────────────────────────────────────
 
 function ClientAvatar({ name, logoUrl }) {
-  const [imgError, setImgError] = useState(false)
-  if (logoUrl && !imgError) {
-    return (
-      <img
-        src={logoUrl}
-        alt={name}
-        onError={() => setImgError(true)}
-        className="size-7 rounded-full object-cover shrink-0 ring-1 ring-border"
-      />
-    )
-  }
-  return (
-    <span className="size-7 text-[10px] rounded-full bg-muted flex items-center justify-center font-semibold text-muted-foreground shrink-0 ring-1 ring-border">
-      {initials(name)}
-    </span>
-  )
+  return <ClientLogo client={{ name, logo_url: logoUrl }} size="size-7" />
 }
 
 // ─── thumbnail ────────────────────────────────────────────────────────────────
@@ -327,11 +312,11 @@ function SubmissionsTab({ tab }) {
     return (
       <div className="space-y-4">
         {searchBar}
-        <Empty className="py-20">
+        <Empty>
           <EmptyContent>
             <EmptyHeader>
               <span className="text-4xl">📬</span>
-              <EmptyTitle className="font-bold text-xl">{emptyLabel}</EmptyTitle>
+              <EmptyTitle>{emptyLabel}</EmptyTitle>
               <EmptyDescription>{emptyDescription}</EmptyDescription>
             </EmptyHeader>
           </EmptyContent>

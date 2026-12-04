@@ -1,5 +1,6 @@
 import { differenceInCalendarDays } from 'date-fns'
-import { formatDate, initials } from '@/lib/format'
+import { formatDate } from '@/lib/format'
+import { ClientLogo } from '@/components/ClientLogo'
 import { cn } from '@/lib/utils'
 import { getUrgencyStatus } from '@/lib/client-helpers'
 import { WORKFLOW_KEYS } from '@/lib/domain/clientStatus'
@@ -9,18 +10,8 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 // Shared pieces of the Clients list, so the table and the card grid say the
 // same thing the same way.
 
-export function ClientAvatar({ client, className }) {
-  return (
-    <div className={cn('size-5 shrink-0 overflow-hidden rounded-[5px] bg-muted', className)}>
-      {client.logo_url ? (
-        <img src={client.logo_url} alt="" className="size-full object-cover" />
-      ) : (
-        <div className="flex size-full items-center justify-center text-[9px] font-semibold text-muted-foreground">
-          {initials(client.name || 'CL')}
-        </div>
-      )}
-    </div>
-  )
+export function ClientAvatar({ client, size = 'size-5', className }) {
+  return <ClientLogo client={client} size={size} className={className} />
 }
 
 // The deliverable stages the Clients list shows, in workflow order, coloured

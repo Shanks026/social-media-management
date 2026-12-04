@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { format } from 'date-fns'
-import { CalendarIcon, Loader2, Building2 } from 'lucide-react'
+import { CalendarIcon, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -44,21 +44,9 @@ import { useCreateCampaign, useUpdateCampaign } from '@/api/campaigns'
 import { useClients } from '@/api/clients'
 import { STATUSES as CAMPAIGN_STATUSES } from '@/lib/domain/campaignStatus'
 
+import { ClientLogo } from '@/components/ClientLogo'
 function ClientAvatar({ client }) {
-  if (client?.logo_url) {
-    return (
-      <img
-        src={client.logo_url}
-        alt=""
-        className="size-4 rounded object-cover ring-1 ring-border shrink-0"
-      />
-    )
-  }
-  return (
-    <div className="size-4 rounded bg-muted flex items-center justify-center shrink-0">
-      <Building2 className="size-2.5 text-muted-foreground" />
-    </div>
-  )
+  return <ClientLogo client={client} size="size-4" />
 }
 
 const schema = z

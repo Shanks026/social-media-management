@@ -75,6 +75,7 @@ import {
   AttachmentActions,
   AttachmentAction,
 } from '@/components/ui/attachment'
+import { ClientLogo } from '@/components/ClientLogo'
 
 const MAX_FILES = 10
 
@@ -826,13 +827,7 @@ export default function DraftPostForm({
                             {availableClients.map((c) => (
                               <SelectItem key={c.id} value={c.id}>
                                 <div className="flex items-center gap-2">
-                                  {c.logo_url ? (
-                                    <img src={c.logo_url} alt="" className="size-4 rounded-sm object-cover" />
-                                  ) : (
-                                    <div className="size-4 rounded-sm bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground uppercase">
-                                      {c.name?.[0]}
-                                    </div>
-                                  )}
+                                  <ClientLogo client={c} size="size-4" />
                                   <span>{c.name}</span>
                                 </div>
                               </SelectItem>

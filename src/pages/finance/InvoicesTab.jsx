@@ -71,7 +71,9 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 const STATUS_OPTIONS = [
   { value: 'ALL', label: 'All Statuses' },
@@ -237,17 +239,7 @@ export default function InvoicesTab() {
       width: '20%',
       render: (inv) => (
         <div className="flex items-center gap-2">
-          {inv.client?.logo_url ? (
-            <img
-              src={inv.client.logo_url}
-              className="w-4 h-4 rounded-full border border-border shrink-0"
-              alt=""
-            />
-          ) : (
-            <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground shrink-0">
-              {inv.client?.name?.[0]}
-            </div>
-          )}
+          <ClientLogo client={inv.client} size="size-4" />
           <span className="text-sm text-muted-foreground truncate">
             {inv.client?.name || 'Unknown'}
           </span>
@@ -387,17 +379,7 @@ export default function InvoicesTab() {
       
       render: (inv) => (
         <div className="flex items-center gap-2">
-          {inv.client?.logo_url ? (
-            <img
-              src={inv.client.logo_url}
-              className="w-4 h-4 rounded-full border border-border shrink-0"
-              alt=""
-            />
-          ) : (
-            <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground shrink-0">
-              {inv.client?.name?.[0]}
-            </div>
-          )}
+          <ClientLogo client={inv.client} size="size-4" />
           <span className="text-sm text-foreground font-medium truncate">
             {inv.client?.name || 'Unknown'}
           </span>
@@ -673,20 +655,20 @@ export default function InvoicesTab() {
         {isLoading ? (
           <CustomTable columns={columns} data={[]} isLoading={true} />
         ) : filteredData.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">
+              <EmptyMedia>
                 {searchTerm || filterStatus !== 'ALL' || filterClient !== 'ALL' ? '🔍' : '🧾'}
-              </div>
+              </EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   {searchTerm ||
                   filterStatus !== 'ALL' ||
                   filterClient !== 'ALL'
                     ? 'No invoices found'
                     : 'No invoices yet'}
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   {searchTerm ||
                   filterStatus !== 'ALL' ||
                   filterClient !== 'ALL'

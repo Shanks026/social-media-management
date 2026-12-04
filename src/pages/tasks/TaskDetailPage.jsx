@@ -167,11 +167,9 @@ export default function TaskDetailPage() {
     return (
       <div className="p-6">
         <Empty>
-          <EmptyMedia>
-            <span className="text-5xl">{existsElsewhere ? '🔒' : '🗑️'}</span>
-          </EmptyMedia>
+          <EmptyMedia>{existsElsewhere ? '🔒' : '🗑️'}</EmptyMedia>
           <EmptyHeader>
-            <EmptyTitle className="font-bold text-xl">
+            <EmptyTitle>
               {existsElsewhere ? "You don't have access to this task" : 'Task not found'}
             </EmptyTitle>
             <EmptyDescription>
@@ -180,7 +178,7 @@ export default function TaskDetailPage() {
                 : 'This task may have been deleted. It is no longer in your workspace.'}
             </EmptyDescription>
           </EmptyHeader>
-          <Button variant="outline" onClick={() => navigate('/tasks')}>
+          <Button variant="outline" size="sm" onClick={() => navigate('/tasks')}>
             Back to tasks
           </Button>
         </Empty>
@@ -313,12 +311,10 @@ export default function TaskDetailPage() {
                 ))}
               </div>
             ) : linkedPosts.length === 0 ? (
-              <Empty className="py-12">
-                <EmptyMedia>
-                  <span className="text-4xl">📦</span>
-                </EmptyMedia>
+              <Empty>
+                <EmptyMedia>📦</EmptyMedia>
                 <EmptyHeader>
-                  <EmptyTitle className="text-base font-medium">No deliverables linked</EmptyTitle>
+                  <EmptyTitle>No deliverables linked</EmptyTitle>
                   <EmptyDescription>
                     {canEdit
                       ? 'Link deliverables from Edit to keep this task and the work it covers together.'

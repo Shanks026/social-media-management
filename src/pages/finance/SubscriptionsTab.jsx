@@ -39,11 +39,13 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
 import { Toolbar, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 import { cn } from '@/lib/utils'
+import { ClientLogo } from '@/components/ClientLogo'
 
 export default function SubscriptionsTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -154,12 +156,7 @@ export default function SubscriptionsTab() {
       render: (e) =>
         e.assigned_client && !e.assigned_client.is_internal ? (
           <div className="flex items-center gap-2">
-            {e.assigned_client.logo_url && (
-              <img
-                src={e.assigned_client.logo_url}
-                className="h-5 w-5 rounded-full object-cover"
-              />
-            )}
+            <ClientLogo client={e.assigned_client} size="size-5" />
             <span className="text-sm truncate">{e.assigned_client.name}</span>
           </div>
         ) : (
@@ -307,14 +304,14 @@ export default function SubscriptionsTab() {
       {isLoadingExpenses ? (
         <CustomTable columns={columns} data={[]} isLoading={true} />
       ) : filteredExpenses.length === 0 ? (
-        <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">💳</div>
+            <EmptyMedia>💳</EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 No subscriptions tracked
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 Track recurring software or service costs your agency pays for
                 clients.
               </EmptyDescription>
