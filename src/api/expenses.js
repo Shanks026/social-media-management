@@ -3,6 +3,7 @@
 // wraps each one and owns the cache invalidation.
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { clientKeys, expenseKeys, transactionKeys } from '@/api/queryKeys'
@@ -102,7 +103,7 @@ export async function createExpense(formData) {
     .select()
     .single()
 
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
@@ -130,7 +131,7 @@ export async function updateExpense({ id, updates }) {
     .select()
     .single()
 
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
@@ -158,7 +159,7 @@ export function useDeleteExpense() {
 
 export async function renewSubscription(id) {
   const { data, error } = await supabase.rpc('advance_expense_billing_date', { expense_id: id })
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
