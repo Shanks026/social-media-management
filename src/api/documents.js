@@ -121,7 +121,7 @@ export async function uploadDocument({ clientId, prospectId, file, displayName, 
   if (insertError) {
     // Rollback storage upload
     await supabase.storage.from('client-documents').remove([storagePath])
-    throw insertError
+    throw asReadableError(insertError)
   }
 
   return data
@@ -147,7 +147,7 @@ export async function updateDocument(id, { displayName, category, collectionId, 
     .eq('id', id)
     .select()
     .single()
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
@@ -191,7 +191,7 @@ export async function moveDocumentToCollection(documentId, collectionId) {
       updated_at: new Date().toISOString(),
     })
     .eq('id', documentId)
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 /**
@@ -273,7 +273,7 @@ export async function createCollection({ clientId, name, description }) {
     })
     .select()
     .single()
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
