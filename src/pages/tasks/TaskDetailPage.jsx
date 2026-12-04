@@ -223,7 +223,7 @@ export default function TaskDetailPage() {
   // attributes in a full-height sidebar on the right, split by one border.
   return (
     <div className="flex flex-col lg:min-h-[calc(100svh-3rem)] lg:flex-row">
-      <div className="min-w-0 flex-1 px-8 pt-6 pb-20">
+      <div className="min-w-0 flex-1 px-4 pt-6 pb-20 md:px-6">
         {/* Record header: title with an inline edit pencil, what it is under
             it, and small icon actions at the right (copy link, more). */}
         <div className="flex items-start justify-between gap-4">
@@ -371,7 +371,7 @@ export default function TaskDetailPage() {
       {/* The aside stretches so its border runs the page's full height; the
           rail inside stays in view while the main column scrolls. */}
       <aside className="w-full shrink-0 border-t lg:w-[360px] lg:border-t-0 lg:border-l">
-        <div className="px-5 py-6 lg:sticky lg:top-12">
+        <div className="px-4 py-6 md:px-6 lg:sticky lg:top-12">
         <TaskMetaRail
           task={{ ...task, assigner_id: assignerId }}
           client={client}
