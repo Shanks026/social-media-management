@@ -9,11 +9,12 @@ import {
   isToday,
 } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { Plus, Clock } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { useState } from 'react'
 import { DayDetailDialog } from './DayDetailDialog'
 import { displayStatus } from '@/lib/domain/deliverableStatus'
-import { deliverableEdge } from '@/lib/statusTone'
+import { statusTone } from '@/lib/statusTone'
+import { ClientLogo } from '@/components/ClientLogo'
 
 export default function MonthView({
   currentMonth,
@@ -29,7 +30,7 @@ export default function MonthView({
   const calendarDays = eachDayOfInterval({ start: startDate, end: endDate })
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-  const MAX_VISIBLE_POSTS = 2 // Limit to 2 as requested
+  const MAX_VISIBLE_POSTS = 3
 
   return (
     <div className="flex flex-col h-full bg-background text-foreground overflow-hidden">
@@ -58,21 +59,21 @@ export default function MonthView({
               key={dateKey}
               onClick={() => setSelectedDate(day)}
               className={cn(
-                'min-h-[140px] border-b border-r p-2 transition-colors relative flex flex-col',
-                !isCurrentMonth && 'bg-muted/5',
+                'relative flex min-h-[140px] cursor-pointer flex-col border-r border-b p-1.5 transition-colors hover:bg-muted/20',
+                !isCurrentMonth && 'bg-muted/20',
                 idx % 7 === 6 && 'border-r-0',
               )}
             >
               {/* Date Header */}
-              <div className="mb-2 flex justify-between items-center">
+              <div className="mb-1 flex items-center justify-between px-0.5">
                 <span
                   className={cn(
-                    'text-sm font-medium px-1.5 py-0.5 rounded-md inline-block',
+                    'flex size-6 items-center justify-center rounded-full text-xs font-medium tabular-nums',
                     isToday(day)
                       ? 'bg-primary text-primary-foreground'
                       : isCurrentMonth
-                        ? 'text-foreground/80'
-                        : 'text-muted-foreground/40',
+                        ? 'text-foreground'
+                        : 'text-muted-foreground/50',
                   )}
                 >
                   {format(day, 'd')}
@@ -80,49 +81,42 @@ export default function MonthView({
               </div>
 
               {/* Content Area */}
-              <div className="space-y-1.5 flex-1">
+              {/* Events, Attio style: a status dot (a clock for meetings),
+                  the title, and the Client's logo on the workspace calendar. */}
+              <div className="flex-1 space-y-0.5">
                 {posts.slice(0, MAX_VISIBLE_POSTS).map((post) => (
                   <button
                     key={post.version_id}
+                    title={post.title}
                     className={cn(
-                      'w-full flex flex-col justify-center p-2 rounded-md border border-l-4 shadow-sm transition-all hover:bg-accent/50 text-left',
-                      deliverableEdge(displayStatus(post)),
-                      // 🔥 Apply purple bg fill ONLY for meetings
+                      'flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-xs transition-colors',
                       post.isMeeting
-                        ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800'
-                        : 'bg-card',
+                        ? 'bg-purple-50 hover:bg-purple-100 dark:bg-purple-500/10 dark:hover:bg-purple-500/20'
+                        : 'hover:bg-muted',
                     )}
                   >
-                    <div className="flex items-center gap-1.5">
-                      {/* 🔥 Show Clock only for meetings */}
-                      {post.isMeeting && (
-                        <Clock className="size-3 shrink-0 text-purple-600 dark:text-purple-400" />
+                    {post.isMeeting ? (
+                      <Clock className="size-3 shrink-0 text-purple-600 dark:text-purple-400" />
+                    ) : (
+                      <span className={cn('size-1.5 shrink-0 rounded-full', statusTone('deliverable', displayStatus(post)).dot)} />
+                    )}
+                    <span
+                      className={cn(
+                        'min-w-0 flex-1 truncate font-medium',
+                        post.isMeeting ? 'text-purple-900 dark:text-purple-100' : 'text-foreground',
                       )}
-                      <span
-                        className={cn(
-                          'truncate text-[11px] leading-tight',
-                          post.isMeeting
-                            ? 'font-bold text-purple-900 dark:text-purple-100'
-                            : 'font-medium text-foreground',
-                        )}
-                      >
-                        {post.title}
-                      </span>
-                    </div>
-
-                    {!clientId && (
-                      <span className="text-[9px] text-muted-foreground truncate mt-0.5">
-                        {post.client_name}
-                      </span>
+                    >
+                      {post.title}
+                    </span>
+                    {!clientId && !post.isMeeting && post.client_name && (
+                      <ClientLogo client={{ name: post.client_name, logo_url: post.client_logo }} size="size-4" />
                     )}
                   </button>
                 ))}
 
-                {/* Styled "More" Indicator */}
                 {remainingCount > 0 && (
-                  <button className="w-full py-1.5 px-2 rounded-md bg-muted/30 hover:bg-primary/10 hover:text-primary text-[10px] font-black text-muted-foreground border border-dashed border-muted-foreground/20 flex items-center justify-center gap-1 transition-all">
-                    <Plus size={10} className="stroke-3" />
-                    {remainingCount} more
+                  <button className="w-full rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                    +{remainingCount} more
                   </button>
                 )}
               </div>

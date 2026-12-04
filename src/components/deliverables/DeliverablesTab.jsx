@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import {
   Plus,
-  LayoutGrid,
   Calendar as CalendarIcon,
   TableProperties,
   Building2,
@@ -13,6 +12,8 @@ import {
   CircleDot,
   FileText,
   Share2,
+  ArrowUpDown,
+  Rows3,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 
@@ -52,6 +53,9 @@ import { useCampaigns } from '@/api/campaigns'
 import { useSubscription } from '@/api/useSubscription'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 
+import { MediaThumb } from '@/components/deliverables/MediaThumb'
+import { ClientLogo } from '@/components/ClientLogo'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 // ─── Deliverable type labels ────────────────────────────
 const DELIVERABLE_TYPE_LABELS = {
   reel_short_video: 'Reel',
@@ -93,6 +97,39 @@ function getPostHealth(post) {
  * and the campaign filter are that client's, the Client filter and column are
  * hidden, and New Deliverable starts on that client.
  */
+// Sorting runs on the loaded list (every filter is already applied), so it
+// needs no new query. Ties fall back to newest first, then id, so cards never
+// shuffle when one is edited.
+const time = (v) => (v ? new Date(v).getTime() : null)
+const newestFirst = (a, b) => (time(b.created_at) ?? 0) - (time(a.created_at) ?? 0) || String(b.id).localeCompare(String(a.id))
+const SORTS = [
+  { value: 'newest', label: 'Newest first', compare: newestFirst },
+  { value: 'oldest', label: 'Oldest first', compare: (a, b) => -newestFirst(a, b) },
+  {
+    value: 'updated',
+    label: 'Recently updated',
+    compare: (a, b) => (time(b.updated_at) ?? 0) - (time(a.updated_at) ?? 0) || newestFirst(a, b),
+  },
+  {
+    value: 'due',
+    label: 'Due date',
+    // Soonest first; deliverables without a date go last.
+    compare: (a, b) => {
+      const ta = time(a.target_date)
+      const tb = time(b.target_date)
+      if (ta === null && tb === null) return newestFirst(a, b)
+      if (ta === null) return 1
+      if (tb === null) return -1
+      return ta - tb || newestFirst(a, b)
+    },
+  },
+  {
+    value: 'title',
+    label: 'Title A to Z',
+    compare: (a, b) => (a.title || '').localeCompare(b.title || '', undefined, { sensitivity: 'base' }) || newestFirst(a, b),
+  },
+]
+
 export function DeliverablesTab({ clientId = null }) {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -114,6 +151,7 @@ export function DeliverablesTab({ clientId = null }) {
   const [selectedCampaign, setSelectedCampaign] = useState('all')
   const [healthFilter, setHealthFilter] = useState('all')
   const [myWorkOnly, setMyWorkOnly] = useState(false)
+  const [sortBy, setSortBy] = useState('newest')
 
   // Debounce search
   useEffect(() => {
@@ -167,8 +205,9 @@ export function DeliverablesTab({ clientId = null }) {
     let result = posts
     if (healthFilter !== 'all') result = result.filter((p) => getPostHealth(p) === healthFilter)
     if (myWorkOnly) result = result.filter((p) => p.created_by === user?.id)
-    return result
-  }, [posts, healthFilter, myWorkOnly, user?.id])
+    const sort = SORTS.find((x) => x.value === sortBy) ?? SORTS[0]
+    return [...result].sort(sort.compare)
+  }, [posts, healthFilter, myWorkOnly, user?.id, sortBy])
 
   const hasActiveFilters =
     search ||
@@ -200,6 +239,7 @@ export function DeliverablesTab({ clientId = null }) {
       width: '300px',
       render: (item) => (
         <div className="flex min-w-0 items-center gap-2">
+          <MediaThumb url={item.media_urls?.[0]} />
           <span className="truncate font-medium text-foreground">{item.title || 'Untitled'}</span>
           {item.deliverable_type && DELIVERABLE_TYPE_LABELS[item.deliverable_type] && (
             <span className="shrink-0 rounded-[5px] bg-muted px-1.5 py-0.5 text-[11px] text-foreground/80">
@@ -215,15 +255,7 @@ export function DeliverablesTab({ clientId = null }) {
       width: '200px',
       render: (item) => (
         <div className="flex min-w-0 items-center gap-2">
-          <div className="size-5 shrink-0 overflow-hidden rounded-[5px] bg-muted">
-            {item.client_logo ? (
-              <img src={item.client_logo} alt="" className="size-full object-cover" />
-            ) : (
-              <div className="flex size-full items-center justify-center">
-                <Building2 className="size-3 text-muted-foreground" />
-              </div>
-            )}
-          </div>
+          <ClientLogo client={{ name: item.client_name, logo_url: item.client_logo }} size="size-5" />
           <span className="truncate">{item.client_name}</span>
         </div>
       ),
@@ -421,7 +453,21 @@ export function DeliverablesTab({ clientId = null }) {
         />
         <Filters filters={filterDefs} />
 
-        <div className="ml-auto flex items-center border rounded-md overflow-hidden bg-background">
+        <Select value={sortBy} onValueChange={setSortBy}>
+          <SelectTrigger aria-label="Sort" className={cn(TOOLBAR_CONTROL, 'ml-auto w-auto gap-1.5 font-normal')}>
+            <ArrowUpDown className="size-3.5 text-muted-foreground" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end">
+            {SORTS.map((x) => (
+              <SelectItem key={x.value} value={x.value}>
+                {x.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <div className="flex items-center overflow-hidden rounded-md border bg-background">
           <Button
             variant="ghost"
             size="icon"
@@ -429,7 +475,7 @@ export function DeliverablesTab({ clientId = null }) {
             aria-label="Card view"
             className={cn('h-8 w-8 rounded-none', viewMode === 'card' && 'bg-muted')}
           >
-            <LayoutGrid size={14} />
+            <Rows3 size={14} />
           </Button>
           <Button
             variant="ghost"
@@ -454,18 +500,16 @@ export function DeliverablesTab({ clientId = null }) {
       ) : (
         <>
           {isLoading ? (
-            <div className="grid gap-6 grid-cols-[repeat(auto-fill,minmax(350px,1fr))]">
+            <div className="flex flex-col gap-2">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="rounded-2xl border overflow-hidden bg-card/50"
-                >
-                  <Skeleton className="aspect-video w-full" />
-                  <div className="p-8 space-y-4">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-full" />
+                <div key={i} className="flex items-center gap-4 rounded-lg border p-3">
+                  <Skeleton className="aspect-[4/3] w-28 shrink-0 rounded-md" />
+                  <div className="flex-1 space-y-2.5">
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-3 w-2/3" />
                     <Skeleton className="h-3 w-1/2" />
                   </div>
+                  <Skeleton className="h-3 w-28 self-end" />
                 </div>
               ))}
             </div>
@@ -510,7 +554,7 @@ export function DeliverablesTab({ clientId = null }) {
               </EmptyContent>
             </Empty>
           ) : (
-            <div className="grid gap-6 grid-cols-[repeat(auto-fill,minmax(350px,1fr))]">
+            <div className="flex flex-col gap-2">
               {filteredPosts.map((post) => (
                 <div key={post.id} className="relative">
                   <CalendarPostCard post={post} />
