@@ -31,6 +31,16 @@ describe('readRefusal', () => {
     )
   })
 
+  // #257: the Storage API hides the key ("database error, code: P0001", 500).
+  // On an upload the only refusal is the storage limit (a Locked workspace
+  // never reaches an upload screen).
+  it('reads a refused upload from the Storage API as the storage limit', () => {
+    const r = readRefusal({ name: 'StorageApiError', message: 'database error, code: P0001', status: 500, statusCode: '500' })
+    expect(r.key).toBe('plan_limit:storage')
+    expect(r.message).toBe("This upload would pass your Plan's storage limit. Delete files or upgrade your Plan.")
+    expect(readRefusal({ name: 'StorageApiError', message: 'The resource already exists', statusCode: '409' })).toBeNull()
+  })
+
   it('names the feature a Plan lacks', () => {
     expect(readRefusal(refused('plan_feature:reports')).message).toBe(
       "Your Plan doesn't include Reports. Upgrade your Plan to use it.",

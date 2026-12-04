@@ -4,6 +4,7 @@
 // agency_usage (spec #232). Plain async functions plus hooks that own the
 // cache invalidation.
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 import { resolveWorkspace } from '@/lib/workspace'
 import { useApiMutation } from '@/api/mutation'
 import { clientKeys, subscriptionKeys } from '@/api/queryKeys'
@@ -298,7 +299,7 @@ export async function uploadBrandingAsset(fileOrBlob, prefix, ext) {
   const { error } = await supabase.storage
     .from(BRANDING_BUCKET)
     .upload(filePath, fileOrBlob, { contentType: fileOrBlob.type || undefined })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 
   return supabase.storage.from(BRANDING_BUCKET).getPublicUrl(filePath).data.publicUrl
 }

@@ -125,7 +125,7 @@ export default function AgencySettings() {
       toast.success('Logo uploaded! Click Save to apply.')
     } catch (error) {
       console.error(error)
-      toast.error('Failed to upload logo')
+      toast.error(error?.key ? error.message : 'Failed to upload logo')
     } finally {
       setIsUploadingLogo(false)
     }

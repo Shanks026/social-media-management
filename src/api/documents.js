@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { useApiMutation } from '@/api/mutation'
@@ -95,7 +96,7 @@ export async function uploadDocument({ clientId, prospectId, file, displayName, 
   const { error: uploadError } = await supabase.storage
     .from('client-documents')
     .upload(storagePath, file)
-  if (uploadError) throw uploadError
+  if (uploadError) throw asReadableError(uploadError)
 
   // 2. Insert metadata row
   const { data, error: insertError } = await supabase

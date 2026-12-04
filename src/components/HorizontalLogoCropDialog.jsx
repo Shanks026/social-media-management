@@ -78,7 +78,7 @@ export default function HorizontalLogoCropDialog({
       onOpenChange(false)
     } catch (err) {
       console.error('Crop/upload failed:', err)
-      toast.error('Failed to upload logo')
+      toast.error(err?.key ? err.message : 'Failed to upload logo')
     } finally {
       setIsApplying(false)
     }

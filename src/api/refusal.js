@@ -50,6 +50,12 @@ function messageFor(key, detail) {
  *   English message).
  */
 export function readRefusal(error) {
+  // The Storage API hides the key: a trigger's refusal comes back as
+  // "database error, code: P0001" (HTTP 500). On an upload that is the storage
+  // limit (#257); a Locked workspace never reaches an upload screen.
+  if (error?.name === 'StorageApiError' && /\bcode: P0001\b/.test(error.message ?? '')) {
+    return { key: 'plan_limit:storage', detail: '', message: messageFor('plan_limit:storage', '') }
+  }
   if (!error || error.code !== 'P0001' || !KEY.test(error.message ?? '')) return null
   const detail = error.details ?? ''
   return { key: error.message, detail, message: messageFor(error.message, detail) }
