@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { asReadableError } from '@/api/refusal';
 
 export async function uploadPostImage({ file, clientId }) {
     const fileExt = file.name.split(".").pop();
@@ -9,7 +10,7 @@ export async function uploadPostImage({ file, clientId }) {
         .from("post-media")
         .upload(filePath, file, { upsert: false });
 
-    if (error) throw error;
+    if (error) throw asReadableError(error);
 
     const { data } = supabase.storage
         .from("post-media")

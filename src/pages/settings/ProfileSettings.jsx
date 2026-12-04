@@ -115,7 +115,7 @@ export default function ProfileSettings() {
       toast.success('Profile photo uploaded! Click Save Changes to apply.')
     } catch (error) {
       console.error('Upload error:', error)
-      toast.error('Failed to upload photo')
+      toast.error(error?.key ? error.message : 'Failed to upload photo')
     } finally {
       setIsUploading(false)
     }

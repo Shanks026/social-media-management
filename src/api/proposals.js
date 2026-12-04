@@ -239,7 +239,7 @@ export async function uploadProposalFile(proposalId, workspaceUserId, file) {
   const { error: uploadError } = await supabase.storage
     .from('proposal-files')
     .upload(path, file, { upsert: true })
-  if (uploadError) throw uploadError
+  if (uploadError) throw asReadableError(uploadError)
 
   const { data } = supabase.storage.from('proposal-files').getPublicUrl(path)
   return data.publicUrl

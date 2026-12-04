@@ -43,7 +43,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Campaigns** (`src/api/campaigns.js`). Plan-gated: `agency_plan.campaigns_limit` (null = unlimited) counts Campaigns that aren't ARCHIVED, enforced by the `enforce_campaign_limit` trigger (#254). Detail page shows KPIs, deliverables, budget and linked invoices. Public client review at `/campaign-review/:token` is unauthenticated: per-post tokens come from `share_tokens` through the review RPCs, not from a column on `post_versions`; decisions go through `submit_review_decision`.
 
-**Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage (`agency_usage.current_storage_used`) is maintained by a trigger on `storage.objects`.
+**Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage (`agency_usage.current_storage_used`) is maintained by a trigger on `storage.objects`; `enforce_storage_limit` refuses an upload that would pass `max_storage_bytes` (#257). The Storage API hides the key ("database error, code: P0001"), so `readRefusal()` reads a refused upload as `plan_limit:storage`; every upload in `src/api` throws `asReadableError`.
 
 **Finance** (`/finance`, `src/pages/finance/`). Invoices with PDF, expenses, ledger, expense subscriptions. **Billing** (`/billing`) is the agency's own Tercero subscription, separate from Finance.
 

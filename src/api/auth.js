@@ -7,6 +7,7 @@
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 
 /**
  * Sign in with email and password. `client` is the Supabase client to sign in
@@ -157,7 +158,7 @@ export async function uploadAvatar(file) {
   const fileExt = file.name.split('.').pop()
   const filePath = `avatars/${Date.now()}.${fileExt}`
   const { error } = await supabase.storage.from('post-media').upload(filePath, file)
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return supabase.storage.from('post-media').getPublicUrl(filePath).data.publicUrl
 }
 
