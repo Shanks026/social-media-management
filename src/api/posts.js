@@ -7,6 +7,7 @@ import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, format } from 'date-f
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { useApiMutation } from '@/api/mutation'
+import { asReadableError } from '@/api/refusal'
 import { uploadPostImage } from '@/api/storage'
 import { CONTENT_EDITABLE_STATUSES } from '@/lib/domain/deliverableStatus'
 import {
@@ -1086,6 +1087,6 @@ export async function respondToPostReview({ token, decision, feedback }) {
     p_decision: decision,
     p_feedback: feedback,
   })
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }

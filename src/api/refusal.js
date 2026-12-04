@@ -29,7 +29,9 @@ function messageFor(key, detail) {
     case 'plan_feature':
       return `Your Plan doesn't include ${FEATURE_NAMES[subject] ?? 'this feature'}. Upgrade your Plan to use it.`
     case 'plan_locked':
-      return 'Your workspace is locked until its Plan is renewed. You can still view and export your data.'
+      // The detail says why: the trial or subscription ended, or (on a
+      // public link) that the link is temporarily unavailable.
+      return detail || 'Your workspace is locked until its Plan is renewed. You can still view and export your data.'
     case 'not_allowed':
       return detail || "You don't have permission to do that."
     case 'invalid_transition':
