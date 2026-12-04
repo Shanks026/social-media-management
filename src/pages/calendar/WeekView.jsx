@@ -158,12 +158,12 @@ export default function WeekView({ currentMonth, postsByDate, clientId }) {
                         // Attio-style event: a tinted block in the status
                         // colour with a solid accent on its left edge.
                         className={cn(
-                          'absolute z-10 flex flex-col gap-0.5 overflow-hidden rounded-md border-l-[3px] px-2 py-1 text-left transition-shadow hover:z-30 hover:shadow-md',
+                          'absolute z-10 flex flex-col gap-0.5 overflow-hidden rounded-l-none rounded-r-md border-l-[3px] px-2 py-1 text-left transition-shadow hover:z-30 hover:shadow-md',
                           post.isMeeting
-                            ? 'border-l-purple-600 bg-purple-100 text-purple-900 dark:bg-purple-500/15 dark:text-purple-100'
+                            ? 'border-l-purple-600 bg-purple-50 text-purple-800 dark:bg-purple-500/10 dark:text-purple-300'
                             : (() => {
                                 const tone = statusTone('deliverable', displayStatus(post))
-                                return cn(tone.badge, tone.border)
+                                return cn(tone.soft, tone.border)
                               })(),
                         )}
                       >

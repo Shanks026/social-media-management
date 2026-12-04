@@ -434,7 +434,7 @@ export default function ContentCalendar({
         </div>
       </Toolbar>
 
-      <div className="bg-card rounded-xl border border-border/50 overflow-hidden shadow-sm">
+      <div className="overflow-hidden rounded-lg border bg-background">
         {view === 'month' ? (
           <MonthView
             currentMonth={currentDate}
