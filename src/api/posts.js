@@ -828,7 +828,7 @@ export function usePostDetails(versionId) {
 export async function fetchPostVersions(postId) {
   const { data, error } = await supabase
     .from('post_versions')
-    .select('id, version_number, status, created_at')
+    .select('id, version_number, status, created_at, created_by, client_notes')
     .eq('post_id', postId)
     .order('version_number', { ascending: false })
   if (error) throw error

@@ -356,9 +356,10 @@ export function CommentThread({ entityType, entityId, composerPosition = 'bottom
       }
       candidates={mentionCandidates}
       accessIds={mentionAccessIds}
-      placeholder="Write a comment… (@ to mention)"
+      placeholder="Add a comment… (@ to mention)"
       label="Write a comment"
       sendLabel="Post comment"
+      sendText="Comment"
       errorMessage="Failed to post comment"
       menuDirection={composerOnTop ? 'down' : 'up'}
       className={composerOnTop ? 'pb-3' : 'pt-3 mt-1'}
