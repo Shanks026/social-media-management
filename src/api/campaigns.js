@@ -5,6 +5,7 @@
 import { supabase } from '@/lib/supabase'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { asReadableError } from '@/api/refusal'
+import { useApiMutation, refresh } from '@/api/mutation'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { campaignKeys, postKeys } from '@/api/queryKeys'
@@ -261,20 +262,14 @@ export async function submitCampaignPostReview(postReviewToken, decision, feedba
 
 // ─── Mutations: hooks that own invalidation ───────────────────────────────────
 
-export function useCreateCampaign() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: createCampaign,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
-  })
+// useApiMutation rethrows a refusal (the Plan's Campaign limit, #254) as a
+// readable message.
+export function useCreateCampaign(options) {
+  return useApiMutation(createCampaign, refresh(campaignKeys.all), options)
 }
 
-export function useUpdateCampaign() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: updateCampaign,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
-  })
+export function useUpdateCampaign(options) {
+  return useApiMutation(updateCampaign, refresh(campaignKeys.all), options)
 }
 
 export function useDeleteCampaign() {

@@ -63,7 +63,7 @@ const PLAN = {
   finance_accrual: true,
   calendar_export: true,
   documents_collections: true,
-  campaigns: true,
+  campaigns_limit: null,
   reports: true,
   chat: true,
   created_at: '2026-11-01T00:00:00Z',
@@ -99,6 +99,30 @@ describe('useSubscription()', () => {
     const { result } = renderHook(() => useSubscription(), { wrapper: createWrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual(EXPECTED)
+  })
+})
+
+// #254 (ADR 0009): the Campaign limit is stored per Workspace, not derived
+// from the Plan's name, so a Superadmin can raise it for one agency.
+describe('useSubscription() campaigns_limit', () => {
+  beforeEach(() => {
+    answerAgency()
+  })
+
+  async function subWith(plan) {
+    sb.answer('agency_plan', 'select', { data: { ...PLAN, ...plan }, error: null })
+    const { result } = renderHook(() => useSubscription(), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    return result.current.data
+  }
+
+  it("reads the Workspace's own limit", async () => {
+    expect((await subWith({ plan_name: 'ignite', campaigns_limit: 8 })).campaigns_limit).toBe(8)
+    expect((await subWith({ plan_name: 'ignite', campaigns_limit: 12 })).campaigns_limit).toBe(12)
+  })
+
+  it('is unlimited when the Workspace has no limit, whatever the Plan', async () => {
+    expect((await subWith({ plan_name: 'ignite', campaigns_limit: null })).campaigns_limit).toBeNull()
   })
 })
 
