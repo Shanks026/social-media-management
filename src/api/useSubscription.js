@@ -170,7 +170,8 @@ export function useSubscription() {
         reports: sub.reports ?? false,
         campaigns: true,
         chat: sub.chat ?? false,
-        campaigns_limit: sub.plan_name === 'ignite' ? 8 : null,
+        // Stored per Workspace and enforced by the database (#254); null = unlimited.
+        campaigns_limit: sub.campaigns_limit ?? null,
         proposals_limit: sub.proposals_limit ?? null,
         client_count: count || 0,
         max_clients: sub.max_clients,

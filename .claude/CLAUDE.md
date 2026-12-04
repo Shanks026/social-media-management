@@ -41,7 +41,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Clients.** `is_internal` marks the Internal Account. `useClients()` returns `{ internalAccount, realClients }`. Count ACTIVE clients by filtering `realClients` on `status`; `useSubscription().client_count` counts all non-internal clients and is for billing limits only. Pipeline analytics: the `view_client_profitability` view and `get_clients_with_pipeline()`.
 
-**Campaigns** (`src/api/campaigns.js`). Plan-gated. Detail page shows KPIs, deliverables, budget and linked invoices. Public client review at `/campaign-review/:token` is unauthenticated: per-post tokens come from `share_tokens` through the review RPCs, not from a column on `post_versions`; decisions go through `submit_review_decision`.
+**Campaigns** (`src/api/campaigns.js`). Plan-gated: `agency_plan.campaigns_limit` (null = unlimited) counts Campaigns that aren't ARCHIVED, enforced by the `enforce_campaign_limit` trigger (#254). Detail page shows KPIs, deliverables, budget and linked invoices. Public client review at `/campaign-review/:token` is unauthenticated: per-post tokens come from `share_tokens` through the review RPCs, not from a column on `post_versions`; decisions go through `submit_review_decision`.
 
 **Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage (`agency_usage.current_storage_used`) is maintained by a trigger on `storage.objects`.
 

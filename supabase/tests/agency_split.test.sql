@@ -27,7 +27,7 @@ INSERT INTO cols (tbl, col) SELECT 'agency_plan', unnest(ARRAY[
   'proposals_limit', 'extra_client_price_inr', 'extra_seat_price_inr',
   'branding_agency_sidebar', 'branding_powered_by', 'finance_subscriptions',
   'finance_recurring_invoices', 'finance_accrual', 'calendar_export', 'documents_collections',
-  'campaigns', 'reports', 'chat']);
+  'campaigns_limit', 'reports', 'chat']);
 INSERT INTO cols (tbl, col) SELECT 'agency_usage', unnest(ARRAY['current_storage_used', 'next_invoice_number']);
 
 -- ── Shape and data ─────────────────────────────────────────────────────────
