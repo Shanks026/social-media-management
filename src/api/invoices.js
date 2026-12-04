@@ -3,6 +3,7 @@
 // wraps each one and owns the cache invalidation.
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { invalidateMoney } from '@/api/transactions'
@@ -346,7 +347,7 @@ export async function createRecurringInvoice(payload) {
     .insert({ ...payload, user_id: workspaceUserId })
     .select()
     .single()
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
@@ -366,7 +367,7 @@ export async function updateRecurringInvoice({ id, updates }) {
     .eq('id', id)
     .select()
     .single()
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
@@ -401,7 +402,7 @@ export async function generateFromRecurring(templateId) {
     { p_template_id: templateId },
   )
 
-  if (rpcError) throw rpcError
+  if (rpcError) throw asReadableError(rpcError)
 
   // Fetch the newly created invoice to return it (for the onSuccess handler)
   const { data, error } = await supabase

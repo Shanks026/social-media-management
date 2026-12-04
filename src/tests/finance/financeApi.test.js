@@ -22,6 +22,7 @@ import {
   fetchInvoiceItems,
   useUpdateInvoice,
   useCreateInvoice,
+  createRecurringInvoice,
 } from '@/api/invoices'
 import { expenseKeys, updateExpense, createExpense, useUpdateExpense } from '@/api/expenses'
 import { transactionKeys, createTransaction } from '@/api/transactions'
@@ -122,6 +123,27 @@ describe('expense and transaction plain functions', () => {
     await createTransaction({ type: 'EXPENSE', amount: '40', client_id: 'agency', campaign_id: 'none' })
     expect(sb.writes('transactions', 'insert')[0].args[0]).toMatchObject({
       user_id: 'ws-1', amount: 40, client_id: null, campaign_id: null, status: 'PAID',
+    })
+  })
+})
+
+// #258: without the Plan feature the database refuses; the caller gets a sentence.
+describe('Plan features on recurring finance', () => {
+  const refused = (flag) => ({ code: 'P0001', message: 'plan_feature:' + flag, details: '' })
+
+  it('createExpense passes the finance_subscriptions refusal on as a sentence', async () => {
+    sb.answer('expenses', 'insert', { data: null, error: refused('finance_subscriptions') })
+    await expect(createExpense({ name: 'Figma', cost: '12' })).rejects.toMatchObject({
+      key: 'plan_feature:finance_subscriptions',
+      message: "Your Plan doesn't include Recurring expenses. Upgrade your Plan to use it.",
+    })
+  })
+
+  it('createRecurringInvoice passes the finance_recurring_invoices refusal on as a sentence', async () => {
+    sb.answer('recurring_invoices', 'insert', { data: null, error: refused('finance_recurring_invoices') })
+    await expect(createRecurringInvoice({ amount: 100 })).rejects.toMatchObject({
+      key: 'plan_feature:finance_recurring_invoices',
+      message: "Your Plan doesn't include Recurring invoices. Upgrade your Plan to use it.",
     })
   })
 })

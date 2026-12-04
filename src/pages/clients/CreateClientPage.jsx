@@ -256,7 +256,8 @@ export default function CreateClientPage({
     },
     onError: (error) => {
       console.error('Update Error:', error)
-      toast.error('Update failed. Check console for details.')
+      // A refusal (the Plan's Client limit) arrives as a readable message.
+      toast.error(error?.key ? error.message : 'Update failed. Check console for details.')
     },
   })
 
@@ -282,7 +283,7 @@ export default function CreateClientPage({
       toast.success('Logo uploaded!')
     } catch (error) {
       console.error('Upload error:', error)
-      toast.error('Failed to upload logo')
+      toast.error(error?.key ? error.message : 'Failed to upload logo')
     } finally {
       setIsUploading(false)
     }

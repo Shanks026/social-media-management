@@ -54,7 +54,6 @@ import {
   proposalKeys,
   createProposal,
   deleteProposal,
-  ProposalLimitError,
 } from '@/api/proposals'
 import {
   prospectKeys,
@@ -93,15 +92,16 @@ describe('sales key factories', () => {
 })
 
 describe('proposal plain functions', () => {
-  it('createProposal refuses at the plan limit', async () => {
-    answers['agency_plan.select'] = { data: { proposals_limit: 5 }, error: null }
-    answers['proposals.select'] = { count: 5, data: null, error: null }
-    await expect(createProposal({ title: 'X' })).rejects.toBeInstanceOf(ProposalLimitError)
-    expect(writes('proposals', 'insert')).toEqual([])
+  // #255: the database owns the Proposal limit; createProposal doesn't count.
+  it('createProposal leaves the limit to the database and passes its refusal on', async () => {
+    const refusal = { code: 'P0001', message: 'plan_limit:proposals', details: "This Plan's limit is 10 active Proposals." }
+    answers['proposals.insert'] = { data: null, error: refusal }
+    await expect(createProposal({ title: 'X' })).rejects.toBe(refusal)
+    expect(writes('agency_plan', 'select')).toEqual([])
+    expect(writes('proposal_line_items', 'insert')).toEqual([])
   })
 
   it('createProposal stamps the workspace and inserts line items in order', async () => {
-    answers['agency_plan.select'] = { data: { proposals_limit: null }, error: null }
     answers['proposals.insert'] = { data: { id: 'pr1' }, error: null }
     await createProposal({ title: 'X', line_items: [{ description: 'A', amount: 10 }] })
     expect(writes('proposals', 'insert')[0].args[0]).toEqual({ title: 'X', agency_user_id: 'ws-1' })

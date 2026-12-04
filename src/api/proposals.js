@@ -4,6 +4,8 @@
 import { supabase } from '@/lib/supabase'
 import { useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { asReadableError } from '@/api/refusal'
+import { useApiMutation, refresh } from '@/api/mutation'
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/api/useSubscription'
 import { resolveWorkspace } from '@/lib/workspace'
@@ -12,14 +14,6 @@ import { STAGES_BEFORE_PROPOSAL_SENT } from '@/lib/domain/prospectStatus'
 import { proposalKeys, prospectActivityKeys, prospectKeys } from '@/api/queryKeys'
 
 export { proposalKeys }
-
-// Typed error thrown when the workspace has hit its proposal limit
-export class ProposalLimitError extends Error {
-  constructor() {
-    super('PROPOSAL_LIMIT_REACHED')
-    this.code = 'PROPOSAL_LIMIT_REACHED'
-  }
-}
 
 // ─── Read ──────────────────────────────────────────────────────────────────────
 
@@ -103,27 +97,7 @@ export function useProposal(proposalId) {
 export async function createProposal({ line_items = [], ...fields }) {
   const { workspaceUserId } = await resolveWorkspace()
 
-  // Check proposal limit before inserting
-  const { data: sub, error: subError } = await supabase
-    .from('agency_plan')
-    .select('proposals_limit')
-    .eq('user_id', workspaceUserId)
-    .single()
-  if (subError) throw subError
-
-  if (sub.proposals_limit !== null) {
-    const { count, error: countError } = await supabase
-      .from('proposals')
-      .select('*', { count: 'exact', head: true })
-      .eq('agency_user_id', workspaceUserId)
-      .neq('status', 'ARCHIVED')
-    if (countError) throw countError
-
-    if (count >= sub.proposals_limit) {
-      throw new ProposalLimitError()
-    }
-  }
-
+  // The database refuses past the Plan's limit (plan_limit:proposals, #255).
   // Insert proposal
   const { data: proposal, error: insertError } = await supabase
     .from('proposals')
@@ -150,14 +124,10 @@ export async function createProposal({ line_items = [], ...fields }) {
   return proposal
 }
 
-export function useCreateProposal() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: createProposal,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: proposalKeys.lists() })
-    },
-  })
+// useApiMutation rethrows a refusal as a readable Error whose key is
+// 'plan_limit:proposals' at the Plan's limit (#255).
+export function useCreateProposal(options) {
+  return useApiMutation(createProposal, refresh(proposalKeys.lists()), options)
 }
 
 export async function updateProposal({ id, line_items, ...fields }) {
@@ -269,7 +239,7 @@ export async function uploadProposalFile(proposalId, workspaceUserId, file) {
   const { error: uploadError } = await supabase.storage
     .from('proposal-files')
     .upload(path, file, { upsert: true })
-  if (uploadError) throw uploadError
+  if (uploadError) throw asReadableError(uploadError)
 
   const { data } = supabase.storage.from('proposal-files').getPublicUrl(path)
   return data.publicUrl
@@ -393,12 +363,12 @@ export async function fetchProposalByToken(token) {
 
 export async function markProposalViewed(token) {
   const { error } = await supabase.rpc('mark_proposal_viewed', { p_token: token })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 export async function acceptProposal(token) {
   const { error } = await supabase.rpc('accept_proposal', { p_token: token })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 export async function sendProposalEmail({ recipientEmail, recipientName, proposalTitle, proposalUrl, agencyUserId }) {
@@ -419,7 +389,7 @@ export async function declineProposal(token, reason = null) {
     p_token: token,
     p_reason: reason,
   })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 export async function requestProposalChanges(token, notes = null) {
@@ -427,5 +397,5 @@ export async function requestProposalChanges(token, notes = null) {
     p_token: token,
     p_notes: notes,
   })
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }

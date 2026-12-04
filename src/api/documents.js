@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { useApiMutation } from '@/api/mutation'
@@ -95,7 +96,7 @@ export async function uploadDocument({ clientId, prospectId, file, displayName, 
   const { error: uploadError } = await supabase.storage
     .from('client-documents')
     .upload(storagePath, file)
-  if (uploadError) throw uploadError
+  if (uploadError) throw asReadableError(uploadError)
 
   // 2. Insert metadata row
   const { data, error: insertError } = await supabase
@@ -120,7 +121,7 @@ export async function uploadDocument({ clientId, prospectId, file, displayName, 
   if (insertError) {
     // Rollback storage upload
     await supabase.storage.from('client-documents').remove([storagePath])
-    throw insertError
+    throw asReadableError(insertError)
   }
 
   return data
@@ -146,7 +147,7 @@ export async function updateDocument(id, { displayName, category, collectionId, 
     .eq('id', id)
     .select()
     .single()
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 
@@ -190,7 +191,7 @@ export async function moveDocumentToCollection(documentId, collectionId) {
       updated_at: new Date().toISOString(),
     })
     .eq('id', documentId)
-  if (error) throw error
+  if (error) throw asReadableError(error)
 }
 
 /**
@@ -272,7 +273,7 @@ export async function createCollection({ clientId, name, description }) {
     })
     .select()
     .single()
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return data
 }
 

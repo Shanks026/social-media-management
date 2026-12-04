@@ -45,17 +45,17 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Clients.** `is_internal` marks the Internal Account. `useClients()` returns `{ internalAccount, realClients }`. Count ACTIVE clients by filtering `realClients` on `status`; `useSubscription().client_count` counts all non-internal clients and is for billing limits only. Pipeline analytics: the `view_client_profitability` view and `get_clients_with_pipeline()`.
 
-**Campaigns** (`src/api/campaigns.js`). Plan-gated. Detail page shows KPIs, deliverables, budget and linked invoices. Public client review at `/campaign-review/:token` is unauthenticated: per-post tokens come from `share_tokens` through the review RPCs, not from a column on `post_versions`; decisions go through `submit_review_decision`.
+**Campaigns** (`src/api/campaigns.js`). Plan-gated: `agency_plan.campaigns_limit` (null = unlimited) counts Campaigns that aren't ARCHIVED, enforced by the `enforce_campaign_limit` trigger (#254). Detail page shows KPIs, deliverables, budget and linked invoices. Public client review at `/campaign-review/:token` is unauthenticated: per-post tokens come from `share_tokens` through the review RPCs, not from a column on `post_versions`; decisions go through `submit_review_decision`.
 
-**Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage (`agency_usage.current_storage_used`) is maintained by a trigger on `storage.objects`.
+**Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage (`agency_usage.current_storage_used`) is maintained by a trigger on `storage.objects`; `enforce_storage_limit` refuses an upload that would pass `max_storage_bytes` (#257). The Storage API hides the key ("database error, code: P0001"), so `readRefusal()` reads a refused upload as `plan_limit:storage`; every upload in `src/api` throws `asReadableError`.
 
 **Finance** (`/finance`, `src/pages/finance/`). Invoices with PDF, expenses, ledger, expense subscriptions. **Billing** (`/billing`) is the agency's own Tercero subscription, separate from Finance.
 
-**Team** (`/team`, `src/api/team.js`, `src/components/team/`). Owner-only invites by link (`/join/:token`), enforced in `agency_invites` RLS. `team.js` owns the invite defaults every caller shares. Roles and access: `documentation/features/rbac-team-roles.md`. Realtime hooks there invalidate only.
+**Team** (`/team`, `src/api/team.js`, `src/components/team/`). Owner-only invites by link (`/join/:token`), enforced in `agency_invites` RLS. Seats (`max_team_members`, active Members) are checked by the database when an invite is created (`enforce_seat_limit`) and again in `join_team`; both raise `plan_limit:seats` (#256). `team.js` owns the invite defaults every caller shares. Roles and access: `documentation/features/rbac-team-roles.md`. Realtime hooks there invalidate only.
 
 **Prospects** (`/prospects`). Pre-client leads; stage list in `src/lib/domain/prospectStatus.js`, shown with `StatusBadge`. "Convert to Client" opens `CreateClientPage` with `state.fromProspect` and sets `converted_client_id`.
 
-**Proposals** (`src/api/proposals.js`). Statuses in `src/lib/domain/proposalStatus.js`; `EXPIRED` is display-only, computed from `valid_until`. Public review at `/proposal/:token`. Creation stops at `proposals_limit`.
+**Proposals** (`src/api/proposals.js`). Statuses in `src/lib/domain/proposalStatus.js`; `EXPIRED` is display-only, computed from `valid_until`. Public review at `/proposal/:token`. Creation stops at `proposals_limit` (Proposals that aren't ARCHIVED; Ignite 10), enforced by the `enforce_proposal_limit` trigger (#255); `useProposalLimit()` only mirrors it for the counter and the upgrade prompt.
 
 **Tasks** (`/tasks`, `src/api/tasks.js`). Status moves through the `update_task_status` RPC. `client_id` is nullable ("General"); `task_posts` links any number of deliverables from any client. `createTask` / `updateTask` take `post_ids`. Assignment needs `canAssignTasks`. Feature doc: `documentation/features/feature-task-linking.md`.
 
@@ -69,8 +69,9 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 - A Workspace's agency data is three tables, one row each, keyed by the Owner's `user_id`: `agency_profile` (name, logos, contact, signatory; the agency edits it), `agency_plan` (Plan, limits, flags, dates; only Tercero changes it) and `agency_usage` (storage counter, `next_invoice_number`). The app reads them through `fetchAgencyRow()` in `src/api/agency.js`; edge functions use `supabase/functions/_shared/branding.ts`.
 - Read plan flags from `useSubscription()` (`src/api/useSubscription.js`); never query `agency_plan` in a component.
+- Whether a Workspace is Locked is the database's answer (`workspace_lock_reason()`, ADR 0009): a trial one grace day after it ends, a paid Plan three grace days after, or a deactivated Plan. `useSubscription()` reads it as `is_locked` / `lock_reason`; the trial and subscription phases it computes only drive banners. A Locked workspace can't write: the `refuse_when_locked` statement trigger on every user-writable table (and `storage.objects`) refuses a signed-in caller with `plan_locked`. Reads, marking notifications read and scheduling deletion still work. Its public links (review, campaign review, proposal) refuse decisions with `plan_locked` through `refuse_link_when_locked()` without using up the link, and recurring-invoice drafting skips it (#262).
 - Lock, do not hide: a feature the plan lacks shows disabled with a lock icon and a tooltip. Skill: `.claude/skills/feature-gating/SKILL.md`.
-- Some flags are also enforced in the database (chat). A UI gate alone is not enough for those.
+- Some flags are also enforced in the database: `chat`, `finance_recurring_invoices` / `finance_subscriptions` and `documents_collections` (creating a collection, putting a document in one) through the reusable `refuse_without_plan_feature(flag)` trigger (writes refused with `plan_feature:<flag>`; reads, deletes and taking documents out stay, #258, #259), and `reports` inside `get_client_report` (#259). A UI gate alone is not enough for those.
 - The canonical matrix of flags per plan is `documentation/subscription-features-phase2.md`.
 
 ## Edge functions

@@ -161,11 +161,26 @@ export default function ProposalReview() {
   useEffect(() => {
     if (pageState === 'active' && proposal?.status === 'SENT' && !viewedRef.current) {
       viewedRef.current = true
-      markProposalViewed(token).catch(() => {
-        // Non-fatal — don't show error to user
+      markProposalViewed(token).catch((err) => {
+        // Non-fatal, except that a Locked workspace's link takes no decisions
+        // (#262): say so before the client tries.
+        if (err?.key === 'plan_locked') setPageState('unavailable')
       })
     }
   }, [pageState, proposal?.status, token])
+
+  // A refused decision: a Locked workspace's link turns the page into the
+  // unavailable notice; anything else is a toast.
+  function showDecisionError(err) {
+    if (err?.key === 'plan_locked') {
+      setAcceptDialogOpen(false)
+      setDeclineDialogOpen(false)
+      setChangesDialogOpen(false)
+      setPageState('unavailable')
+      return
+    }
+    toast.error(err?.message || 'Something went wrong. Please try again.')
+  }
 
   // ── Accept ──
   async function handleAccept() {
@@ -175,7 +190,7 @@ export default function ProposalReview() {
       setActionState('accepted')
       setAcceptDialogOpen(false)
     } catch (err) {
-      toast.error(err.message || 'Something went wrong. Please try again.')
+      showDecisionError(err)
     } finally {
       setIsSubmitting(false)
     }
@@ -190,7 +205,7 @@ export default function ProposalReview() {
       setDeclineDialogOpen(false)
       setDeclineReason('')
     } catch (err) {
-      toast.error(err.message || 'Something went wrong. Please try again.')
+      showDecisionError(err)
     } finally {
       setIsSubmitting(false)
     }
@@ -205,7 +220,7 @@ export default function ProposalReview() {
       setChangesDialogOpen(false)
       setChangesNotes('')
     } catch (err) {
-      toast.error(err.message || 'Something went wrong. Please try again.')
+      showDecisionError(err)
     } finally {
       setIsSubmitting(false)
     }
@@ -252,6 +267,21 @@ export default function ProposalReview() {
               ? `This proposal expired on ${validUntil}. Please contact ${agencyName} for an updated proposal.`
               : `This proposal is no longer valid. Please contact ${agencyName} for an updated proposal.`
           }
+        />
+        <PoweredByFooter show={showPoweredBy} />
+      </div>
+    )
+  }
+
+  // ── The agency's workspace is Locked (#262) ──
+  if (pageState === 'unavailable') {
+    return (
+      <div className="min-h-screen w-full">
+        <BrandingHeader data={proposal} />
+        <CentredState
+          icon={<Clock className="size-12 text-muted-foreground" />}
+          title="Temporarily unavailable"
+          description={`This link is temporarily unavailable. Please contact ${proposal?.agency_name || 'the agency that sent it'}.`}
         />
         <PoweredByFooter show={showPoweredBy} />
       </div>

@@ -26,7 +26,7 @@ export default function SignatoryStep({ form }) {
       toast.success('Signature added')
     } catch (err) {
       console.error('Signature upload failed:', err)
-      toast.error('Failed to upload signature')
+      toast.error(err?.key ? err.message : 'Failed to upload signature')
     } finally {
       setIsUploading(false)
       if (inputRef.current) inputRef.current.value = ''

@@ -30,8 +30,12 @@ const TRIAL_ACTIVE = { plan_name: 'trial', trial_ends_at: daysFromNow(10), agenc
 const SUB_LOCKED = { plan_name: 'velocity', subscription_ends_at: daysFromNow(-10), agency_name: 'Northwind Social' }
 const SUB_ACTIVE = { plan_name: 'velocity', subscription_ends_at: daysFromNow(30), agency_name: 'Northwind Social' }
 
+// Whether a Workspace is Locked is the database's answer (#260).
+const LOCK_REASON = new Map([[TRIAL_LOCKED, 'trial_ended'], [SUB_LOCKED, 'subscription_ended']])
+
 function renderScreen(variant, row) {
   sb.answerAgency({ data: row, error: null })
+  sb.answer('rpc.my_workspace_lock_reason', { data: LOCK_REASON.get(row) ?? null, error: null })
   const Wrapper = createWrapper()
   return render(
     <MemoryRouter initialEntries={['/expired']}>

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 import { resolveWorkspace } from '@/lib/workspace'
 
 const BUCKET = 'note-media'
@@ -13,7 +14,7 @@ export async function uploadNoteMedia(file, noteId) {
     cacheControl: '3600',
     upsert: false,
   })
-  if (error) throw error
+  if (error) throw asReadableError(error)
   return path
 }
 

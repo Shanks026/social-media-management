@@ -46,7 +46,7 @@ export default function InvoiceSettings() {
       toast.success('Signature uploaded. Click Save to apply.')
     } catch (err) {
       console.error(err)
-      toast.error('Failed to upload signature')
+      toast.error(err?.key ? err.message : 'Failed to upload signature')
     } finally {
       setIsUploadingSignature(false)
       if (signatureInputRef.current) signatureInputRef.current.value = ''

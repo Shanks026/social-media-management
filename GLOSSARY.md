@@ -36,6 +36,14 @@ _Avoid_: Subscription, tier, package
 A workspace's own record of its Plan: the tier, its limits and feature flags (which a Superadmin may override), its trial and subscription dates, and any scheduled deletion. Only Tercero changes it, never the workspace.
 _Avoid_: Subscription, Plan (the tier itself)
 
+**Plan limit**:
+The most of something a Plan allows a workspace: Clients, Team seats, storage, active Proposals or Campaigns. Unlimited on some Plans.
+_Avoid_: Quota, cap, allowance
+
+**Locked workspace**:
+A workspace whose trial or subscription has ended. Its Members can still see and export its data but can't change anything until the Plan is renewed.
+_Avoid_: Expired workspace, suspended, frozen
+
 **Agency profile**:
 What a workspace says about its agency: name, logos, contact details and the invoice signatory. The workspace edits it; a Superadmin does not.
 _Avoid_: Agency settings, branding (as a record), subscription
@@ -105,7 +113,7 @@ The Client's decision to approve a Deliverable or ask for revisions, made throug
 _Avoid_: Client review, sign-off
 
 **Review link**:
-A link that lets a Client view one Deliverable, or every Deliverable in a Campaign, and give their Client approval decision without logging in.
+A link that lets a Client view one Deliverable, or every Deliverable in a Campaign, and give their Client approval decision without logging in. Only an Owner or Admin can share one.
 _Avoid_: Share link, share token, approval link
 
 **Published**:
@@ -143,6 +151,10 @@ Real-time messaging between Members: one shared workspace channel plus one-to-on
 _Avoid_: Messages, inbox, comments
 
 ## Money
+
+**Workspace currency**:
+The one currency all of a workspace's money is recorded and shown in. Changing it relabels amounts; it never converts them.
+_Avoid_: Default currency, base currency
 
 **Invoice**:
 A request for payment sent to a Client.

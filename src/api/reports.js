@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { asReadableError } from '@/api/refusal'
 
 /**
  * Aggregated per-client report payload, assembled server-side by the
@@ -17,7 +18,8 @@ export function useClientReportData(clientId) {
       const { data, error } = await supabase.rpc('get_client_report', {
         p_client_id: clientId,
       })
-      if (error) throw error
+      // Without the Plan's reports feature: plan_feature:reports (#259).
+      if (error) throw asReadableError(error)
       return data
     },
     enabled: !!clientId,

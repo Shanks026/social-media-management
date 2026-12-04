@@ -49,7 +49,7 @@ export default function IdentityStep({ form }) {
       toast.success('Logo uploaded')
     } catch (err) {
       console.error('Logo upload failed:', err)
-      toast.error('Failed to upload logo')
+      toast.error(err?.key ? err.message : 'Failed to upload logo')
     } finally {
       setIsUploadingLogo(false)
       if (logoInputRef.current) logoInputRef.current.value = ''

@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useApiMutation } from '@/api/mutation'
+import { asReadableError } from '@/api/refusal'
 import { teamKeys, subscriptionKeys } from '@/api/queryKeys'
 
 export { teamKeys }
@@ -219,25 +220,7 @@ export function useGenerateInvite() {
       expires_at = defaultInviteExpiry().toISOString(),
       label = null,
     } = {}) => {
-      const { data: sub, error: subError } = await supabase
-        .from('agency_plan')
-        .select('max_team_members')
-        .eq('user_id', workspaceUserId)
-        .single()
-      if (subError) throw subError
-
-      if (sub.max_team_members !== null) {
-        const { count, error: countError } = await supabase
-          .from('agency_members')
-          .select('*', { count: 'exact', head: true })
-          .eq('agency_user_id', workspaceUserId)
-          .eq('is_active', true)
-        if (countError) throw countError
-        if (count >= sub.max_team_members) {
-          throw new Error('TEAM_SEAT_LIMIT_REACHED')
-        }
-      }
-
+      // The database refuses when every seat is taken (plan_limit:seats, #256).
       const { data, error } = await supabase
         .from('agency_invites')
         .insert({
@@ -250,7 +233,7 @@ export function useGenerateInvite() {
         .select('token')
         .single()
 
-      if (error) throw error
+      if (error) throw asReadableError(error)
 
       const baseUrl = import.meta.env.VITE_APP_URL || window.location.origin
       return `${baseUrl}/join/${data.token}`
@@ -463,7 +446,8 @@ export async function joinTeam({ token, firstName, lastName, mobileNumber }) {
     // person already gave.
     p_mobile_number: mobileNumber?.trim() || null,
   })
-  if (error) throw error
+  // A full Workspace raises plan_limit:seats (#256), shown on the join page.
+  if (error) throw asReadableError(error)
   return data
 }
 

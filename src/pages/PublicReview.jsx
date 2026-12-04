@@ -129,8 +129,9 @@ export default function PublicReview() {
     try {
       const finalStatus = await respondToPostReview({ token, decision, feedback })
       setStatusUpdated(finalStatus)
-    } catch {
-      toast.error('Something went wrong. Please try again.')
+    } catch (err) {
+      // A refusal (a Locked workspace's link, #262) says what happened.
+      toast.error(err?.key ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
