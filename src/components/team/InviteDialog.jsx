@@ -126,11 +126,8 @@ export function InviteDialog({ open, onOpenChange, onGenerated }) {
       setInviteUrl(url)
       onGenerated?.(url)
     } catch (err) {
-      const msg =
-        err.message === 'TEAM_SEAT_LIMIT_REACHED'
-          ? 'Team seat limit reached. Upgrade your plan to invite more members.'
-          : err.message || 'Failed to generate invite link'
-      toast.error(msg)
+      // A full Workspace comes back as a readable refusal (#256).
+      toast.error(err.message || 'Failed to generate invite link')
     }
   }
 

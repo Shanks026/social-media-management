@@ -47,7 +47,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Finance** (`/finance`, `src/pages/finance/`). Invoices with PDF, expenses, ledger, expense subscriptions. **Billing** (`/billing`) is the agency's own Tercero subscription, separate from Finance.
 
-**Team** (`/team`, `src/api/team.js`, `src/components/team/`). Owner-only invites by link (`/join/:token`), enforced in `agency_invites` RLS. `team.js` owns the invite defaults every caller shares. Roles and access: `documentation/features/rbac-team-roles.md`. Realtime hooks there invalidate only.
+**Team** (`/team`, `src/api/team.js`, `src/components/team/`). Owner-only invites by link (`/join/:token`), enforced in `agency_invites` RLS. Seats (`max_team_members`, active Members) are checked by the database when an invite is created (`enforce_seat_limit`) and again in `join_team`; both raise `plan_limit:seats` (#256). `team.js` owns the invite defaults every caller shares. Roles and access: `documentation/features/rbac-team-roles.md`. Realtime hooks there invalidate only.
 
 **Prospects** (`/prospects`). Pre-client leads; stage list in `src/lib/domain/prospectStatus.js`, shown with `StatusBadge`. "Convert to Client" opens `CreateClientPage` with `state.fromProspect` and sets `converted_client_id`.
 
