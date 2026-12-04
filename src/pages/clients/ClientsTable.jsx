@@ -4,10 +4,11 @@ import TierBadge from '@/components/TierBadge'
 import { PlatformStack } from '@/components/PlatformIcon'
 import IndustryBadge from './IndustryBadge'
 import { engagementText } from '@/lib/domain/clientEngagement'
-import { ClientAvatar, NextPost, PipelineSummary } from './clientDisplay'
+import { ClientAvatar, NextPost, PipelineSummary, WorkflowBar } from './clientDisplay'
+import { workflowTotal } from '@/lib/domain/clientStatus'
 
-// Six columns, each answering one question about the Client: who, what
-// field, what kind of deal, what is moving, when the next post goes out,
+// Six columns, each answering one question about the Client: who, what is
+// moving, when the next post goes out, what field, what kind of deal,
 // and where they post. Totals and margin live
 // in the Client's own realm.
 const COLUMNS = [
@@ -24,6 +25,27 @@ const COLUMNS = [
     ),
   },
   {
+    header: 'Pipeline',
+    icon: Workflow,
+    // The card's bar, then only what is stalled, so the row reads like the card.
+    render: (c) => {
+      const pipeline = c.pipeline || {}
+      if (workflowTotal(pipeline) === 0) return null
+      return (
+        <div className="flex min-w-0 items-center gap-3">
+          <WorkflowBar pipeline={pipeline} className="w-24 shrink-0" />
+          <PipelineSummary pipeline={pipeline} urgentOnly />
+        </div>
+      )
+    },
+  },
+  {
+    header: 'Next post',
+    icon: CalendarClock,
+    width: '170px',
+    render: (c) => <NextPost at={c.pipeline?.next_post_at} />,
+  },
+  {
     header: 'Industry',
     icon: Tag,
     width: '150px',
@@ -37,17 +59,6 @@ const COLUMNS = [
       const text = engagementText(c)
       return text ? <span className="text-foreground">{text}</span> : null
     },
-  },
-  {
-    header: 'Pipeline',
-    icon: Workflow,
-    render: (c) => <PipelineSummary pipeline={c.pipeline || {}} />,
-  },
-  {
-    header: 'Next post',
-    icon: CalendarClock,
-    width: '170px',
-    render: (c) => <NextPost at={c.pipeline?.next_post_at} />,
   },
   {
     header: 'Platforms',

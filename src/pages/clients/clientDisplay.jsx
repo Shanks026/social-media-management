@@ -2,7 +2,9 @@ import { differenceInCalendarDays } from 'date-fns'
 import { formatDate, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { getUrgencyStatus } from '@/lib/client-helpers'
+import { WORKFLOW_KEYS } from '@/lib/domain/clientStatus'
 import { statusTone } from '@/lib/statusTone'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 
 // Shared pieces of the Clients list, so the table and the card grid say the
 // same thing the same way.
@@ -69,6 +71,54 @@ export function PipelineSummary({ pipeline = {}, max = 2, urgentOnly = false, em
       ))}
       {rest > 0 && <span className="text-xs tabular-nums text-muted-foreground">+{rest}</span>}
     </span>
+  )
+}
+
+// One continuous bar for the deliverable workflow, Attio style: a thin muted
+// track with a rounded segment per stage, in workflow order, sized by count
+// and coloured by the shared status tones. Hovering it opens the breakdown:
+// every stage with its count, so the colours never need guessing.
+const BAR_STAGES = WORKFLOW_KEYS.map((key) => PIPELINE_STAGES.find((s) => s.key === key))
+
+export function WorkflowBar({ pipeline = {}, className }) {
+  const stages = BAR_STAGES.map((s) => ({ ...s, n: pipeline[s.key] || 0 }))
+  const total = stages.reduce((n, s) => n + s.n, 0)
+  return (
+    <HoverCard openDelay={150} closeDelay={80}>
+      <HoverCardTrigger asChild>
+        {/* An invisible ::before widens the hover target past the 4px bar
+            without taking space, so the card keeps its height. Each segment
+            keeps a minimum width so a stage with 1 among 30 still reads. */}
+        <div
+          className={cn(
+            "relative flex h-1 w-full cursor-default gap-[3px] rounded-full bg-muted before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']",
+            className,
+          )}
+        >
+          {stages
+            .filter((s) => s.n > 0)
+            .map((s) => (
+              <div key={s.key} className={cn('h-full min-w-2 rounded-full', s.tone.dot)} style={{ flexGrow: s.n }} />
+            ))}
+        </div>
+      </HoverCardTrigger>
+      {/* Portalled, but React still bubbles its clicks to the card or row. */}
+      <HoverCardContent align="start" className="w-56 p-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b px-3 py-2 text-xs">
+          <span className="font-medium text-foreground">Workflow</span>
+          <span className="tabular-nums text-muted-foreground">{total} {total === 1 ? 'deliverable' : 'deliverables'}</span>
+        </div>
+        <ul className="space-y-1.5 px-3 py-2.5">
+          {stages.map((s) => (
+            <li key={s.key} className={cn('flex items-center gap-2 text-[13px]', s.n === 0 && 'text-muted-foreground')}>
+              <span className={cn('size-2 shrink-0 rounded-full', s.n > 0 ? s.tone.dot : 'bg-muted-foreground/30')} />
+              <span className="flex-1 truncate">{s.label}</span>
+              <span className="tabular-nums">{s.n}</span>
+            </li>
+          ))}
+        </ul>
+      </HoverCardContent>
+    </HoverCard>
   )
 }
 

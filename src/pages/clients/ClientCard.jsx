@@ -3,38 +3,13 @@ import TierBadge from '@/components/TierBadge'
 import { PlatformStack } from '@/components/PlatformIcon'
 import IndustryBadge from './IndustryBadge'
 import { clientTypeLabel } from '@/lib/domain/clientEngagement'
-import { ClientAvatar, NextPost, PIPELINE_STAGES, PipelineSummary } from './clientDisplay'
-
-// One continuous bar for the deliverable workflow, Attio style: a thin muted
-// track with a rounded segment per stage, in workflow order, sized by count
-// and coloured by the shared status tones. Under it, chips name only what is
-// stalled (awaiting approval, needs revision), so the card says in words what
-// the colours mean. Hover the bar for every count.
-const BAR_ORDER = ['drafts', 'pending', 'revisions', 'approved', 'scheduled']
-
-function WorkflowBar({ pipeline }) {
-  const stages = BAR_ORDER.map((key) => PIPELINE_STAGES.find((s) => s.key === key)).map((s) => ({
-    ...s,
-    n: pipeline[s.key] || 0,
-  }))
-  const summary = stages.map((s) => `${s.label}: ${s.n}`).join(', ')
-  return (
-    <div className="flex h-1 w-full gap-[3px] rounded-full bg-muted" title={summary} aria-label={summary}>
-      {stages
-        .filter((s) => s.n > 0)
-        .map((s) => (
-          <div key={s.key} className={cn('h-full rounded-full', s.tone.dot)} style={{ flexGrow: s.n }} />
-        ))}
-    </div>
-  )
-}
-
-const total = (pipeline) => BAR_ORDER.reduce((n, key) => n + (pipeline[key] || 0), 0)
+import { ClientAvatar, NextPost, PipelineSummary, WorkflowBar } from './clientDisplay'
+import { workflowTotal } from '@/lib/domain/clientStatus'
 
 export default function ClientCard({ client, onOpen }) {
   const pipeline = client.pipeline || {}
   const type = clientTypeLabel(client.client_type)
-  const inWorkflow = total(pipeline)
+  const inWorkflow = workflowTotal(pipeline)
 
   return (
     <button
