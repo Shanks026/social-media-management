@@ -51,7 +51,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Prospects** (`/prospects`). Pre-client leads; stage list in `src/lib/domain/prospectStatus.js`, shown with `StatusBadge`. "Convert to Client" opens `CreateClientPage` with `state.fromProspect` and sets `converted_client_id`.
 
-**Proposals** (`src/api/proposals.js`). Statuses in `src/lib/domain/proposalStatus.js`; `EXPIRED` is display-only, computed from `valid_until`. Public review at `/proposal/:token`. Creation stops at `proposals_limit`.
+**Proposals** (`src/api/proposals.js`). Statuses in `src/lib/domain/proposalStatus.js`; `EXPIRED` is display-only, computed from `valid_until`. Public review at `/proposal/:token`. Creation stops at `proposals_limit` (Proposals that aren't ARCHIVED; Ignite 10), enforced by the `enforce_proposal_limit` trigger (#255); `useProposalLimit()` only mirrors it for the counter and the upgrade prompt.
 
 **Tasks** (`/tasks`, `src/api/tasks.js`). Status moves through the `update_task_status` RPC. `client_id` is nullable ("General"); `task_posts` links any number of deliverables from any client. `createTask` / `updateTask` take `post_ids`. Assignment needs `canAssignTasks`. Feature doc: `documentation/features/feature-task-linking.md`.
 

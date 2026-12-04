@@ -13,7 +13,6 @@ import {
   useProposal,
   useCreateProposal,
   useUpdateProposal,
-  ProposalLimitError,
 } from '@/api/proposals'
 import { useSubscription } from '@/api/useSubscription'
 import { cn } from '@/lib/utils'
@@ -280,7 +279,8 @@ export function ProposalDialog({
       onOpenChange(false)
       onSuccess?.()
     } catch (err) {
-      if (err instanceof ProposalLimitError || err.code === 'PROPOSAL_LIMIT_REACHED') {
+      // The database refused at the Plan's limit (#255): offer the upgrade.
+      if (err?.key === 'plan_limit:proposals') {
         onOpenChange(false)
         onUpgradeNeeded?.()
       } else {

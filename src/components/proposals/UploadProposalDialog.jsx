@@ -14,7 +14,6 @@ import {
   useCreateProposal,
   useUpdateProposal,
   uploadProposalFile,
-  ProposalLimitError,
 } from '@/api/proposals'
 import { resolveWorkspace } from '@/lib/workspace'
 import { cn } from '@/lib/utils'
@@ -221,7 +220,8 @@ export function UploadProposalDialog({
       navigate(`/proposals/${proposal.id}`)
     } catch (err) {
       setUploadProgress(null)
-      if (err instanceof ProposalLimitError) {
+      // The database refused at the Plan's limit (#255): offer the upgrade.
+      if (err?.key === 'plan_limit:proposals') {
         onOpenChange(false)
         onUpgradeNeeded?.()
       } else {
