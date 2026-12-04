@@ -19,7 +19,6 @@
 -- role identifier: isOwner
 -- role identifier: isAdmin
 -- role identifier: isTeamMember
--- known gap: canCreateClients (#276)
 -- known gap: canCreateCampaigns (#277)
 -- known gap: canEditWorkspace (#278)
 -- known gap: reports (#279)
@@ -103,6 +102,11 @@ INSERT INTO public.t275_owner_only VALUES (1);
 DROP TABLE public.t275_admin_only, public.t275_owner_only;
 
 -- ── The capabilities ──────────────────────────────────────────────────────
+
+-- capability: canCreateClients
+SELECT pg_temp.capability('canCreateClients',
+  $q$INSERT INTO clients (name, status, user_id, email)
+     VALUES ('Contract client', 'ACTIVE', '11111111-1111-4111-8111-111111111111', 'c@example.com')$q$);
 
 -- capability: finance
 SELECT pg_temp.capability('finance',
