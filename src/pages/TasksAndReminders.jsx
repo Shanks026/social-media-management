@@ -9,7 +9,8 @@ import {
 } from '@tanstack/react-table'
 import {
   DndContext,
-  closestCenter,
+  DragOverlay,
+  pointerWithin,
   PointerSensor,
   useSensor,
   useSensors,
@@ -22,7 +23,6 @@ import {
   Columns3,
   List,
   ChevronDown,
-  ChevronRight,
   Check,
   ArrowUpDown,
   ArrowUp,
@@ -70,6 +70,7 @@ import { usePermissions } from '@/api/usePermissions'
 import TaskDialog from '@/components/tasks/TaskDialog'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import TaskCard from '@/components/tasks/TaskCard'
+import StatusBadge from '@/components/StatusBadge'
 import { taskStatusCfg, taskPriorityCfg } from '@/components/tasks/taskPresentation'
 import { PRIORITIES, STATUSES as TASK_STATUSES } from '@/lib/domain/taskStatus'
 import { MemberAvatar } from '@/components/MemberAvatar'
@@ -110,117 +111,144 @@ function SortableColHeader({ column, label }) {
   )
 }
 
-// --- Kanban: Draggable Card Wrapper ---
+// --- Kanban ---
+//
+// Attio-style board: soft grey lanes with no border, a status tag and a
+// count in each header, flat cards. Micro-interactions, all motion-safe:
+// cards fade up as they arrive (staggered on first paint, and again when
+// dropped into a new lane), the dragged card lifts in an overlay (slight
+// tilt, shadow) while its slot stays as a dashed ghost, the lane under the
+// pointer tints and rings, and a lane's count pops when it changes.
 
-function DraggableCard({ id, children }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id })
+const LANES = [
+  { id: 'TODO' },
+  { id: 'IN_PROGRESS' },
+  { id: 'COMPLETED' },
+  { id: 'ARCHIVED', collapsible: true },
+]
 
-  const style = transform
-    ? {
-        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-        zIndex: 50,
-      }
-    : undefined
+function DraggableCard({ id, index, children }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id })
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...attributes}
       {...listeners}
+      style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
       className={cn(
-        'cursor-grab active:cursor-grabbing touch-none',
-        isDragging && 'opacity-40',
+        'relative cursor-grab touch-none rounded-lg active:cursor-grabbing',
+        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 motion-safe:fill-mode-both',
+        'transition-transform duration-150 motion-safe:hover:-translate-y-px',
       )}
     >
-      {children}
+      {/* While dragging, the card stays as a dashed ghost of its slot. */}
+      {/* Solid behind the card: its hover fill is translucent, and the lane is grey. */}
+      <div className={cn('rounded-lg bg-background transition-opacity duration-150', isDragging && 'opacity-0')}>{children}</div>
+      {isDragging && (
+        <div className="absolute inset-0 rounded-lg border border-dashed border-border bg-muted/60" />
+      )}
     </div>
   )
 }
 
-// --- Kanban: Column ---
-
-function KanbanColumn({
-  id,
-  title,
-  count,
-  accentClass,
-  children,
-  collapsible,
-}) {
+function KanbanColumn({ id, count, collapsible, children }) {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ?? false)
   const { setNodeRef, isOver } = useDroppable({ id })
+  const label = taskStatusCfg(id).label
 
   return (
     <div
       ref={setNodeRef}
       className={cn(
-        'flex flex-col rounded-xl border bg-muted/20 transition-colors min-h-75',
-        isOver && 'ring-2 ring-primary/40 bg-primary/5 border-primary/30',
+        'flex min-h-75 flex-col rounded-xl bg-muted/50 ring-1 ring-transparent transition-[background-color,box-shadow] duration-200',
+        isOver && 'bg-muted ring-foreground/15',
       )}
     >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-        <div className="flex items-center gap-2">
-          <span className={cn('size-2 rounded-full shrink-0', accentClass)} />
-          <span className="text-sm font-semibold text-foreground">{title}</span>
-          <span className="text-[11px] bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-medium min-w-5 text-center">
+      <div className="flex h-11 items-center justify-between gap-2 px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <StatusBadge entity="task" status={id} />
+          <span
+            key={count}
+            className="text-xs tabular-nums text-muted-foreground motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-200"
+          >
             {count}
           </span>
         </div>
         {collapsible && (
           <button
+            type="button"
             onClick={() => setIsCollapsed((v) => !v)}
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={isCollapsed ? `Show ${label}` : `Hide ${label}`}
+            aria-expanded={!isCollapsed}
+            className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
           >
-            {isCollapsed ? (
-              <ChevronRight size={16} />
-            ) : (
-              <ChevronDown size={16} />
-            )}
+            <ChevronDown className={cn('size-4 transition-transform duration-200', isCollapsed && '-rotate-90')} />
           </button>
         )}
       </div>
 
-      {!isCollapsed && (
-        <div className="flex-1 p-3 space-y-3">
+      {isCollapsed ? (
+        <p className="px-3 pb-3 text-xs text-muted-foreground">
+          {count} {count === 1 ? 'task' : 'tasks'} hidden. Drop here to archive.
+        </p>
+      ) : (
+        <div className="flex flex-1 flex-col gap-2 px-2 pb-2">
           {children}
           {count === 0 && (
-            <div className="flex items-center justify-center h-24 text-xs text-muted-foreground/50 italic">
+            <div
+              className={cn(
+                'flex h-24 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground transition-colors duration-200',
+                isOver ? 'border-foreground/25 bg-background/60 text-foreground' : 'border-border',
+              )}
+            >
               Drop tasks here
             </div>
           )}
-        </div>
-      )}
-
-      {isCollapsed && (
-        <div className="px-4 py-2 text-xs text-muted-foreground/40 italic">
-          {count} task{count !== 1 ? 's' : ''} · drop here to archive
         </div>
       )}
     </div>
   )
 }
 
-// --- Kanban View ---
-
 function KanbanTasksView({ tasks, clientMap, campaignMap, memberMap, currentUserId }) {
   const { mutate: updateStatus } = useUpdateTaskStatus()
+  const [activeId, setActiveId] = useState(null)
+  const [overId, setOverId] = useState(null)
+  // Moves made by a drop, applied at once so the card lands in its new lane
+  // on the same frame. The cache catches up a tick later (the hook's
+  // optimistic update awaits cancelQueries); each entry clears once the
+  // mutation settles, by which time the cache agrees or has rolled back.
+  const [moves, setMoves] = useState({})
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   )
 
-  const todoTasks      = tasks.filter((t) => t.status === 'TODO')
-  const inProgressTasks = tasks.filter((t) => t.status === 'IN_PROGRESS')
-  const completedTasks = tasks.filter((t) => t.status === 'COMPLETED')
-  const archivedTasks  = tasks.filter((t) => t.status === 'ARCHIVED')
+  const statusOf = (t) => moves[t.id] ?? t.status
+  const byStatus = (status) => tasks.filter((t) => statusOf(t) === status)
+  const activeTask = activeId ? tasks.find((t) => t.id === activeId) : null
+  // Dropping into another lane: no animation back to the old slot, the card
+  // simply lands where it was dropped. Dropping in place or outside a lane
+  // keeps the short settle animation.
+  const movingAcross = activeTask && overId && overId !== statusOf(activeTask)
+  const cardProps = { clientMap, campaignMap, memberMap, currentUserId }
 
   function handleDragEnd(event) {
+    setActiveId(null)
+    setOverId(null)
     const { active, over } = event
     if (!over) return
     const newStatus = over.id
     const task = tasks.find((t) => t.id === active.id)
-    if (!task || task.status === newStatus) return
+    if (!task || statusOf(task) === newStatus) return
+
+    setMoves((m) => ({ ...m, [task.id]: newStatus }))
+    const clearMove = () =>
+      setMoves((m) => {
+        const next = { ...m }
+        delete next[task.id]
+        return next
+      })
 
     // Optimistic: the hook moves the card in every cached list at once and
     // rolls back if the update fails.
@@ -229,6 +257,7 @@ function KanbanTasksView({ tasks, clientMap, campaignMap, memberMap, currentUser
       {
         onSuccess: () => toast.success(`Moved to ${taskStatusCfg(newStatus).label}`),
         onError: (err) => toast.error('Failed to update: ' + err.message),
+        onSettled: clearMove,
       },
     )
   }
@@ -236,63 +265,38 @@ function KanbanTasksView({ tasks, clientMap, campaignMap, memberMap, currentUser
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={pointerWithin}
+      onDragStart={({ active }) => setActiveId(active.id)}
+      onDragOver={({ over }) => setOverId(over?.id ?? null)}
+      onDragCancel={() => {
+        setActiveId(null)
+        setOverId(null)
+      }}
       onDragEnd={handleDragEnd}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
-        <KanbanColumn
-          id="TODO"
-          title="To Do"
-          count={todoTasks.length}
-          accentClass="bg-blue-500"
-        >
-          {todoTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
-
-        <KanbanColumn
-          id="IN_PROGRESS"
-          title="In Progress"
-          count={inProgressTasks.length}
-          accentClass="bg-amber-500"
-        >
-          {inProgressTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
-
-        <KanbanColumn
-          id="COMPLETED"
-          title="Completed"
-          count={completedTasks.length}
-          accentClass="bg-emerald-500"
-        >
-          {completedTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
-
-        <KanbanColumn
-          id="ARCHIVED"
-          title="Archived"
-          count={archivedTasks.length}
-          accentClass="bg-zinc-400"
-          collapsible
-        >
-          {archivedTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
+      <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {LANES.map((lane) => {
+          const laneTasks = byStatus(lane.id)
+          return (
+            <KanbanColumn key={lane.id} id={lane.id} count={laneTasks.length} collapsible={lane.collapsible}>
+              {laneTasks.map((task, i) => (
+                <DraggableCard key={task.id} id={task.id} index={i}>
+                  <TaskCard task={task} {...cardProps} />
+                </DraggableCard>
+              ))}
+            </KanbanColumn>
+          )
+        })}
       </div>
+
+      {/* The lifted card follows the pointer above everything else. */}
+      <DragOverlay dropAnimation={movingAcross ? null : { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
+        {activeTask ? (
+          <div className="cursor-grabbing rounded-lg bg-background shadow-xl ring-1 ring-black/5 motion-safe:rotate-[1.5deg] motion-safe:scale-[1.02] motion-safe:transition-transform">
+            <TaskCard task={activeTask} {...cardProps} />
+          </div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   )
 }
@@ -894,7 +898,7 @@ export default function TasksAndReminders() {
           view === 'table' ? (
             <TasksTableView tasks={[]} isLoading clientMap={{}} memberMap={{}} currentUserId={currentUserId} />
           ) : (
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))]">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))]">
               {[...Array(8)].map((_, i) => (
                 <div key={i} className="rounded-xl border bg-card shadow-sm overflow-hidden">
                   <div className="p-4 space-y-3">
@@ -970,7 +974,7 @@ export default function TasksAndReminders() {
             currentUserId={currentUserId}
           />
         ) : (
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))]">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))]">
             {displayTasks.map((task) => (
               <TaskCard
                 key={task.id}
