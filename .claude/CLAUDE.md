@@ -45,7 +45,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 **Documents** (`DocumentsTab`). Private bucket, signed URLs, per-client, optional collections. Storage usage (`agency_usage.current_storage_used`) is maintained by a trigger on `storage.objects`; `enforce_storage_limit` refuses an upload that would pass `max_storage_bytes` (#257). The Storage API hides the key ("database error, code: P0001"), so `readRefusal()` reads a refused upload as `plan_limit:storage`; every upload in `src/api` throws `asReadableError`.
 
-**Finance** (`/finance`, `src/pages/finance/`). Invoices with PDF, expenses, ledger, expense subscriptions. **Billing** (`/billing`) is the agency's own Tercero subscription, separate from Finance.
+**Finance** (`/finance`, `src/pages/finance/`). Invoices with PDF, expenses, ledger, expense subscriptions. Invoice fields lock by status in the database (#282): the `enforce_invoice_field_locks` and `enforce_invoice_item_locks` triggers refuse `field_locked:<field>` (Sent/Overdue: client, issue date, line items fixed; Paid/Void: nothing changes), reading `invoice_editable_fields(status)`, which `editableFields()` mirrors. **Billing** (`/billing`) is the agency's own Tercero subscription, separate from Finance.
 
 **Team** (`/team`, `src/api/team.js`, `src/components/team/`). Owner-only invites by link (`/join/:token`), enforced in `agency_invites` RLS. Seats (`max_team_members`, active Members) are checked by the database when an invite is created (`enforce_seat_limit`) and again in `join_team`; both raise `plan_limit:seats` (#256). `team.js` owns the invite defaults every caller shares. Roles and access: `documentation/features/rbac-team-roles.md`. Realtime hooks there invalidate only.
 
