@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSubscription } from '@/api/useSubscription'
+import { toMoney } from '@/lib/domain/workspaceCurrency'
 import {
-  DEFAULT_MONEY,
   currencySymbol,
   formatAxisCurrency,
   formatCompactCurrency,
@@ -22,8 +22,7 @@ import {
  */
 export function useWorkspaceMoney() {
   const { data: sub } = useSubscription()
-  const currency = sub?.currency || DEFAULT_MONEY.currency
-  const locale = sub?.locale || DEFAULT_MONEY.locale
+  const { currency, locale } = toMoney(sub)
 
   return useMemo(() => {
     const money = { currency, locale }

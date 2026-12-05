@@ -51,6 +51,18 @@ const LOCALE_LABELS = {
   'en-CA': 'Canadian (123,456.78)',
 }
 
+/**
+ * The { currency, locale } the money formatters take, read off any row that
+ * carries them (the Agency profile, the public proposal). A missing row or
+ * value falls back to the defaults above, one at a time.
+ */
+export function toMoney(row) {
+  return {
+    currency: row?.currency || DEFAULT_CURRENCY,
+    locale: row?.locale || DEFAULT_LOCALE,
+  }
+}
+
 export function suggestedLocale(currency) {
   return SUGGESTED_LOCALE[currency] ?? DEFAULT_LOCALE
 }
