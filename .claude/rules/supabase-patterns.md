@@ -104,7 +104,7 @@ The Admin portal (a separate repo) owns the `admin` schema: its prospect CRM tab
 
 A Workspace's agency data is split by who may write it (spec #232; terms in `GLOSSARY.md`), one row per Workspace keyed by the Owner's `user_id`:
 
-- `agency_profile`: name, logos, contact details, invoice signatory. Members UPDATE it; the signatory columns are Owner-only by trigger.
+- `agency_profile`: name, logos, contact details, invoice signatory. Only the Owner UPDATEs it (`refuse_writes_unless_owner`, #278; Admins and Members get `not_allowed`); the signatory columns are also Owner-only by their own trigger.
 - `agency_plan`: Plan, limits, feature flags, trial/subscription dates, `scheduled_for_deletion_at`. No user writes: only DEFINER functions, edge functions (service role) and `admin.admin_update_subscription`.
 - `agency_usage`: `current_storage_used` (kept by a trigger on `storage.objects`) and `next_invoice_number`, the one column users may UPDATE.
 
