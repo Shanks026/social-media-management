@@ -1,3 +1,4 @@
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useEffect, useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -95,6 +96,7 @@ export function RecurringInvoiceDialog({
   preselectedClientId,
   recurringInvoice = null,
 }) {
+  const { symbol } = useWorkspaceMoney()
   const isEditMode = !!recurringInvoice
   const { data: clientData } = useClients()
   const clients = useMemo(() => clientData?.realClients || [], [clientData])
@@ -241,7 +243,7 @@ export function RecurringInvoiceDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className={labelClass}>
-                          Amount (INR) <Required />
+                          Amount ({symbol}) <Required />
                         </FormLabel>
                         <Input
                           type="number"

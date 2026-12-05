@@ -266,6 +266,7 @@ describe('Group C — Budget Section Visibility', () => {
         analytics: { ...baseAnalytics, budget: null },
         posts: [],
         agencyName: 'Test Agency',
+        money: { currency: 'INR', locale: 'en-IN' },
         agencyLogoUrl: null,
       })
     }).not.toThrow()
@@ -332,6 +333,7 @@ describe('Group E — CampaignReportPDF', () => {
         analytics: { ...baseAnalytics, budget: 50000, total_invoiced: 20000, total_collected: 10000 },
         posts: [],
         agencyName: 'Test Agency',
+        money: { currency: 'INR', locale: 'en-IN' },
         agencyLogoUrl: null,
       })
     }).not.toThrow()
@@ -344,6 +346,7 @@ describe('Group E — CampaignReportPDF', () => {
         analytics: baseAnalytics,
         posts: [],
         agencyName: 'Test Agency',
+        money: { currency: 'INR', locale: 'en-IN' },
         agencyLogoUrl: null,
       })
     }).not.toThrow()
@@ -356,6 +359,7 @@ describe('Group E — CampaignReportPDF', () => {
         analytics: baseAnalytics,
         posts: [],
         agencyName: 'Test Agency',
+        money: { currency: 'INR', locale: 'en-IN' },
         agencyLogoUrl: 'https://example.com/logo.png',
       })
     }).not.toThrow()

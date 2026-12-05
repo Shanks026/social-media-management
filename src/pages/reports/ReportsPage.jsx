@@ -1,4 +1,5 @@
-import { formatDate, formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { formatDate } from '@/lib/format'
 import { useState, useMemo, useEffect } from 'react'
 import { Download, Loader2, Activity, Receipt, TrendingUp, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
@@ -37,6 +38,7 @@ import {
 import { ClientLogo } from '@/components/ClientLogo'
 
 export default function ReportsPage() {
+  const { formatCurrency, money } = useWorkspaceMoney()
   const { setHeader } = useHeader()
   const { data: sub } = useSubscription()
   const { data: clientData } = useClients()
@@ -77,7 +79,7 @@ export default function ReportsPage() {
     if (!report) return
     setGenerating(true)
     try {
-      await downloadClientReportPDF(report, agencyData)
+      await downloadClientReportPDF(report, agencyData, money)
       toast.success('Report generated')
     } catch (err) {
       console.error(err)

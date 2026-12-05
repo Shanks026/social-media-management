@@ -214,6 +214,10 @@ export function useSubscription() {
         signatory_name: sub.signatory_name ?? null,
         signatory_designation: sub.signatory_designation ?? null,
         signature_url: sub.signature_url ?? null,
+        // Workspace currency and locale (ADR 0013); null until the columns
+        // exist. useWorkspaceMoney() falls back to INR / en-IN.
+        currency: sub.currency ?? null,
+        locale: sub.locale ?? null,
 
         storage_display: {
           usage_value: usageVal,

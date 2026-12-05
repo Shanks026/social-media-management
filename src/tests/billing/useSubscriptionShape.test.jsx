@@ -218,6 +218,8 @@ const EXPECTED = {
   signatory_name: 'Owner',
   signatory_designation: 'Founder',
   signature_url: null,
+  currency: null,
+  locale: null,
   storage_display: {
     usage_value: '500.0',
     usage_unit: 'MB',

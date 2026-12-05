@@ -1,3 +1,4 @@
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -85,6 +86,7 @@ export function AddTransactionDialog({
   // Receives prefill: { clientId, category, amount, description }
   onCreateInvoice = null,
 }) {
+  const { symbol } = useWorkspaceMoney()
   const { data: clientData, isLoading: isLoadingClients } = useClients()
   const clients = clientData?.realClients || []
   const internalAccount = clientData?.internalAccount
@@ -280,7 +282,7 @@ export function AddTransactionDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Amount (₹) <span className="text-destructive">*</span>
+                        Amount ({symbol}) <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input placeholder="0.00" {...field} />

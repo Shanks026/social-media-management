@@ -10,7 +10,7 @@ function addressLines(addr) {
  * A pure HTML/JSX live invoice preview.
  * Mirrors InvoicePDF.jsx — used in both Create and Edit invoice dialogs.
  */
-export default function HTMLInvoicePreview({ invoice, agency = {} }) {
+export default function HTMLInvoicePreview({ invoice, agency = {}, money }) {
   const items = invoice.items || []
 
   const isWhitelabel =
@@ -83,9 +83,9 @@ export default function HTMLInvoicePreview({ invoice, agency = {} }) {
             {item.description || 'Line item'}
           </div>
           <div className="w-14 text-center text-[12px] text-[#111827]">{item.quantity || 1}</div>
-          <div className="w-24 text-right text-[12px] text-[#111827]">{formatCurrency(item.unit_price, { display: 'code' })}</div>
+          <div className="w-24 text-right text-[12px] text-[#111827]">{formatCurrency(item.unit_price, money, { display: 'code' })}</div>
           <div className="w-28 text-right text-[12px] text-[#111827]">
-            {formatCurrency((item.quantity || 1) * (item.unit_price || 0), { display: 'code' })}
+            {formatCurrency((item.quantity || 1) * (item.unit_price || 0), money, { display: 'code' })}
           </div>
         </div>
       ))}
@@ -93,7 +93,7 @@ export default function HTMLInvoicePreview({ invoice, agency = {} }) {
       {/* Total */}
       <div className="flex justify-between items-center pt-5">
         <p className="text-[13px] font-semibold text-[#111827]">Total Amount</p>
-        <p className="text-[22px] font-bold tracking-tight text-[#111827]">{formatCurrency(invoice.total, { display: 'code' })}</p>
+        <p className="text-[22px] font-bold tracking-tight text-[#111827]">{formatCurrency(invoice.total, money, { display: 'code' })}</p>
       </div>
 
       {/* Notes */}

@@ -1,3 +1,4 @@
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -75,6 +76,7 @@ export function AddSubscriptionDialog({
   editingData = null,
   defaultClientId = null,
 }) {
+  const { symbol } = useWorkspaceMoney()
   const { mutate: createExpense, isPending: isCreating } = useCreateExpense()
   const { mutate: updateExpense, isPending: isUpdating } = useUpdateExpense()
 
@@ -196,7 +198,7 @@ export function AddSubscriptionDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Cost (₹) <span className="text-destructive">*</span>
+                      Cost ({symbol}) <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input type="number" {...field} />

@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useState, useMemo } from 'react'
 import { format, isBefore, startOfToday, differenceInDays } from 'date-fns'
 import {
@@ -48,6 +48,7 @@ import { cn } from '@/lib/utils'
 import { ClientLogo } from '@/components/ClientLogo'
 
 export default function SubscriptionsTab() {
+  const { formatCurrency } = useWorkspaceMoney()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState(null)
   const [filterMode, setFilterMode] = useState('ALL')
