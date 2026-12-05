@@ -127,5 +127,24 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 
+-- ── #298: the public Proposal link carries the currency and locale ────────
+SELECT pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+SELECT set_config('tercero.proposal_transition', 'on', true); -- fixture in a non-DRAFT status (#281)
+INSERT INTO proposals (agency_user_id, title, status, share_token) VALUES
+  ('11111111-1111-4111-8111-111111111111', 'Priced in dollars', 'SENT', 'prop-298-currency');
+SELECT set_config('tercero.proposal_transition', '', true);
+UPDATE agency_profile SET currency = 'USD', locale = 'en-US'
+WHERE user_id = '11111111-1111-4111-8111-111111111111';
+
+SELECT set_config('request.jwt.claims', '', true);
+SET LOCAL ROLE anon;
+DO $$ BEGIN
+  IF (SELECT currency || '/' || locale FROM public.get_proposal_by_token('prop-298-currency'))
+     IS DISTINCT FROM 'USD/en-US' THEN
+    RAISE EXCEPTION 'FAIL: anon get_proposal_by_token did not return the Workspace currency and locale';
+  END IF;
+END $$;
+RESET ROLE;
+
 ROLLBACK;
 \echo 'workspace_currency: all assertions passed'
