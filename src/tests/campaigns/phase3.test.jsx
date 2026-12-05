@@ -417,6 +417,11 @@ vi.mock('@/components/misc/header-context', () => ({
 vi.mock('@/api/useSubscription', () => ({
   useSubscription: vi.fn().mockReturnValue({ data: { agency_name: 'Test Agency', logo_url: null } }),
 }))
+// An Owner unless a test says otherwise; the review link is Owner/Admin (#280).
+vi.mock('@/api/usePermissions', async () => {
+  const { resolveCapabilities } = await import('@/lib/permissions')
+  return { usePermissions: vi.fn(() => resolveCapabilities({ role: 'owner', permissions: {} })) }
+})
 
 const baseCampaignRow = {
   id: 'camp-1',
@@ -427,7 +432,17 @@ const baseCampaignRow = {
   start_date: null,
   end_date: null,
   budget: null,
-  review_token: 'campaign-review-token-abc',
+}
+
+let createLink
+async function stubReviewLink(token = 'campaign-review-token-abc') {
+  const campaigns = await import('@/api/campaigns')
+  const { usePermissions } = await import('@/api/usePermissions')
+  const { resolveCapabilities } = await import('@/lib/permissions')
+  vi.mocked(usePermissions).mockReturnValue(resolveCapabilities({ role: 'owner', permissions: {} }))
+  vi.mocked(campaigns.useCampaignReviewLink).mockReturnValue({ data: token })
+  createLink = vi.fn().mockResolvedValue('campaign-review-token-new')
+  vi.mocked(campaigns.useCreateCampaignReviewLink).mockReturnValue({ mutateAsync: createLink, isPending: false })
 }
 
 describe('Group F — Send for Approval button', () => {
@@ -438,7 +453,10 @@ describe('Group F — Send for Approval button', () => {
     await import('@/pages/campaigns/CampaignDetailPage')
   }, 30_000)
 
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    await stubReviewLink()
+  })
 
   it('shows Share Review Link button when PENDING_APPROVAL posts exist', async () => {
     const campaigns = await import('@/api/campaigns')
@@ -482,12 +500,12 @@ describe('Group F — Send for Approval button', () => {
     expect(screen.queryByRole('button', { name: /send for approval/i })).not.toBeInTheDocument()
   })
 
-  it('hides Share Review Link button when campaign.review_token is null', async () => {
+  it('shows Send for Approval locked for a Member (#280)', async () => {
     const campaigns = await import('@/api/campaigns')
-    vi.mocked(campaigns.useCampaign).mockReturnValue({
-      data: { ...baseCampaignRow, review_token: null },
-      isLoading: false,
-    })
+    const { usePermissions } = await import('@/api/usePermissions')
+    const { resolveCapabilities } = await import('@/lib/permissions')
+    vi.mocked(usePermissions).mockReturnValue(resolveCapabilities({ role: 'member', permissions: {} }))
+    vi.mocked(campaigns.useCampaign).mockReturnValue({ data: baseCampaignRow, isLoading: false })
     vi.mocked(campaigns.useCampaignAnalytics).mockReturnValue({ data: { total_posts: 1, published_posts: 0, on_time_posts: 0, avg_approval_days: null, platform_distribution: {}, budget: null, total_invoiced: 0, total_collected: 0 }, isLoading: false })
     vi.mocked(campaigns.useCampaignInvoices).mockReturnValue({ data: [], isLoading: false })
     const { useGlobalPosts } = await import('@/api/useGlobalPosts')
@@ -503,7 +521,33 @@ describe('Group F — Send for Approval button', () => {
       { wrapper: createWrapper() },
     )
 
-    expect(screen.queryByRole('button', { name: /send for approval/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /send for approval/i })).toBeDisabled()
+    // A Member never asks for the link.
+    expect(campaigns.useCampaignReviewLink).toHaveBeenCalledWith('camp-1', { enabled: false })
+  })
+
+  it('creates a link when the Campaign has none yet', async () => {
+    const campaigns = await import('@/api/campaigns')
+    await stubReviewLink(null)
+    vi.mocked(campaigns.useCampaign).mockReturnValue({ data: baseCampaignRow, isLoading: false })
+    vi.mocked(campaigns.useCampaignAnalytics).mockReturnValue({ data: { total_posts: 1, published_posts: 0, on_time_posts: 0, avg_approval_days: null, platform_distribution: {}, budget: null, total_invoiced: 0, total_collected: 0 }, isLoading: false })
+    vi.mocked(campaigns.useCampaignInvoices).mockReturnValue({ data: [], isLoading: false })
+    const { useGlobalPosts } = await import('@/api/useGlobalPosts')
+    vi.mocked(useGlobalPosts).mockReturnValue({ data: [{ id: 'p1', status: 'PENDING_APPROVAL', campaign_id: 'camp-1', title: 'Post', platform: [], target_date: null, media_urls: [] }], isLoading: false })
+
+    const CampaignDetailPage = (await import('@/pages/campaigns/CampaignDetailPage')).default
+    render(
+      <MemoryRouter initialEntries={['/campaigns/camp-1']}>
+        <Routes>
+          <Route path="/campaigns/:campaignId" element={<CampaignDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: createWrapper() },
+    )
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /send for approval/i })))
+    expect(createLink).toHaveBeenCalledWith('camp-1')
+    expect(screen.getByDisplayValue(/\/campaign-review\/campaign-review-token-new$/)).toBeInTheDocument()
   })
 
   it('copies the review URL from the Send for Approval dialog', async () => {
