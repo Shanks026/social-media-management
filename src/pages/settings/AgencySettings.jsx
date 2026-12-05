@@ -51,6 +51,7 @@ import {
 
 import { platformById, platformLogo } from '@/lib/domain/platforms'
 import HorizontalLogoCropDialog from '@/components/HorizontalLogoCropDialog'
+import WorkspaceMoneySettings from './WorkspaceMoneySettings'
 
 
 export default function AgencySettings() {
@@ -498,6 +499,10 @@ export default function AgencySettings() {
 
         <Separator className="opacity-50" />
 
+        <WorkspaceMoneySettings />
+
+        <Separator className="opacity-50" />
+
         {/* Section: Platforms */}
         <section className="space-y-6">
           <div className="space-y-1">
@@ -792,6 +797,10 @@ export default function AgencySettings() {
               </div>
             </div>
           </section>
+
+          <Separator className="opacity-50" />
+
+          <WorkspaceMoneySettings />
 
           <Separator className="opacity-50" />
 

@@ -8,6 +8,7 @@ import { asReadableError } from '@/api/refusal'
 import { resolveWorkspace } from '@/lib/workspace'
 import { useApiMutation } from '@/api/mutation'
 import { clientKeys, subscriptionKeys } from '@/api/queryKeys'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/domain/workspaceCurrency'
 
 /**
  * The Workspace's profile, plan and usage as one object with the old
@@ -80,6 +81,9 @@ export async function completeAgencyOnboarding(payload) {
         signatory_name: payload.signatory_name || null,
         signatory_designation: payload.signatory_designation || null,
         signature_url: payload.signature_url || null,
+        // Workspace currency and locale (ADR 0013, #297).
+        currency: payload.currency || DEFAULT_CURRENCY,
+        locale: payload.locale || DEFAULT_LOCALE,
         updated_at: new Date().toISOString(),
       },
     )
@@ -371,6 +375,20 @@ export async function saveInvoiceSignatory({ name, designation, signatureUrl }) 
   if (error) throw error
 }
 
+/**
+ * The Workspace currency and locale (ADR 0013, #297). Owner-only: the database
+ * refuses anyone else (`refuse_writes_unless_owner`). Changing the currency
+ * relabels amounts; nothing is converted.
+ */
+export async function saveWorkspaceMoney({ currency, locale }) {
+  const { workspaceUserId } = await resolveWorkspace()
+  const { error } = await supabase
+    .from('agency_profile')
+    .update({ currency, locale, updated_at: new Date().toISOString() })
+    .eq('user_id', workspaceUserId)
+  if (error) throw error
+}
+
 /** Ask the Tercero team for a plan renewal or upgrade (an email to them). */
 export async function requestPlanChange(request) {
   const { error } = await supabase.functions.invoke('send-renewal-request', { body: request })
@@ -411,4 +429,8 @@ export function useSaveHorizontalLogo(options) {
 
 export function useSaveInvoiceSignatory(options) {
   return useApiMutation(saveInvoiceSignatory, invalidateAgency, options)
+}
+
+export function useSaveWorkspaceMoney(options) {
+  return useApiMutation(saveWorkspaceMoney, invalidateAgency, options)
 }
