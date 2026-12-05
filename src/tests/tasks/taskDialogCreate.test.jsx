@@ -95,8 +95,8 @@ describe('creating a Task', () => {
     open()
 
     await userEvent.type(titleBox(), 'Plan launch')
-    await userEvent.type(screen.getByPlaceholderText('Add a description...'), '  Cover all channels ')
-    await userEvent.click(screen.getByRole('button', { name: 'High' }))
+    await userEvent.type(screen.getByPlaceholderText('Add a description'), '  Cover all channels ')
+    await userEvent.click(screen.getByRole('radio', { name: 'High' }))
     await save()
 
     await waitFor(() => expect(inserted()).toBeDefined())

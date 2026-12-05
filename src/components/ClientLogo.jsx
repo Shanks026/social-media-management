@@ -37,7 +37,10 @@ export function ClientLogo({ client, size = 'size-5', className }) {
   return (
     <Avatar className={cn(size, radius, 'shrink-0', className)}>
       <AvatarImage src={src || undefined} alt="" className={cn(radius, 'object-cover')} />
+      {/* Decorative, like the image (alt=""): the name beside it is the label,
+          so an option reads "Globex", not "G Globex". */}
       <AvatarFallback
+        aria-hidden="true"
         className={cn(radius, 'font-semibold leading-none', TEXT[size] ?? 'text-[10px]', avatarTone({ name, id: client?.id }))}
       >
         {initials(name, { max: 1 })}

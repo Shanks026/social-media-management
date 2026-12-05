@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { filterControl, pickFilter, pickStatus } from '../toolbarHelpers'
 
 // #211: with no scope, the Documents list covers the whole workspace and the
 // Documents page is its heading (spec #208). Same seam as the other scopes.
@@ -77,9 +78,11 @@ function answerWorkspace({ docs = DOCS, collections = COLLECTIONS, plan } = {}) 
 
 const renderTab = () => renderList(<DocumentsTab />)
 
+// Status is the toolbar dropdown (its options carry a count); the rest sit
+// behind the Filter button.
 async function pick(name, option) {
-  await userEvent.click(screen.getByRole('combobox', { name }))
-  await userEvent.click(await screen.findByRole('option', { name: option }))
+  if (name === 'Status') return pickStatus(typeof option === 'string' ? new RegExp(`^${option}`) : option)
+  return pickFilter(name, option)
 }
 
 beforeEach(() => {
@@ -128,7 +131,7 @@ describe('the workspace Documents list', () => {
     expect(screen.queryByRole('tab', { name: /Ungrouped/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /New Collection/ })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+    await userEvent.click(await filterControl('Category'))
     expect(await screen.findByRole('option', { name: 'Pitch Deck' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Brand Guidelines' })).not.toBeInTheDocument()
   })
@@ -159,13 +162,14 @@ describe('the workspace Documents list', () => {
     expect(screen.queryByText('Acme')).not.toBeInTheDocument()
   })
 
-  it('clears the Client/Prospect filter with Clear filters', async () => {
+  it('clears the Client/Prospect filter from its chip', async () => {
     answerWorkspace()
     renderTab()
     await screen.findByText('Acme contract')
 
     await pick('Client or prospect', /Globex/)
-    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Client or prospect filter' }))
     expect(screen.getByText('Acme contract')).toBeInTheDocument()
   })
 
@@ -231,11 +235,11 @@ describe('the Documents page', () => {
     await screen.findByText('Acme contract')
 
     const heading = screen.getByRole('heading', { name: /^Documents/ })
-    expect(heading).toHaveTextContent('Documents 5')
+    expect(heading).toHaveTextContent(/^Documents\s*5$/)
 
     await pick('Client or prospect', /Globex/)
     await pick('Status', 'All statuses')
-    expect(heading).toHaveTextContent('Documents 5')
+    expect(heading).toHaveTextContent(/^Documents\s*5$/)
   })
 
   it('offers Upload and New Collection in the list’s toolbar, not the heading', async () => {

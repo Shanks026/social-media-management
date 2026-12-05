@@ -19,10 +19,10 @@ describe('Tabs variants', () => {
     const list = screen.getByRole('tablist')
     expect(list.getAttribute('data-variant')).toBe('underline')
     expect(list.className).toContain('border-b')
-    expect(list.className).toContain('gap-8')
+    expect(list.className).toContain('gap-6')
     for (const tab of screen.getAllByRole('tab')) {
       expect(tab.className).toContain('border-b-2')
-      expect(tab.className).toContain('text-sm')
+      expect(tab.className).toContain('text-[13px]')
     }
   })
 

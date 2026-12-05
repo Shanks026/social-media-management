@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickStatus, statusOptions } from '../toolbarHelpers'
 import { MemoryRouter, Routes, Route, useParams } from 'react-router-dom'
 import { createWrapper } from '../test-utils'
 
@@ -116,7 +117,7 @@ describe('a Client’s Proposals tab: layout', () => {
 
 describe('a Client’s Proposals tab: search', () => {
   async function searchFor(text) {
-    const box = screen.getByPlaceholderText('Search proposals...')
+    const box = screen.getByPlaceholderText('Search proposals')
     await userEvent.clear(box)
     if (text) await userEvent.type(box, text)
   }
@@ -148,7 +149,7 @@ describe('a Client’s Proposals tab: search', () => {
     await searchFor('initech')
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
-    expect(screen.getByPlaceholderText('Search proposals...')).toHaveValue('')
+    expect(screen.getByPlaceholderText('Search proposals')).toHaveValue('')
     expect(screen.getByText('Spring launch')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument()
   })
@@ -184,7 +185,7 @@ describe('a Client’s Proposals tab: row menu', () => {
     answerWorkspace(WORKSPACE)
     renderTab()
     await screen.findByText('Spring launch')
-    await userEvent.click(screen.getByRole('tab', { name: /Archived/ }))
+    await pickStatus(/^Archived/)
     await screen.findByText('Old pitch')
 
     const menu = await openMenuOf('Old pitch')
@@ -237,7 +238,7 @@ describe('a Client’s Proposals tab: empty state', () => {
     renderTab()
     await screen.findByText('Spring launch')
 
-    await userEvent.type(screen.getByPlaceholderText('Search proposals...'), 'zzz')
+    await userEvent.type(screen.getByPlaceholderText('Search proposals'), 'zzz')
     expect(screen.getByText('No proposals match your filters.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Upload a proposal' })).not.toBeInTheDocument()
   })
@@ -247,7 +248,7 @@ describe('a Client’s Proposals tab: empty state', () => {
     renderTab()
     await screen.findByText('Spring launch')
 
-    await userEvent.click(screen.getByRole('tab', { name: /^Declined/ }))
+    await pickStatus(/^Declined/)
     expect(await screen.findByText('No proposals match your filters.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Upload a proposal' })).not.toBeInTheDocument()
   })
@@ -259,11 +260,10 @@ describe('a Client’s Proposals tab: status tabs', () => {
     renderTab()
     await screen.findByText('Spring launch')
 
-    expect(screen.getByRole('tab', { name: /^All\s*3$/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: /^Draft\s*1$/ })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /^Sent\s*2$/ })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /^Archived\s*1$/ })).toBeInTheDocument()
     expect(screen.queryByText('Old pitch')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('All statuses')
+    const options = await statusOptions()
+    expect(options).toEqual(expect.arrayContaining(['All statuses 3', 'Draft 1', 'Sent 2', 'Archived 1']))
   })
 
   it('lists archived Proposals under Archived, and only those', async () => {
@@ -271,7 +271,7 @@ describe('a Client’s Proposals tab: status tabs', () => {
     renderTab()
     await screen.findByText('Spring launch')
 
-    await userEvent.click(screen.getByRole('tab', { name: /Archived/ }))
+    await pickStatus(/^Archived/)
     expect(await screen.findByText('Old pitch')).toBeInTheDocument()
     expect(screen.queryByText('Spring launch')).not.toBeInTheDocument()
   })

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { createWrapper } from '../test-utils'
 import { shimRadix } from '../tasks/taskDialogHarness'
+import { filterControl, pickFilter, statusOptions } from '../toolbarHelpers'
 
 // The real list on the real API hooks: only Supabase, auth and the plan are
 // replaced. The card and the create form are stand-ins showing their inputs.
@@ -98,11 +99,6 @@ function renderTab(props = {}) {
 const postFilters = (method) => sb.filters('posts', method)
 const scopedToClient = (id) => postFilters('eq').some(([col, val]) => col === 'client_id' && val === id)
 
-async function pick(name, option) {
-  await userEvent.click(screen.getByRole('combobox', { name }))
-  await userEvent.click(await screen.findByRole('option', { name: option }))
-}
-
 describe('DeliverablesTab for one client', () => {
   it("lists and counts only that client's deliverables, without a Client filter", async () => {
     renderTab({ clientId: 'client-a' })
@@ -117,8 +113,11 @@ describe('DeliverablesTab for one client', () => {
 
   it('offers Archived, with its count', async () => {
     renderTab({ clientId: 'client-a' })
+    await screen.findByText('Launch reel')
 
-    expect(await screen.findByRole('tab', { name: /^Archived\s*1$/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Status' }))
+    // The count fills in once the counts query lands.
+    expect(await screen.findByRole('option', { name: /^Archived\s*1$/ })).toBeInTheDocument()
   })
 
   it('searches', async () => {
@@ -135,7 +134,7 @@ describe('DeliverablesTab for one client', () => {
     renderTab({ clientId: 'client-a' })
     await screen.findByText('Launch reel')
 
-    await pick('Platform', /Instagram/)
+    await pickFilter('Platform', /Instagram/)
 
     await waitFor(() => expect(postFilters('contains')).toContainEqual(['post_versions.platform', ['instagram']]))
   })
@@ -145,7 +144,7 @@ describe('DeliverablesTab for one client', () => {
     await screen.findByText('Launch reel')
 
     expect(sb.rpcs('get_campaigns_with_post_summary')[0].args).toEqual({ p_client_id: 'client-a' })
-    await pick('Campaign', 'Spring launch')
+    await pickFilter('Campaign', 'Spring launch')
 
     await waitFor(() => expect(postFilters('eq')).toContainEqual(['campaign_id', 'camp-1']))
   })
@@ -174,10 +173,13 @@ describe('DeliverablesTab for one client', () => {
   it('hides Client approval statuses on the Internal Account', async () => {
     renderTab({ clientId: 'internal' })
 
-    await screen.findByRole('tab', { name: /^Archived/ })
-    // The tabs settle once the client list says this is the Internal Account.
-    await waitFor(() => expect(screen.queryByRole('tab', { name: /^Awaiting Approval/ })).not.toBeInTheDocument())
-    expect(screen.queryByRole('tab', { name: /^Needs Revision/ })).not.toBeInTheDocument()
+    await screen.findByText('Launch reel')
+    // The statuses settle once the client list says this is the Internal Account.
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument())
+    const options = await statusOptions()
+    expect(options.some((o) => o.startsWith('Archived'))).toBe(true)
+    expect(options.some((o) => o.startsWith('Awaiting Approval'))).toBe(false)
+    expect(options.some((o) => o.startsWith('Needs Revision'))).toBe(false)
   })
 })
 
@@ -187,9 +189,10 @@ describe('DeliverablesTab for the workspace', () => {
 
     expect(await screen.findByText('Launch reel')).toBeInTheDocument()
     expect(postFilters('eq').some(([col]) => col === 'client_id')).toBe(false)
-    expect(screen.getByRole('combobox', { name: 'Client' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /^Awaiting Approval/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Deliverables/ })).toBeInTheDocument()
+    expect(await filterControl('Client')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect((await statusOptions()).some((o) => o.startsWith('Awaiting Approval'))).toBe(true)
   })
 
   it('lets the create form choose the client', async () => {

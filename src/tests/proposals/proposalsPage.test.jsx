@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { filterControl, pickFilter } from '../toolbarHelpers'
 import { MemoryRouter } from 'react-router-dom'
 import { createWrapper } from '../test-utils'
 
@@ -91,8 +92,8 @@ const titles = () =>
   screen.queryAllByRole('link').map((l) => l.textContent)
 
 async function chooseClient(name) {
-  await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
-  await userEvent.click(await screen.findByRole('option', { name }))
+  await pickFilter('Client', name)
+  await userEvent.keyboard('{Escape}')
 }
 
 beforeEach(() => sb.reset())
@@ -133,9 +134,12 @@ describe('the Proposals page: Client filter', () => {
     renderPage()
     await screen.findByText('Spring launch')
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
-    const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
-    expect(options).toEqual(['All clients', 'Prospects', 'Acme', 'Globex'])
+    await userEvent.click(await filterControl('Client'))
+    // A Client's logo sits beside its name, so match by accessible name.
+    expect(await screen.findAllByRole('option')).toHaveLength(4)
+    for (const name of ['All clients', 'Prospects', 'Acme', 'Globex']) {
+      expect(screen.getByRole('option', { name })).toBeInTheDocument()
+    }
   })
 
   it('narrows to one Client', async () => {
@@ -166,7 +170,7 @@ describe('the Proposals page: Client filter', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
     expect(titles()).toEqual(['Spring launch', 'Globex audit', 'Initech pitch'])
-    expect(screen.getByRole('combobox', { name: 'Client' })).toHaveTextContent('All clients')
+    expect(await filterControl('Client')).toHaveTextContent('All clients')
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument()
   })
 })
@@ -189,7 +193,7 @@ describe('the Proposals page: heading', () => {
       screen.getByText('Upload and track proposals sent to clients and prospects.'),
     ).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /New Proposal/ })).toHaveLength(1)
-    expect(screen.getAllByPlaceholderText('Search proposals...')).toHaveLength(1)
+    expect(screen.getAllByPlaceholderText('Search proposals')).toHaveLength(1)
   })
 })
 

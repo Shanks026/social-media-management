@@ -90,7 +90,9 @@ describe('a Prospect’s Proposals tab', () => {
 
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
     expect(headers.slice(0, 5)).toEqual(['Proposal', 'Total', 'Status', 'Valid Until', 'Created'])
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    // No Client filter: no Filter button, and only the Status dropdown.
+    expect(screen.queryByRole('button', { name: /^Filter/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Client' })).not.toBeInTheDocument()
     expect(screen.queryByText('Initech')).not.toBeInTheDocument()
   })
 

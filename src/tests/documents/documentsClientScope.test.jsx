@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { filterControl, pickFilter, pickStatus } from '../toolbarHelpers'
 
 // #209: a Client's Documents tab is the one Documents list layout (spec #208).
 // The real list and API hooks run on the recording Supabase stub; only the
@@ -48,9 +49,11 @@ function renderTab() {
   return renderList(<DocumentsTab clientId="client-a" />)
 }
 
+// Status is the toolbar dropdown (its options carry a count); the rest sit
+// behind the Filter button.
 async function pick(name, option) {
-  await userEvent.click(screen.getByRole('combobox', { name }))
-  await userEvent.click(await screen.findByRole('option', { name: option }))
+  if (name === 'Status') return pickStatus(typeof option === 'string' ? new RegExp(`^${option}`) : option)
+  return pickFilter(name, option)
 }
 
 beforeEach(() => {
@@ -106,7 +109,7 @@ describe('a Client’s Documents tab: filters', () => {
     renderTab()
     await screen.findByText('Master contract')
 
-    await userEvent.type(screen.getByPlaceholderText('Search documents…'), 'logo')
+    await userEvent.type(screen.getByPlaceholderText('Search documents'), 'logo')
     expect(await screen.findByText('Logo pack')).toBeInTheDocument()
     await vi.waitFor(() => expect(screen.queryByText('Master contract')).not.toBeInTheDocument())
   })
@@ -130,7 +133,7 @@ describe('a Client’s Documents tab: filters', () => {
     renderTab()
     await screen.findByText('Master contract')
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+    await userEvent.click(await filterControl('Category'))
     expect(await screen.findByRole('option', { name: 'Brand Guidelines' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Pitch Deck' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('option', { name: 'Contract' }))
@@ -139,17 +142,18 @@ describe('a Client’s Documents tab: filters', () => {
     expect(screen.queryByText('Logo pack')).not.toBeInTheDocument()
   })
 
-  it('offers Clear filters only while one is set, and it restores the list', async () => {
+  it('shows a set filter as a chip, and removing it restores the list', async () => {
     answerClient()
     renderTab()
     await screen.findByText('Master contract')
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove Category filter' })).not.toBeInTheDocument()
 
     await pick('Category', 'Contract')
-    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Category filter' }))
 
     expect(screen.getByText('Logo pack')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove Category filter' })).not.toBeInTheDocument()
   })
 })
 
@@ -236,7 +240,7 @@ describe('a Client’s Documents tab: empty states', () => {
     renderTab()
     await screen.findByText('Master contract')
 
-    await userEvent.type(screen.getByPlaceholderText('Search documents…'), 'zzz')
+    await userEvent.type(screen.getByPlaceholderText('Search documents'), 'zzz')
     expect(await screen.findByText('No documents match your filters')).toBeInTheDocument()
     const clears = screen.getAllByRole('button', { name: 'Clear filters' })
     await userEvent.click(clears[clears.length - 1])

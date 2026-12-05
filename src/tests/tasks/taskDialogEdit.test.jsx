@@ -77,7 +77,7 @@ describe('editing a Task: what the form starts with', () => {
     await loaded()
 
     expect(titleBox()).toHaveValue('Draft proposal')
-    expect(screen.getByPlaceholderText('Add a description...')).toHaveValue('First pass')
+    expect(screen.getByPlaceholderText('Add a description')).toHaveValue('First pass')
     expect(screen.getByLabelText('Due date')).toHaveValue('2026-12-01T09:30')
   })
 
@@ -97,7 +97,9 @@ describe('editing a Task: what the form starts with', () => {
     answerTask(sb, { linked: ['p1', 'p2'] })
     open()
 
-    expect(await screen.findByText('2 deliverables linked')).toBeInTheDocument()
+    // Each linked Deliverable is a row with its own Unlink button.
+    expect(await screen.findByRole('button', { name: 'Unlink Launch teaser' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unlink Reel' })).toBeInTheDocument()
     expect(sb.filters('task_posts')).toContainEqual(['task_id', 'task-1'])
   })
 
@@ -127,7 +129,7 @@ describe('editing a Task: saving', () => {
 
     await userEvent.clear(titleBox())
     await userEvent.type(titleBox(), '  Final proposal ')
-    await userEvent.click(screen.getByRole('button', { name: 'Low' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Low' }))
     await save()
 
     await waitFor(() => expect(updated()).toBeDefined())
