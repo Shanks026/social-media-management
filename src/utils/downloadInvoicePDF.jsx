@@ -1,4 +1,4 @@
-import { DEFAULT_MONEY, formatCurrency } from '@/lib/format'
+import { formatCurrency } from '@/lib/format'
 import InvoicePDF from '@/components/InvoicePDF'
 import { supabase } from '@/lib/supabase'
 import { pdfFileName, renderPdf, resolvePdfImage, saveBlob, terceroMark } from '@/lib/pdf'
@@ -12,9 +12,10 @@ const invoiceFileName = (invoice) => pdfFileName('Invoice', invoice.invoice_numb
  *
  * @param {object}  invoice  – Full invoice object with .client, .items, etc.
  * @param {object}  agency   – Agency settings (agency_name, logo_url, email, …)
+ * @param {object}  money    – { currency, locale }, from useWorkspaceMoney()
  * @returns {Promise<Blob>}
  */
-export async function generateInvoicePDFBlob(invoice, agency = {}) {
+export async function generateInvoicePDFBlob(invoice, agency = {}, money) {
   // Ignite (no whitelabel) needs TerceroLand in the header/footer.
   // Quantum (full_whitelabel) needs neither.
   let terceroLogoDataUrl = null
@@ -32,7 +33,7 @@ export async function generateInvoicePDFBlob(invoice, agency = {}) {
   const resolvedAgency = { ...agency, signature_url, logo_url, logo_horizontal_url }
 
   return renderPdf(
-    <InvoicePDF invoice={invoice} agency={resolvedAgency} terceroLogoDataUrl={terceroLogoDataUrl} />,
+    <InvoicePDF invoice={invoice} agency={resolvedAgency} money={money} terceroLogoDataUrl={terceroLogoDataUrl} />,
   )
 }
 
@@ -41,10 +42,11 @@ export async function generateInvoicePDFBlob(invoice, agency = {}) {
  *
  * @param {object}  invoice  – Full invoice object with .client, .items, etc.
  * @param {object}  agency   – Agency settings (agency_name, logo_url, email, …)
+ * @param {object}  money    – { currency, locale }, from useWorkspaceMoney()
  * @returns {Promise<void>}
  */
-export async function downloadInvoicePDF(invoice, agency = {}) {
-  saveBlob(await generateInvoicePDFBlob(invoice, agency), invoiceFileName(invoice))
+export async function downloadInvoicePDF(invoice, agency = {}, money) {
+  saveBlob(await generateInvoicePDFBlob(invoice, agency, money), invoiceFileName(invoice))
 }
 
 /** Read a Blob into a bare base64 string (no `data:` prefix). */
@@ -63,20 +65,22 @@ function blobToBase64(blob) {
  *
  * @param {object} invoice        – Full invoice object with .client, .items, .total …
  * @param {object} agency         – Agency settings (branding + address)
+ * @param {object} money          – { currency, locale }, from useWorkspaceMoney()
  * @param {object} opts
  * @param {string} opts.recipientEmail
  * @param {string} [opts.recipientName]
  * @param {string} opts.agencyUserId – workspaceUserId, for branding lookup
  * @returns {Promise<object>} the edge function response
  */
-export async function emailInvoicePDF(invoice, agency = {}, opts = {}) {
+export async function emailInvoicePDF(invoice, agency = {}, money, opts = {}) {
   const { recipientEmail, recipientName, agencyUserId } = opts
   if (!recipientEmail) throw new Error('The client has no email address on file.')
 
-  const blob = await generateInvoicePDFBlob(invoice, agency)
+  const blob = await generateInvoicePDFBlob(invoice, agency, money)
   const pdf_base64 = await blobToBase64(blob)
 
-  const totalFormatted = formatCurrency(invoice.total, DEFAULT_MONEY, { display: 'code' })
+  // The PDF writes the currency code; the email body uses the symbol (#296).
+  const totalFormatted = formatCurrency(invoice.total, money)
 
   const { data, error } = await supabase.functions.invoke('send-invoice-email', {
     body: {

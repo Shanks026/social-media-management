@@ -38,7 +38,7 @@ import {
 import { ClientLogo } from '@/components/ClientLogo'
 
 export default function ReportsPage() {
-  const { formatCurrency } = useWorkspaceMoney()
+  const { formatCurrency, money } = useWorkspaceMoney()
   const { setHeader } = useHeader()
   const { data: sub } = useSubscription()
   const { data: clientData } = useClients()
@@ -79,7 +79,7 @@ export default function ReportsPage() {
     if (!report) return
     setGenerating(true)
     try {
-      await downloadClientReportPDF(report, agencyData)
+      await downloadClientReportPDF(report, agencyData, money)
       toast.success('Report generated')
     } catch (err) {
       console.error(err)

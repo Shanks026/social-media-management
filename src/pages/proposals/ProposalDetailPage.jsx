@@ -362,7 +362,7 @@ export default function ProposalDetailPage() {
         ...proposal,
         line_items: proposal.line_items || [],
       }
-      await downloadProposalPDF(pdfProposal, agencyData)
+      await downloadProposalPDF(pdfProposal, agencyData, money)
     } catch (err) {
       toast.error(err.message || 'Failed to export PDF')
     } finally {

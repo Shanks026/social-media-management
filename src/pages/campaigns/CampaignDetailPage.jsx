@@ -94,7 +94,7 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/
 
 import { ClientLogo } from '@/components/ClientLogo'
 export default function CampaignDetailPage() {
-  const { formatCurrency } = useWorkspaceMoney()
+  const { formatCurrency, money } = useWorkspaceMoney()
   const { campaignId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -197,6 +197,7 @@ export default function CampaignDetailPage() {
         analytics,
         posts: postsData ?? [],
         agency: sub ?? {},
+        money,
       })
       toast.success('PDF downloaded')
     } catch {
