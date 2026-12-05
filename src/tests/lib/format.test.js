@@ -76,6 +76,30 @@ describe('formatCompactCurrency', () => {
   it('treats null as 0', () => {
     expect(formatCompactCurrency(null, USD)).toBe('$0')
   })
+
+  // The unit follows the rounded amount: 99,950 rounds to 100K, which is 1L.
+  it('moves up a unit when rounding reaches it, for en-IN', () => {
+    expect(formatCompactCurrency(999.4, INR)).toBe('₹999')
+    expect(formatCompactCurrency(999.5, INR)).toBe('₹1K')
+    expect(formatCompactCurrency(99949, INR)).toBe('₹99.9K')
+    expect(formatCompactCurrency(99950, INR)).toBe('₹1L')
+    expect(formatCompactCurrency(9994999, INR)).toBe('₹99.9L')
+    expect(formatCompactCurrency(9995000, INR)).toBe('₹1Cr')
+    expect(formatCompactCurrency(-99950, INR)).toBe('-₹1L')
+  })
+
+  it('moves up a unit when rounding reaches it, for en-US', () => {
+    expect(formatCompactCurrency(999.4, USD)).toBe('$999')
+    expect(formatCompactCurrency(999.5, USD)).toBe('$1K')
+    expect(formatCompactCurrency(999949, USD)).toBe('$999.9K')
+    expect(formatCompactCurrency(999950, USD)).toBe('$1M')
+  })
+
+  it('shows whole amounts below 1,000, never "-0"', () => {
+    expect(formatCompactCurrency(12.34, USD)).toBe('$12')
+    expect(formatCompactCurrency(-0.4, USD)).toBe('$0')
+    expect(formatCompactCurrency(-0.4, INR)).toBe('₹0')
+  })
 })
 
 describe('formatAxisCurrency', () => {
@@ -86,6 +110,8 @@ describe('formatAxisCurrency', () => {
     expect(formatAxisCurrency(-120000, INR)).toBe('-₹1.2L')
     expect(formatAxisCurrency(null, INR)).toBe('₹0')
     expect(formatAxisCurrency(120000, USD)).toBe('$120K')
+    expect(formatAxisCurrency(0.001, USD)).toBe('$0')
+    expect(formatAxisCurrency(999.5, USD)).toBe('$1K')
   })
 })
 

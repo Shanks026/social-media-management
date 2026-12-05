@@ -9,6 +9,7 @@ import {
   suggestedLocale,
   currencyLabel,
   localeLabel,
+  toMoney,
 } from '@/lib/domain/workspaceCurrency'
 
 describe('workspace currency vocabulary', () => {
@@ -46,5 +47,17 @@ describe('workspace currency vocabulary', () => {
     expect(localeLabel('en-IN')).toBe('Indian (1,23,456.78)')
     for (const c of CURRENCIES) expect(currencyLabel(c)).toMatch(/\S/)
     for (const l of LOCALES) expect(localeLabel(l)).toMatch(/\S/)
+  })
+})
+
+describe('toMoney', () => {
+  it('reads the currency and locale off a row', () => {
+    expect(toMoney({ currency: 'USD', locale: 'en-GB', other: 1 })).toEqual({ currency: 'USD', locale: 'en-GB' })
+  })
+
+  it('falls back to INR / en-IN for a missing row or value', () => {
+    expect(toMoney(null)).toEqual({ currency: 'INR', locale: 'en-IN' })
+    expect(toMoney({ currency: 'EUR', locale: null })).toEqual({ currency: 'EUR', locale: 'en-IN' })
+    expect(toMoney({ currency: '', locale: 'de-DE' })).toEqual({ currency: 'INR', locale: 'de-DE' })
   })
 })

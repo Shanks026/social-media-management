@@ -324,7 +324,7 @@ export default function OverviewPage() {
                 />
                 <ChartTooltip
                   cursor={false}
-                  content={<ChartTooltipContent indicator="dashed" />}
+                  content={<ChartTooltipContent indicator="dashed" valueFormatter={formatCurrency} />}
                 />
                 <ChartLegend
                   content={<ChartLegendContent />}

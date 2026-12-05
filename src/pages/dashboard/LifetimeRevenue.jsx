@@ -111,7 +111,7 @@ export default function LifetimeRevenue() {
               {!isEmpty && (
                 <ChartTooltip
                   cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
+                  content={<ChartTooltipContent hideLabel valueFormatter={formatCurrency} />}
                 />
               )}
               <Pie
