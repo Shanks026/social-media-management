@@ -1,10 +1,13 @@
+import { DEFAULT_MONEY, formatCurrency, formatDate } from '@/lib/format'
 
 /**
  * Pure HTML/JSX live preview for a proposal.
  * Mirrors HTMLInvoicePreview pattern — always renders white doc on coloured background.
- * @param {{ proposal: object, agency: object }} props
+ * `money` is the Workspace currency and locale (#295); the public page passes
+ * INR until it reads the agency's own.
+ * @param {{ proposal: object, agency: object, money?: { currency: string, locale: string } }} props
  */
-export default function ProposalPreview({ proposal = {}, agency = {} }) {
+export default function ProposalPreview({ proposal = {}, agency = {}, money = DEFAULT_MONEY }) {
   const lineItems = proposal.line_items || []
   const total = lineItems.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0)
   const recipientName = proposal.client_name || proposal.prospect_name || null
@@ -121,13 +124,13 @@ export default function ProposalPreview({ proposal = {}, agency = {} }) {
                 <tr key={i} className="border-b border-gray-100">
                   <td className="py-2.5 text-[#374151]">{item.description || '—'}</td>
                   <td className="py-2.5 text-right font-medium text-[#111827]">
-                    {formatCurrency(item.amount)}
+                    {formatCurrency(item.amount, money)}
                   </td>
                 </tr>
               ))}
               <tr className="bg-gray-50">
                 <td className="py-3 px-0 font-bold text-[#111827]">Total</td>
-                <td className="py-3 text-right font-bold text-[#111827]">{formatCurrency(total)}</td>
+                <td className="py-3 text-right font-bold text-[#111827]">{formatCurrency(total, money)}</td>
               </tr>
             </tbody>
           </table>
@@ -169,5 +172,5 @@ export default function ProposalPreview({ proposal = {}, agency = {} }) {
       )}
     </div>
   )
-}import { formatCurrency, formatDate } from '@/lib/format'
+}
 

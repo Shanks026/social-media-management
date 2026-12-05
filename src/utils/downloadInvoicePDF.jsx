@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { DEFAULT_MONEY, formatCurrency } from '@/lib/format'
 import InvoicePDF from '@/components/InvoicePDF'
 import { supabase } from '@/lib/supabase'
 import { pdfFileName, renderPdf, resolvePdfImage, saveBlob, terceroMark } from '@/lib/pdf'
@@ -76,7 +76,7 @@ export async function emailInvoicePDF(invoice, agency = {}, opts = {}) {
   const blob = await generateInvoicePDFBlob(invoice, agency)
   const pdf_base64 = await blobToBase64(blob)
 
-  const totalFormatted = formatCurrency(invoice.total, { display: 'code' })
+  const totalFormatted = formatCurrency(invoice.total, DEFAULT_MONEY, { display: 'code' })
 
   const { data, error } = await supabase.functions.invoke('send-invoice-email', {
     body: {

@@ -1,13 +1,12 @@
-// Formatting for the whole app: currency, dates, sizes, initials (#77, #149).
-// Pure functions, no React. The signatures leave room for E8's workspace
-// locale setting: the locale and currency come from CURRENCY in one place.
+// Formatting for the whole app: money, dates, sizes, initials (#77, #149).
+// Pure functions, no React. Money formatters take the Workspace currency and
+// locale explicitly as `money = { currency, locale }` (ADR 0013, #295):
+// screens get it bound from useWorkspaceMoney(), code outside React receives
+// it from its caller. Nothing here holds the setting.
 import { format as formatWith, isValid, parseISO } from 'date-fns'
 
-export const CURRENCY = {
-  CODE: 'INR',
-  LOCALE: 'en-IN',
-  SYMBOL: '₹',
-}
+/** What a Workspace uses until its Agency profile says otherwise. */
+export const DEFAULT_MONEY = Object.freeze({ currency: 'INR', locale: 'en-IN' })
 
 const EMPTY = '—'
 
@@ -16,43 +15,64 @@ const toNumber = (value) => {
   return Number.isFinite(n) ? n : 0
 }
 
+const moneyFormat = ({ currency, locale }, options) =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency, ...options })
+
 /**
- * Money as text. `decimals` fixes the fraction digits (0 by default, 2 for
- * invoice editing). `display: 'code'` renders "INR 1,234" for PDFs, where the
- * rupee glyph can render blank. null, undefined and NaN count as 0.
+ * Money as text, e.g. formatCurrency(1234, { currency: 'USD', locale: 'en-US' })
+ * → "$1,234". `decimals` fixes the fraction digits (0 by default, 2 for
+ * invoice editing). `display: 'code'` renders "USD 1,234" for PDFs, where a
+ * currency glyph can render blank. null, undefined and NaN count as 0.
  */
-export function formatCurrency(amount, { decimals = 0, display = 'symbol' } = {}) {
-  return new Intl.NumberFormat(CURRENCY.LOCALE, {
-    style: 'currency',
-    currency: CURRENCY.CODE,
+export function formatCurrency(amount, money, { decimals = 0, display = 'symbol' } = {}) {
+  return moneyFormat(money, {
     currencyDisplay: display,
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(toNumber(amount))
 }
 
-/** Indian compact money for stat tiles: ₹950, ₹2K, ₹2.5L, ₹2.5Cr. */
-export function formatCompactCurrency(amount) {
+// Indian compact steps, kept by hand so en-IN reads lakh and crore on every
+// platform, whatever its own compact notation does.
+const INDIAN_STEPS = [
+  [10000000, 'Cr'],
+  [100000, 'L'],
+  [1000, 'K'],
+]
+
+/**
+ * Compact money for stat tiles in the locale's compact notation, at most one
+ * decimal: $950, $2.5K, $2.5M; for en-IN ₹1.5K, ₹2.5L, ₹2.5Cr.
+ */
+export function formatCompactCurrency(amount, money) {
   const n = toNumber(amount)
-  const { SYMBOL } = CURRENCY
-  if (n >= 10000000) return `${SYMBOL}${(n / 10000000).toFixed(1)}Cr`
-  if (n >= 100000) return `${SYMBOL}${(n / 100000).toFixed(1)}L`
-  if (n >= 1000) return `${SYMBOL}${(n / 1000).toFixed(0)}K`
-  return `${SYMBOL}${n.toFixed(0)}`
+  if (money.locale === 'en-IN') {
+    const abs = Math.abs(n)
+    const step = INDIAN_STEPS.find(([size]) => abs >= size)
+    const whole = moneyFormat(money, { minimumFractionDigits: 0, maximumFractionDigits: step ? 1 : 0 })
+    if (!step) return whole.format(n)
+    return `${whole.format(Math.round((n / step[0]) * 10) / 10)}${step[1]}`
+  }
+  return moneyFormat(money, {
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(n)
 }
 
 /**
- * Compact currency label for chart axes: whole rupees below 1,000, then a
- * trimmed "k" (₹0, ₹750, ₹1.5k, ₹120k). Avoids "₹0.001k" on small or empty
- * data (B8).
+ * Money label for chart axes: whole amounts below 1,000, then the compact
+ * form (₹0, ₹750, ₹1.5K, ₹1.2L). Avoids "₹0.001k" on small or empty data (B8).
  */
-export function formatAxisCurrency(value, symbol = CURRENCY.SYMBOL) {
-  const n = toNumber(value)
-  const abs = Math.abs(n)
-  const sign = n < 0 ? '-' : ''
-  if (abs < 1000) return `${sign}${symbol}${Math.round(abs)}`
-  const k = Math.round((abs / 1000) * 10) / 10
-  return `${sign}${symbol}${k}k`
+export function formatAxisCurrency(value, money) {
+  return formatCompactCurrency(value, money)
+}
+
+/** The symbol the locale shows for the currency, for input labels: "₹", "$", "AED". */
+export function currencySymbol(money) {
+  return moneyFormat(money, { currencyDisplay: 'symbol' })
+    .formatToParts(0)
+    .find((part) => part.type === 'currency')?.value ?? money.currency
 }
 
 function toDate(value) {

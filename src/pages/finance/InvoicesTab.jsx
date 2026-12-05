@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useState, useMemo } from 'react'
 import { format } from 'date-fns'
 import {
@@ -84,6 +84,7 @@ const STATUS_OPTIONS = [
 ]
 
 export default function InvoicesTab() {
+  const { formatCurrency } = useWorkspaceMoney()
   const [activeTab, setActiveTab] = useState('one-off')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editInvoiceId, setEditInvoiceId] = useState(null)

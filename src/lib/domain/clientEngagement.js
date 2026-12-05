@@ -14,9 +14,12 @@ export function clientTypeLabel(type) {
   return type ? (CLIENT_TYPE_LABELS[type] ?? type) : null
 }
 
-/** "Retainer · ₹50,000/mo", "Project", or null when nothing is known. */
-export function engagementText(client) {
+/**
+ * "Retainer · $5,000/mo", "Project", or null when nothing is known. `money`
+ * is the Workspace currency and locale, `{ currency, locale }` (#295).
+ */
+export function engagementText(client, money) {
   if (client.is_internal) return 'Internal workspace'
-  const mrr = client.avg_monthly_retainer > 0 ? `${formatCurrency(client.avg_monthly_retainer)}/mo` : null
+  const mrr = client.avg_monthly_retainer > 0 ? `${formatCurrency(client.avg_monthly_retainer, money)}/mo` : null
   return [clientTypeLabel(client.client_type), mrr].filter(Boolean).join(' · ') || null
 }

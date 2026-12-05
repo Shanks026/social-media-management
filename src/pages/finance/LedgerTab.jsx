@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -45,6 +45,7 @@ import {
 import { ClientLogo } from '@/components/ClientLogo'
 
 export default function LedgerTab() {
+  const { formatCurrency } = useWorkspaceMoney()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingTransaction, setEditingTransaction] = useState(null)
   const [filterMode, setFilterMode] = useState('ALL')

@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '@/lib/format'
+import { DEFAULT_MONEY, formatCurrency, formatDate } from '@/lib/format'
 import {
   Document,
   Page,
@@ -294,14 +294,14 @@ export default function ProposalPDF({ proposal = {}, agency = {}, terceroLogoDat
               <View key={i} style={s.tableRow}>
                 <Text style={[s.tableCell, s.colDesc]}>{item.description || '—'}</Text>
                 <Text style={[s.tableCellBold, s.colAmount]}>
-                  {formatCurrency(item.amount)}
+                  {formatCurrency(item.amount, DEFAULT_MONEY)}
                 </Text>
               </View>
             ))}
 
             <View style={s.totalRow}>
               <Text style={s.totalLabel}>Total</Text>
-              <Text style={s.totalValue}>{formatCurrency(total)}</Text>
+              <Text style={s.totalValue}>{formatCurrency(total, DEFAULT_MONEY)}</Text>
             </View>
           </View>
         )}

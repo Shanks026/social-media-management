@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '@/lib/format'
+import { DEFAULT_MONEY, formatCurrency, formatDate } from '@/lib/format'
 import {
   Document,
   Page,
@@ -352,15 +352,15 @@ export default function CampaignReportPDF({
             <Text style={s.sectionTitle}>Budget Summary</Text>
             <View style={s.budgetRow}>
               <Text style={s.budgetLabel}>Total Budget</Text>
-              <Text style={s.budgetValue}>{formatCurrency(analytics.budget)}</Text>
+              <Text style={s.budgetValue}>{formatCurrency(analytics.budget, DEFAULT_MONEY)}</Text>
             </View>
             <View style={s.budgetRow}>
               <Text style={s.budgetLabel}>Total Invoiced</Text>
-              <Text style={s.budgetValue}>{formatCurrency(analytics.total_invoiced)}</Text>
+              <Text style={s.budgetValue}>{formatCurrency(analytics.total_invoiced, DEFAULT_MONEY)}</Text>
             </View>
             <View style={s.budgetRow}>
               <Text style={s.budgetLabel}>Total Collected</Text>
-              <Text style={s.budgetValue}>{formatCurrency(analytics.total_collected)}</Text>
+              <Text style={s.budgetValue}>{formatCurrency(analytics.total_collected, DEFAULT_MONEY)}</Text>
             </View>
             <View style={s.budgetTotalRow}>
               <Text style={[s.budgetLabel, { fontWeight: 600, color: C.text }]}>
@@ -372,7 +372,7 @@ export default function CampaignReportPDF({
                   { color: remaining != null && remaining < 0 ? C.red : C.emerald },
                 ]}
               >
-                {formatCurrency(remaining)}
+                {formatCurrency(remaining, DEFAULT_MONEY)}
               </Text>
             </View>
           </View>

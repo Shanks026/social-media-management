@@ -1,3 +1,4 @@
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,7 +12,6 @@ import { useClients } from '@/api/clients'
 import { useSubscription } from '@/api/useSubscription'
 import { useActiveCampaignsByClient } from '@/api/campaigns'
 import { editableFields } from '@/lib/domain/invoiceStatus'
-import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import StatusBadge from '@/components/StatusBadge'
 import HTMLInvoicePreview from '@/components/HTMLInvoicePreview'
@@ -154,6 +154,7 @@ export function InvoiceDialog({
   onSuccess,
   disableClientSelect = false,
 }) {
+  const { formatCurrency } = useWorkspaceMoney()
   const isEdit = !!invoiceId
   const navigate = useNavigate()
   const { data: invoice, isLoading: invoiceLoading } = useInvoice(invoiceId)

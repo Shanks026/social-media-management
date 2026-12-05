@@ -1,17 +1,19 @@
+import { useMemo } from 'react'
 import { Building2, CalendarClock, Handshake, Share2, Tag, Workflow } from 'lucide-react'
 import { CustomTable } from '@/components/CustomTable'
 import TierBadge from '@/components/TierBadge'
 import { PlatformStack } from '@/components/PlatformIcon'
 import IndustryBadge from './IndustryBadge'
 import { engagementText } from '@/lib/domain/clientEngagement'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { ClientAvatar, NextPost, PipelineSummary, WorkflowBar } from './clientDisplay'
 import { workflowTotal } from '@/lib/domain/clientStatus'
 
 // Six columns, each answering one question about the Client: who, what is
 // moving, when the next post goes out, what field, what kind of deal,
 // and where they post. Totals and margin live
-// in the Client's own realm.
-const COLUMNS = [
+// in the Client's own realm. `money` is the Workspace currency (#295).
+const columnsFor = (money) => [
   {
     header: 'Client',
     icon: Building2,
@@ -56,7 +58,7 @@ const COLUMNS = [
     icon: Handshake,
     width: '150px',
     render: (c) => {
-      const text = engagementText(c)
+      const text = engagementText(c, money)
       return text ? <span className="text-foreground">{text}</span> : null
     },
   },
@@ -70,9 +72,11 @@ const COLUMNS = [
 
 /** The Clients list: one row per Client, opening its realm on click. */
 export default function ClientsTable({ clients, isLoading, onOpen }) {
+  const { money } = useWorkspaceMoney()
+  const columns = useMemo(() => columnsFor(money), [money])
   return (
     <CustomTable
-      columns={COLUMNS}
+      columns={columns}
       data={clients}
       isLoading={isLoading}
       onRowClick={onOpen}

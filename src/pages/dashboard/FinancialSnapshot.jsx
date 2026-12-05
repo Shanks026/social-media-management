@@ -1,4 +1,4 @@
-import { CURRENCY } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useState, useMemo } from 'react'
 import {
   format,
@@ -37,6 +37,7 @@ const chartConfig = {
 }
 
 export default function FinancialSnapshot() {
+  const { formatAxisCurrency } = useWorkspaceMoney()
   const navigate = useNavigate()
   const [chartRange, setChartRange] = useState('3M')
   const { data: transactions = [], isLoading: loadingTx } = useTransactions()
@@ -158,12 +159,7 @@ export default function FinancialSnapshot() {
                 allowDecimals={false}
                 domain={[0, (dataMax) => Math.max(dataMax, 1000)]}
                 className="text-muted-foreground"
-                tickFormatter={(value) => {
-                  if (value === 0) return `${CURRENCY.SYMBOL}0`
-                  if (value >= 1000)
-                    return `${CURRENCY.SYMBOL}${Math.round(value / 1000)}k`
-                  return `${CURRENCY.SYMBOL}${Math.round(value)}`
-                }}
+                tickFormatter={formatAxisCurrency}
               />
               <ChartTooltip
                 cursor={false}

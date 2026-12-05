@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '@/lib/format'
+import { DEFAULT_MONEY, formatCurrency, formatDate } from '@/lib/format'
 
 /* ── Helpers ── */
 function addressLines(addr) {
@@ -83,9 +83,9 @@ export default function HTMLInvoicePreview({ invoice, agency = {} }) {
             {item.description || 'Line item'}
           </div>
           <div className="w-14 text-center text-[12px] text-[#111827]">{item.quantity || 1}</div>
-          <div className="w-24 text-right text-[12px] text-[#111827]">{formatCurrency(item.unit_price, { display: 'code' })}</div>
+          <div className="w-24 text-right text-[12px] text-[#111827]">{formatCurrency(item.unit_price, DEFAULT_MONEY, { display: 'code' })}</div>
           <div className="w-28 text-right text-[12px] text-[#111827]">
-            {formatCurrency((item.quantity || 1) * (item.unit_price || 0), { display: 'code' })}
+            {formatCurrency((item.quantity || 1) * (item.unit_price || 0), DEFAULT_MONEY, { display: 'code' })}
           </div>
         </div>
       ))}
@@ -93,7 +93,7 @@ export default function HTMLInvoicePreview({ invoice, agency = {} }) {
       {/* Total */}
       <div className="flex justify-between items-center pt-5">
         <p className="text-[13px] font-semibold text-[#111827]">Total Amount</p>
-        <p className="text-[22px] font-bold tracking-tight text-[#111827]">{formatCurrency(invoice.total, { display: 'code' })}</p>
+        <p className="text-[22px] font-bold tracking-tight text-[#111827]">{formatCurrency(invoice.total, DEFAULT_MONEY, { display: 'code' })}</p>
       </div>
 
       {/* Notes */}

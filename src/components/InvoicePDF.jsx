@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '@/lib/format'
+import { DEFAULT_MONEY, formatCurrency, formatDate } from '@/lib/format'
 import {
   Document,
   Page,
@@ -264,9 +264,9 @@ export default function InvoicePDF({ invoice, agency = {}, terceroLogoDataUrl = 
               {item.description || 'Line item'}
             </Text>
             <Text style={[s.numCell, s.colUnit]}>{item.quantity || 1}</Text>
-            <Text style={[s.numCell, s.colPrice]}>{formatCurrency(item.unit_price, { display: 'code' })}</Text>
+            <Text style={[s.numCell, s.colPrice]}>{formatCurrency(item.unit_price, DEFAULT_MONEY, { display: 'code' })}</Text>
             <Text style={[s.numCell, s.colAmount]}>
-              {formatCurrency((item.quantity || 1) * (item.unit_price || 0), { display: 'code' })}
+              {formatCurrency((item.quantity || 1) * (item.unit_price || 0), DEFAULT_MONEY, { display: 'code' })}
             </Text>
           </View>
         ))}
@@ -274,7 +274,7 @@ export default function InvoicePDF({ invoice, agency = {}, terceroLogoDataUrl = 
         {/* ─── Total ─── */}
         <View style={s.totalRow}>
           <Text style={s.totalLabel}>Total Amount</Text>
-          <Text style={s.totalValue}>{formatCurrency(total, { display: 'code' })}</Text>
+          <Text style={s.totalValue}>{formatCurrency(total, DEFAULT_MONEY, { display: 'code' })}</Text>
         </View>
 
         {/* ─── Notes ─── */}
