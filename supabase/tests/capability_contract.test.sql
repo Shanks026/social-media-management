@@ -19,7 +19,6 @@
 -- role identifier: isOwner
 -- role identifier: isAdmin
 -- role identifier: isTeamMember
--- known gap: canEditWorkspace (#278)
 -- known gap: reports (#279)
 -- outside sql: canBilling — the agency's own Tercero subscription: the renewal-request edge function, Owner-only screens; it writes nothing in public
 
@@ -183,6 +182,18 @@ SELECT pg_temp.capability('hasDocuments',
      END $d$$q$);
 UPDATE agency_members SET permissions = '{"documents": "view"}'
 WHERE member_user_id = '33333333-3333-4333-8333-333333333333';
+
+-- capability: canEditWorkspace
+SELECT pg_temp.capability('canEditWorkspace',
+  $q$UPDATE agency_profile SET description = 'Contract' WHERE user_id = '11111111-1111-4111-8111-111111111111'$q$,
+  '11111111-1111-4111-8111-111111111111');
+-- An Admin is refused too: the Agency profile is the Owner's.
+DO $$ BEGIN
+  IF pg_temp.allowed('22222222-2222-4222-8222-222222222222',
+       $q$UPDATE agency_profile SET description = 'Contract' WHERE user_id = '11111111-1111-4111-8111-111111111111'$q$) THEN
+    RAISE EXCEPTION 'FAIL: canEditWorkspace — an Admin edited the Agency profile';
+  END IF;
+END $$;
 
 -- capability: canEditInvoiceSignatory
 SELECT pg_temp.capability('canEditInvoiceSignatory',
