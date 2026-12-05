@@ -18,6 +18,7 @@ export const STATUSES = [
 /**
  * Stages that sending a Proposal moves past (to PROPOSAL_SENT). Includes
  * CHANGES_REQUESTED, so a resend after a rework records the response again.
+ * Mirrored in the database by mark_proposal_sent (#281), which does the move.
  * A Prospect already further along is never moved backwards.
  */
 export const STAGES_BEFORE_PROPOSAL_SENT = [

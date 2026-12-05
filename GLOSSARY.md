@@ -45,7 +45,7 @@ A workspace whose trial or subscription has ended. Its Members can still see and
 _Avoid_: Expired workspace, suspended, frozen
 
 **Agency profile**:
-What a workspace says about its agency: name, logos, contact details and the invoice signatory. The workspace edits it; a Superadmin does not.
+What a workspace says about its agency: name, logos, contact details and the invoice signatory. The Owner edits it; Admins, Members and a Superadmin do not.
 _Avoid_: Agency settings, branding (as a record), subscription
 
 ## Clients & sales

@@ -32,10 +32,12 @@ GRANT EXECUTE ON FUNCTION pg_temp.expect_locked(text, text) TO anon;
 -- Links to act on.
 INSERT INTO share_tokens (post_version_id, token) VALUES
   ('e1000000-0000-4000-8000-000000000003', 'tok-262-review');
+SELECT set_config('tercero.proposal_transition', 'on', true); -- fixture in a non-DRAFT status (#281)
 INSERT INTO proposals (agency_user_id, title, status, share_token) VALUES
   ('11111111-1111-4111-8111-111111111111', 'Accept me', 'SENT', 'prop-262-accept'),
   ('11111111-1111-4111-8111-111111111111', 'Decline me', 'SENT', 'prop-262-decline'),
   ('11111111-1111-4111-8111-111111111111', 'Change me', 'SENT', 'prop-262-change');
+SELECT set_config('tercero.proposal_transition', '', true);
 
 -- A recurring invoice due today, and a sent invoice past its due date.
 UPDATE agency_plan SET finance_recurring_invoices = true

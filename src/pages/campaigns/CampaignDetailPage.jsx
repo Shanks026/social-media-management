@@ -28,6 +28,7 @@ import {
   ListTodo,
   PencilRuler,
   MessageSquare,
+  Lock,
 } from 'lucide-react'
 
 import { useHeader } from '@/components/misc/header-context'
@@ -35,7 +36,8 @@ import {
   useCampaign,
   useCampaignAnalytics,
   useCampaignInvoices,
-  useRegenerateCampaignReviewToken,
+  useCampaignReviewLink,
+  useCreateCampaignReviewLink,
   useMarkReviewSent,
   sendCampaignReviewEmail,
 } from '@/api/campaigns'
@@ -55,6 +57,7 @@ import MeetingsTab from '@/components/meetings/MeetingsTab'
 import StatusBadge from '@/components/StatusBadge'
 import { displayStatus } from '@/lib/domain/deliverableStatus'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import {
   Dialog,
@@ -113,7 +116,11 @@ export default function CampaignDetailPage() {
     campaignId,
   })
   const { data: sub } = useSubscription()
-  const { finance } = usePermissions()
+  const { finance, canCreateCampaigns } = usePermissions()
+  // The review link is Owner/Admin only (#280); a Member never asks for it.
+  const { data: reviewLinkToken } = useCampaignReviewLink(campaignId, {
+    enabled: canCreateCampaigns,
+  })
   const isInternalClient = campaign?.clients?.is_internal ?? false
 
   const { data: invoices = [], isLoading: invoicesLoading } =
@@ -121,7 +128,7 @@ export default function CampaignDetailPage() {
 
   const { data: campaignTransactions = [], isLoading: transactionsLoading } =
     useCampaignTransactions(isInternalClient ? campaignId : null)
-  const regenerateToken = useRegenerateCampaignReviewToken()
+  const regenerateToken = useCreateCampaignReviewLink()
   const markReviewSent = useMarkReviewSent()
 
   const { setHeader } = useHeader()
@@ -199,12 +206,17 @@ export default function CampaignDetailPage() {
 
   const hasPendingPosts =
     postsData?.some((p) => p.status === 'PENDING_APPROVAL') ?? false
-  const canShare = hasPendingPosts && !!campaign?.review_token
+  const reviewUrl = (token) => `${window.location.origin}/campaign-review/${token}`
 
-  function handleShareLink() {
-    const url = `${window.location.origin}/campaign-review/${campaign.review_token}`
-    setShareDialogUrl(url)
-    setShareDialogOpen(true)
+  async function handleShareLink() {
+    try {
+      // No active link yet: create one.
+      const token = reviewLinkToken ?? (await regenerateToken.mutateAsync(campaignId))
+      setShareDialogUrl(reviewUrl(token))
+      setShareDialogOpen(true)
+    } catch (err) {
+      toast.error(err.message || 'Could not create the review link')
+    }
   }
 
   async function handleCopyLink() {
@@ -238,12 +250,11 @@ export default function CampaignDetailPage() {
 
   async function handleRegenerateToken() {
     try {
-      const result = await regenerateToken.mutateAsync(campaignId)
-      const newUrl = `${window.location.origin}/campaign-review/${result.review_token}`
-      setShareDialogUrl(newUrl)
+      const token = await regenerateToken.mutateAsync(campaignId)
+      setShareDialogUrl(reviewUrl(token))
       toast.success('Review link regenerated')
-    } catch {
-      toast.error('Failed to regenerate link')
+    } catch (err) {
+      toast.error(err.message || 'Failed to regenerate link')
     }
   }
 
@@ -315,20 +326,37 @@ export default function CampaignDetailPage() {
               <FileDown className="size-4" />
               {exportingPdf ? 'Exporting…' : 'Export PDF'}
             </Button>
-            {canShare && (
-              <Button
-                variant="outline"
-                className="gap-2 h-9"
-                onClick={handleShareLink}
-              >
-                <Share2 className="size-4" />
-                Send for Approval
+            {hasPendingPosts &&
+              (canCreateCampaigns ? (
+                <Button
+                  variant="outline"
+                  className="gap-2 h-9"
+                  onClick={handleShareLink}
+                  disabled={regenerateToken.isPending}
+                >
+                  <Share2 className="size-4" />
+                  Send for Approval
+                </Button>
+              ) : (
+                <LockedButton
+                  icon={Share2}
+                  label="Send for Approval"
+                  variant="outline"
+                  reason="Only an Owner or Admin can send a Campaign for approval"
+                />
+              ))}
+            {canCreateCampaigns ? (
+              <Button className="gap-2 h-9" onClick={() => setEditOpen(true)}>
+                <Pencil className="size-4" />
+                Edit
               </Button>
+            ) : (
+              <LockedButton
+                icon={Pencil}
+                label="Edit"
+                reason="Only an Owner or Admin can edit a Campaign"
+              />
             )}
-            <Button className="gap-2 h-9" onClick={() => setEditOpen(true)}>
-              <Pencil className="size-4" />
-              Edit
-            </Button>
           </div>
         </div>
 
@@ -1133,5 +1161,24 @@ export default function CampaignDetailPage() {
         </Dialog>
       </div>
     </div>
+  )
+}
+
+// Lock, don't hide: a Member sees the action, disabled, with the reason.
+function LockedButton({ icon: Icon, label, reason, variant = 'default' }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* A disabled button swallows hover, so the span carries the tooltip. */}
+        <span tabIndex={0} className="inline-flex">
+          <Button variant={variant} className="gap-2 h-9 opacity-50 cursor-not-allowed" disabled>
+            <Icon className="size-4" />
+            {label}
+            <Lock size={12} />
+          </Button>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{reason}</TooltipContent>
+    </Tooltip>
   )
 }

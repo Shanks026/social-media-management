@@ -89,6 +89,8 @@ export const campaignKeys = {
   analytics: (id) => ['campaigns', 'analytics', id],
   invoices: (id) => ['campaigns', 'invoices', id],
   review: (token) => ['campaigns', 'review', token],
+  // The Campaign's review link token; Owner/Admin only (#280).
+  reviewLink: (id) => ['campaigns', 'review-link', id],
   activeByClient: (clientId) => ['campaigns', 'active-by-client', clientId],
   unlinkedPosts: (clientId) => ['campaigns', 'unlinked-posts', clientId],
 }

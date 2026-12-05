@@ -18,7 +18,8 @@ export function useClientReportData(clientId) {
       const { data, error } = await supabase.rpc('get_client_report', {
         p_client_id: clientId,
       })
-      // Without the Plan's reports feature: plan_feature:reports (#259).
+      // A Member: not_allowed (#279). Without the Plan's reports feature:
+      // plan_feature:reports (#259).
       if (error) throw asReadableError(error)
       return data
     },

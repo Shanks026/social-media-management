@@ -215,8 +215,9 @@ describe('a Client’s Proposals tab: row menu', () => {
     const confirm = await screen.findByRole('alertdialog')
     await userEvent.click(within(confirm).getByRole('button', { name: 'Archive' }))
 
-    await waitFor(() => expect(sb.writes('proposals', 'update')).toHaveLength(1))
-    expect(sb.writes('proposals', 'update')[0].args[0]).toMatchObject({ status: 'ARCHIVED' })
+    // Archiving goes through archive_proposal, never a status write (#281).
+    await waitFor(() => expect(sb.rpcs('archive_proposal')).toHaveLength(1))
+    expect(sb.writes('proposals', 'update')).toHaveLength(0)
     expect(sb.writes('proposals', 'delete')).toHaveLength(0)
   })
 })

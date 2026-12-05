@@ -3,6 +3,7 @@
 // wraps each one and owns the cache invalidation.
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { useApiMutation } from '@/api/mutation'
 import { asReadableError } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
@@ -285,12 +286,10 @@ export async function updateInvoice({ id, updates }) {
   return updatedInvoice
 }
 
-export function useUpdateInvoice() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: updateInvoice,
-    onSuccess: () => invalidateInvoices(queryClient),
-  })
+// The database locks fields by status (#282): a refused change comes back as
+// field_locked:<field>, which useApiMutation turns into the sentence to show.
+export function useUpdateInvoice(options) {
+  return useApiMutation(updateInvoice, (queryClient) => invalidateInvoices(queryClient), options)
 }
 
 // --- 6. DELETE INVOICE ---

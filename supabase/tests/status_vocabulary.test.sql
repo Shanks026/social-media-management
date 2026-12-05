@@ -88,13 +88,18 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL; END;
 
   UPDATE prospects SET status = 'PROPOSAL_SENT' WHERE id = v_id;
+  -- Fixture and resend in the transition flag (#281: statuses move only through functions).
+  PERFORM set_config('tercero.proposal_transition', 'on', true);
   INSERT INTO proposals (agency_user_id, title, status, prospect_id, share_token)
   VALUES ('11111111-1111-4111-8111-111111111111', 'Test proposal', 'SENT', v_id, 'test-ptok');
+  PERFORM set_config('tercero.proposal_transition', '', true);
 
   -- The Client asks for changes, then accepts: the Prospect follows, and each move is logged.
   PERFORM request_proposal_changes('test-ptok', 'smaller scope');
   ASSERT (SELECT status FROM prospects WHERE id = v_id) = 'CHANGES_REQUESTED', 'changes did not move prospect';
+  PERFORM set_config('tercero.proposal_transition', 'on', true);
   UPDATE proposals SET status = 'SENT' WHERE share_token = 'test-ptok';
+  PERFORM set_config('tercero.proposal_transition', '', true);
   PERFORM accept_proposal('test-ptok');
   ASSERT (SELECT status FROM prospects WHERE id = v_id) = 'PROPOSAL_ACCEPTED', 'accept did not move prospect';
   ASSERT EXISTS (SELECT 1 FROM prospect_activities
@@ -114,6 +119,9 @@ BEGIN
   INSERT INTO proposals (agency_user_id, title) VALUES (ws, 'Default check') RETURNING id INTO v_id;
   ASSERT (SELECT status FROM proposals WHERE id = v_id) = 'DRAFT', 'default is not DRAFT';
 
+  -- These probe the CHECK constraint alone, so the #281 status guard (a
+  -- trigger) is switched off around them.
+  SET LOCAL session_replication_role = replica;
   BEGIN
     UPDATE proposals SET status = 'sent' WHERE id = v_id;
     RAISE EXCEPTION 'lowercase Proposal status accepted';
@@ -122,10 +130,13 @@ BEGIN
     UPDATE proposals SET status = 'EXPIRED' WHERE id = v_id;
     RAISE EXCEPTION 'EXPIRED stored';
   EXCEPTION WHEN check_violation THEN NULL; END;
+  SET LOCAL session_replication_role = origin;
 
   -- The public review flow: viewed, then declined.
+  PERFORM set_config('tercero.proposal_transition', 'on', true);
   INSERT INTO proposals (agency_user_id, title, status, share_token)
   VALUES (ws, 'Review flow', 'SENT', 'test-flow') RETURNING id INTO v_id;
+  PERFORM set_config('tercero.proposal_transition', '', true);
   PERFORM mark_proposal_viewed('test-flow');
   ASSERT (SELECT status FROM proposals WHERE id = v_id) = 'VIEWED', 'viewed not recorded';
   ASSERT (SELECT status FROM get_proposal_by_token('test-flow')) = 'VIEWED', 'by-token status';
@@ -135,9 +146,11 @@ BEGIN
   ASSERT (SELECT status FROM proposals WHERE id = v_id) = 'DECLINED', 'a decided Proposal was re-decided';
 
   -- Expired is computed for an outstanding Proposal past valid_until, never for a draft.
+  PERFORM set_config('tercero.proposal_transition', 'on', true);
   INSERT INTO proposals (agency_user_id, title, status, valid_until) VALUES
     (ws, 'Lapsed', 'SENT', CURRENT_DATE - 1),
     (ws, 'Old draft', 'DRAFT', CURRENT_DATE - 1);
+  PERFORM set_config('tercero.proposal_transition', '', true);
   -- The read resolves the workspace from the caller (#169, #180): act as the Owner.
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ws, 'role', 'authenticated')::text, true);
   ASSERT (SELECT status FROM get_proposals_with_totals(p_client_id => NULL) WHERE title = 'Lapsed') = 'EXPIRED', 'lapsed not EXPIRED';

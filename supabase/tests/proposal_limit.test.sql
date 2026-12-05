@@ -55,22 +55,26 @@ END $$;
 -- ── A limit of 2, with 1 in use and 1 archived ────────────────────────────
 DELETE FROM proposals WHERE agency_user_id = '11111111-1111-4111-8111-111111111111';
 UPDATE agency_plan SET proposals_limit = 2 WHERE user_id = '11111111-1111-4111-8111-111111111111';
+SELECT set_config('tercero.proposal_transition', 'on', true); -- fixture in a non-DRAFT status (#281)
 INSERT INTO proposals (agency_user_id, title, status) VALUES
   ('11111111-1111-4111-8111-111111111111', 'One', 'SENT'),
   ('11111111-1111-4111-8111-111111111111', 'Old', 'ARCHIVED');
+SELECT set_config('tercero.proposal_transition', '', true);
 
 SELECT pg_temp.act_as('22222222-2222-4222-8222-222222222222');
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN EXECUTE pg_temp.new_proposal('Two'); END $$;
 SELECT pg_temp.expect_key(pg_temp.new_proposal('Three'), 'plan_limit:proposals',
   'a Proposal was created past the limit');
+-- Archiving is one-way (#281), so an archived Proposal never comes back.
 SELECT pg_temp.expect_key(
-  $q$UPDATE proposals SET status = 'DRAFT' WHERE title = 'Old'$q$,
-  'plan_limit:proposals', 'an archived Proposal came back past the limit');
--- Archiving one frees a slot; editing is never limited.
-UPDATE proposals SET status = 'ARCHIVED' WHERE title = 'One';
+  $q$SELECT public.archive_proposal((SELECT id FROM proposals WHERE title = 'Old'))$q$,
+  'invalid_transition', 'an archived Proposal was archived again');
+-- Archiving one frees a slot; editing and sending are never limited.
+SELECT public.archive_proposal((SELECT id FROM proposals WHERE title = 'One'));
 DO $$ BEGIN EXECUTE pg_temp.new_proposal('Three'); END $$;
-UPDATE proposals SET title = title || ' (edited)', status = 'SENT' WHERE title = 'Two';
+UPDATE proposals SET title = title || ' (edited)' WHERE title = 'Two';
+SELECT public.mark_proposal_sent((SELECT id FROM proposals WHERE title = 'Two (edited)'));
 RESET ROLE;
 
 -- ── Over the limit after a downgrade: kept and editable ───────────────────

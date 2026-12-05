@@ -12,6 +12,13 @@ import { campaignKeys, postKeys } from '@/api/queryKeys'
 
 export { campaignKeys }
 
+// Every Campaign column a signed-in caller may read. review_token isn't one
+// (#280): Owners and Admins read it through useCampaignReviewLink. Name the
+// columns; `*` on campaigns is refused.
+export const CAMPAIGN_COLUMNS =
+  'id, user_id, client_id, name, goal, description, status, start_date, end_date, ' +
+  'created_at, updated_at, budget, last_review_sent_at, review_token_active'
+
 
 // ─── Reads ────────────────────────────────────────────────────────────────────
 
@@ -39,7 +46,7 @@ export function useCampaign(campaignId) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('campaigns')
-        .select('*, clients ( id, name, email, logo_url, is_internal )')
+        .select(`${CAMPAIGN_COLUMNS}, clients ( id, name, email, logo_url, is_internal )`)
         .eq('id', campaignId)
         .single()
       if (error) throw error
@@ -114,6 +121,23 @@ export function useCampaignInvoices(campaignId) {
   })
 }
 
+// The Campaign's active review link token, or null when there is none.
+// Owner/Admin only (#280); pass enabled: false for a Member.
+export function useCampaignReviewLink(campaignId, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: campaignKeys.reviewLink(campaignId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_campaign_review_link', {
+        p_campaign_id: campaignId,
+      })
+      if (error) throw error
+      return data ?? null
+    },
+    enabled: !!campaignId && enabled,
+    staleTime: 30000,
+  })
+}
+
 // Unauthenticated — token from URL param; SECURITY DEFINER RPC
 export function useCampaignReview(token) {
   return useQuery({
@@ -173,7 +197,7 @@ export async function createCampaign(payload) {
   const { data, error } = await supabase
     .from('campaigns')
     .insert({ ...payload, user_id: workspaceUserId })
-    .select()
+    .select(CAMPAIGN_COLUMNS)
     .single()
   if (error) throw error
   return data
@@ -184,7 +208,7 @@ export async function updateCampaign({ id, ...payload }) {
     .from('campaigns')
     .update({ ...payload, updated_at: new Date().toISOString() })
     .eq('id', id)
-    .select()
+    .select(CAMPAIGN_COLUMNS)
     .single()
   if (error) throw error
   return data
@@ -212,16 +236,12 @@ export async function assignPostCampaign({ postId, campaignId }) {
   if (error) throw error
 }
 
-export async function regenerateCampaignReviewToken(campaignId) {
-  const { data, error } = await supabase
-    .from('campaigns')
-    .update({
-      review_token: crypto.randomUUID(),
-      review_token_active: true,
-    })
-    .eq('id', campaignId)
-    .select('review_token')
-    .single()
+// Owner/Admin only (#280): the database refuses anyone else with not_allowed.
+// Creates or replaces the Campaign's review link and returns its token.
+export async function createCampaignReviewLink(campaignId) {
+  const { data, error } = await supabase.rpc('create_campaign_review_link', {
+    p_campaign_id: campaignId,
+  })
   if (error) throw error
   return data
 }
@@ -272,12 +292,10 @@ export function useUpdateCampaign(options) {
   return useApiMutation(updateCampaign, refresh(campaignKeys.all), options)
 }
 
-export function useDeleteCampaign() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: deleteCampaign,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
-  })
+// A Member's Campaign write is refused with not_allowed (#277); useApiMutation
+// rethrows it as the sentence to show.
+export function useDeleteCampaign(options) {
+  return useApiMutation(deleteCampaign, refresh(campaignKeys.all), options)
 }
 
 function invalidateCampaignPostLinks(queryClient) {
@@ -301,20 +319,20 @@ export function useAssignPostCampaign() {
   })
 }
 
-export function useRegenerateCampaignReviewToken() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: regenerateCampaignReviewToken,
-    onSuccess: (_, campaignId) =>
-      queryClient.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) }),
-  })
+export function useCreateCampaignReviewLink(options) {
+  return useApiMutation(
+    createCampaignReviewLink,
+    (queryClient, _token, campaignId) =>
+      queryClient.invalidateQueries({ queryKey: campaignKeys.reviewLink(campaignId) }),
+    options,
+  )
 }
 
-export function useMarkReviewSent() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: markReviewSent,
-    onSuccess: (_, campaignId) =>
+export function useMarkReviewSent(options) {
+  return useApiMutation(
+    markReviewSent,
+    (queryClient, _data, campaignId) =>
       queryClient.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) }),
-  })
+    options,
+  )
 }

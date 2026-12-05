@@ -9,8 +9,6 @@ import { useApiMutation, refresh } from '@/api/mutation'
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/api/useSubscription'
 import { resolveWorkspace } from '@/lib/workspace'
-import { logStatusChange } from '@/api/prospectActivities'
-import { STAGES_BEFORE_PROPOSAL_SENT } from '@/lib/domain/prospectStatus'
 import { proposalKeys, prospectActivityKeys, prospectKeys } from '@/api/queryKeys'
 
 export { proposalKeys }
@@ -196,7 +194,11 @@ export function useUpdateProposal() {
   })
 }
 
-/** Drafts are hard-deleted (with their file); anything later is archived. */
+/**
+ * Drafts are hard-deleted (with their file); anything later is archived
+ * through archive_proposal, one-way (#281). The status moves only in the
+ * database.
+ */
 export async function deleteProposal({ id, status, file_url }) {
   if (status === 'DRAFT') {
     // Hard delete for drafts — also clean up uploaded file if present
@@ -206,24 +208,13 @@ export async function deleteProposal({ id, status, file_url }) {
     const { error } = await supabase.from('proposals').delete().eq('id', id)
     if (error) throw error
   } else {
-    // Soft archive for any other status
-    const { error } = await supabase
-      .from('proposals')
-      .update({ status: 'ARCHIVED', updated_at: new Date().toISOString() })
-      .eq('id', id)
+    const { error } = await supabase.rpc('archive_proposal', { p_proposal_id: id })
     if (error) throw error
   }
 }
 
-export function useDeleteProposal() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: deleteProposal,
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: proposalKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: proposalKeys.detail(id) })
-    },
-  })
+export function useDeleteProposal(options) {
+  return useApiMutation(deleteProposal, refresh(proposalKeys.all), options)
 }
 
 // ─── File storage helpers ───────────────────────────────────────────────────
@@ -282,73 +273,34 @@ export function useGenerateProposalToken() {
   })
 }
 
-// ─── Advance to SENT when share link is first generated ───────────────────────
+// ─── Send ─────────────────────────────────────────────────────────────────────
 
 /**
- * Marks a Proposal sent (first share, or a resend after changes were
- * requested) and advances its linked Prospect to PROPOSAL_SENT when the
- * Prospect is still at an earlier stage (STAGES_BEFORE_PROPOSAL_SENT). A
- * Prospect the agency already moved further along is left alone. This is a
- * plain authenticated table write, so the sync happens here rather than in a
- * SQL RPC like accept/decline.
+ * Marks a Proposal sent (first send, or a resend after the Client asked for
+ * changes) through mark_proposal_sent (#281). In the same transaction the
+ * database moves its linked Prospect to PROPOSAL_SENT when the Prospect is
+ * still at an earlier stage, and logs the move. Owner/Admin only.
  *
  * @returns {{ prospectId: string|null, advanced: boolean }}
  */
 export async function markProposalSent(proposalId) {
-  const { data, error } = await supabase
-    .from('proposals')
-    .update({ status: 'SENT', sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('id', proposalId)
-    .in('status', ['DRAFT', 'CHANGES_REQUESTED']) // resend after a rework, too
-    .select('prospect_id')
-    .maybeSingle()
+  const { data, error } = await supabase.rpc('mark_proposal_sent', { p_proposal_id: proposalId })
   if (error) throw error
-
-  const prospectId = data?.prospect_id ?? null
-  if (!prospectId) return { prospectId, advanced: false }
-
-  const { workspaceUserId } = await resolveWorkspace()
-  const { data: prospect, error: prospectError } = await supabase
-    .from('prospects')
-    .select('status')
-    .eq('id', prospectId)
-    .single()
-  if (prospectError) throw prospectError
-
-  if (!STAGES_BEFORE_PROPOSAL_SENT.includes(prospect.status)) {
-    return { prospectId, advanced: false }
-  }
-
-  const { error: advanceError } = await supabase
-    .from('prospects')
-    .update({ status: 'PROPOSAL_SENT', updated_at: new Date().toISOString() })
-    .eq('id', prospectId)
-  if (advanceError) throw advanceError
-
-  await logStatusChange({
-    prospect_id: prospectId,
-    from_status: prospect.status,
-    to_status: 'PROPOSAL_SENT',
-    workspaceUserId,
-  })
-
-  return { prospectId, advanced: true }
+  return { prospectId: data?.prospect_id ?? null, advanced: !!data?.advanced }
 }
 
-export function useMarkProposalSent() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: markProposalSent,
-    onSuccess: ({ prospectId, advanced }, proposalId) => {
-      queryClient.invalidateQueries({ queryKey: proposalKeys.detail(proposalId) })
-      queryClient.invalidateQueries({ queryKey: proposalKeys.lists() })
+export function useMarkProposalSent(options) {
+  return useApiMutation(
+    markProposalSent,
+    (queryClient, { prospectId, advanced }) => {
+      queryClient.invalidateQueries({ queryKey: proposalKeys.all })
       if (advanced) {
-        queryClient.invalidateQueries({ queryKey: prospectKeys.lists() })
-        queryClient.invalidateQueries({ queryKey: prospectKeys.detail(prospectId) })
+        queryClient.invalidateQueries({ queryKey: prospectKeys.all })
         queryClient.invalidateQueries({ queryKey: prospectActivityKeys.list(prospectId) })
       }
     },
-  })
+    options,
+  )
 }
 
 // ─── Public functions (no auth) ────────────────────────────────────────────────

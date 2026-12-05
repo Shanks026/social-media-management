@@ -1,5 +1,5 @@
 -- #232 (E6): a Workspace's data lives in three tables, each with one write
--- rule: agency_profile (the agency edits it), agency_plan (only Tercero
+-- rule: agency_profile (the Owner edits it), agency_plan (only Tercero
 -- changes it: DEFINER functions, edge functions, the Admin portal) and
 -- agency_usage (counters). The old single agency_subscriptions table, and the
 -- compatibility view that replaced it while readers moved over, are gone (#238).
@@ -109,8 +109,18 @@ DECLARE
   w constant text := quote_literal('11111111-1111-4111-8111-111111111111');
   r record; n int;
 BEGIN
-  -- Profile columns other than the signatory (Owner-only by trigger) and usage's
-  -- next_invoice_number are writable.
+  -- The Owner edits the profile (#278: a Member is refused with not_allowed;
+  -- the signatory is Owner-only by its own trigger). Usage's
+  -- next_invoice_number is writable by both.
+  IF p_who <> 'the Owner' THEN
+    BEGIN
+      UPDATE public.agency_profile SET agency_name = 'Hijacked'
+      WHERE user_id = '11111111-1111-4111-8111-111111111111';
+      RAISE EXCEPTION 'FAIL: % could update the agency profile', p_who;
+    EXCEPTION WHEN raise_exception THEN
+      IF SQLERRM <> 'not_allowed' THEN RAISE; END IF;
+    END;
+  ELSE
   UPDATE public.agency_profile
   SET agency_name = 'Northwind Social', logo_url = logo_url, logo_horizontal_url = logo_horizontal_url,
       primary_color = primary_color, social_links = social_links, industry = industry, platforms = platforms,
@@ -120,6 +130,7 @@ BEGIN
   WHERE user_id = '11111111-1111-4111-8111-111111111111';
   GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: % could not update the agency profile', p_who; END IF;
+  END IF;
 
   UPDATE public.agency_usage SET next_invoice_number = next_invoice_number
   WHERE user_id = '11111111-1111-4111-8111-111111111111';
@@ -269,6 +280,8 @@ INSERT INTO agency_members (agency_user_id, member_user_id, system_role)
 SELECT '88888888-8888-4888-8888-888888888888', '88888888-8888-4888-8888-888888888888', 'superadmin'
 WHERE NOT EXISTS (SELECT 1 FROM agency_members
                   WHERE member_user_id = '88888888-8888-4888-8888-888888888888');
+-- Fixture setup, not a signed-in caller (#278 refuses non-Owners).
+SELECT set_config('request.jwt.claims', '', true);
 UPDATE agency_profile SET agency_name = 'Northwind Social', logo_url = 'https://cdn/logo.png'
 WHERE user_id = '11111111-1111-4111-8111-111111111111';
 UPDATE agency_plan SET scheduled_for_deletion_at = NULL
