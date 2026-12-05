@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils'
 import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import HorizontalLogoCropDialog from '@/components/HorizontalLogoCropDialog'
+import WorkspaceMoneyFields from '@/components/WorkspaceMoneyFields'
 import { uploadBrandingAsset, removeBrandingAsset } from '@/api/agency'
 
 export default function IdentityStep({ form }) {
@@ -28,6 +29,8 @@ export default function IdentityStep({ form }) {
 
   const logoUrl = watch('logo_url')
   const horizontalLogoUrl = watch('logo_horizontal_url')
+  const currency = watch('currency')
+  const locale = watch('locale')
 
   const logoInputRef = useRef(null)
   const horizontalInputRef = useRef(null)
@@ -156,6 +159,24 @@ export default function IdentityStep({ form }) {
             <p className="text-xs text-destructive">{errors.industry.message}</p>
           )}
         </div>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Money</p>
+          <p className="text-xs text-muted-foreground">
+            The currency every amount in your workspace is shown in, and how its
+            numbers are written. You can change both later in Settings.
+          </p>
+        </div>
+        <WorkspaceMoneyFields
+          idPrefix="onboarding-money"
+          value={{ currency, locale }}
+          onChange={(next) => {
+            setValue('currency', next.currency, { shouldDirty: true })
+            setValue('locale', next.locale, { shouldDirty: true })
+          }}
+        />
       </div>
 
       <div className="space-y-4">
