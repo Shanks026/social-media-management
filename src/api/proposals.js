@@ -9,6 +9,7 @@ import { useApiMutation, refresh } from '@/api/mutation'
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/api/useSubscription'
 import { resolveWorkspace } from '@/lib/workspace'
+import { DEFAULT_MONEY } from '@/lib/format'
 import { proposalKeys, prospectActivityKeys, prospectKeys } from '@/api/queryKeys'
 
 export { proposalKeys }
@@ -310,7 +311,17 @@ export async function fetchProposalByToken(token) {
     p_token: token,
   })
   if (error) throw error
-  return data?.[0] ?? null
+  const row = data?.[0]
+  if (!row) return null
+  // The Workspace currency and locale (#298, ADR 0013), for the money formatters.
+  const { currency, locale, ...proposal } = row
+  return {
+    ...proposal,
+    money: {
+      currency: currency || DEFAULT_MONEY.currency,
+      locale: locale || DEFAULT_MONEY.locale,
+    },
+  }
 }
 
 export async function markProposalViewed(token) {
