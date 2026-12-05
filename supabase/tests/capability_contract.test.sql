@@ -19,7 +19,6 @@
 -- role identifier: isOwner
 -- role identifier: isAdmin
 -- role identifier: isTeamMember
--- known gap: reports (#279)
 -- outside sql: canBilling — the agency's own Tercero subscription: the renewal-request edge function, Owner-only screens; it writes nothing in public
 
 \set ON_ERROR_STOP 1
@@ -182,6 +181,11 @@ SELECT pg_temp.capability('hasDocuments',
      END $d$$q$);
 UPDATE agency_members SET permissions = '{"documents": "view"}'
 WHERE member_user_id = '33333333-3333-4333-8333-333333333333';
+
+-- capability: reports
+UPDATE agency_plan SET reports = true WHERE user_id = '11111111-1111-4111-8111-111111111111';
+SELECT pg_temp.capability('reports',
+  $q$SELECT public.get_client_report('c1111111-1111-4111-8111-111111111111')$q$);
 
 -- capability: canEditWorkspace
 SELECT pg_temp.capability('canEditWorkspace',
