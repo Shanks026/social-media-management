@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
@@ -44,7 +44,7 @@ export default function WorkspaceMoneySettings() {
     [saved.currency, saved.locale],
   )
   const form = useForm({ resolver: zodResolver(schema), values: savedValues })
-  const value = form.watch()
+  const value = useWatch({ control: form.control })
 
   const save = useSaveWorkspaceMoney({
     onSuccess: (_data, submitted) => {
