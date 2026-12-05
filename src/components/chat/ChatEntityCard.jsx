@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import { MemberAvatar } from '@/components/MemberAvatar'
-import { taskStatusCfg, taskPriorityCfg } from '@/components/tasks/taskPresentation'
+import { taskPriorityCfg } from '@/components/tasks/taskPresentation'
 
 // Compact, read-only attachment cards — deliberately not the real
 // DeliverableCard/TaskCard (those carry list-page chrome: edit/delete menus,
@@ -96,7 +96,7 @@ export function ChatDeliverableCard({ reference }) {
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <StatusBadge status={post.status} className="px-2 py-0.5 text-[10px]" />
+        <StatusBadge status={post.status} size="sm" />
         {post.platforms?.length > 0 && <PlatformStack platforms={post.platforms} size={14} max={3} />}
       </div>
     </Link>
@@ -124,7 +124,6 @@ export function ChatTaskCard({ reference }) {
   if (isLoading || (!task && isCheckingExists)) return <CardSkeleton />
   if (!task) return <UnavailableCard label="task" reason={existsElsewhere ? 'access' : 'deleted'} />
 
-  const statusCfg = taskStatusCfg(task.status)
   const overdue =
     task.due_at &&
     new Date(task.due_at).getTime() < new Date().getTime() &&
@@ -140,10 +139,7 @@ export function ChatTaskCard({ reference }) {
       className="mt-1.5 flex w-96 max-w-full flex-col gap-1.5 rounded-lg border border-border/70 px-3 py-2.5 transition-colors hover:bg-muted/40"
     >
       <div className="flex items-center gap-2">
-        <Badge variant="outline" className={cn('gap-1.5 select-none', statusCfg.className)}>
-          <span className={cn('size-2 rounded-full shrink-0', statusCfg.dot)} />
-          {statusCfg.label}
-        </Badge>
+        <StatusBadge entity="task" status={task.status} />
         {taskPriorityCfg(task.priority) && (
           <Badge variant="outline" className="gap-1.5">
             <span className={cn('size-2 rounded-full shrink-0', taskPriorityCfg(task.priority).dot)} />

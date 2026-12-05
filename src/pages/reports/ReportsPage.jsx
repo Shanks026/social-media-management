@@ -10,6 +10,9 @@ import { useClientReportData } from '@/api/reports'
 import { downloadClientReportPDF } from '@/utils/downloadClientReportPDF'
 
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
+import { Toolbar, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import { cn } from '@/lib/utils'
 import {
   Select,
   SelectContent,
@@ -29,7 +32,9 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
+  EmptyMedia,
 } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 export default function ReportsPage() {
   const { setHeader } = useHeader()
@@ -112,23 +117,17 @@ export default function ReportsPage() {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-8 pt-8 pb-20 space-y-8 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+      <div className="px-6 pt-6 pb-16 space-y-6 max-w-[1400px] mx-auto animate-page-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              Reports
-            </h1>
-            <p className="text-sm text-muted-foreground font-normal">
-              Generate a branded report for any client — deliverables, finance, and engagement.
-            </p>
-          </div>
-        </div>
+        <PageHeader
+          title="Reports"
+          subtitle="Generate a branded report for any client: deliverables, finance and engagement."
+        />
 
         {/* Controls */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <Toolbar>
           <Select value={clientId} onValueChange={setClientId}>
-            <SelectTrigger className="w-[240px]">
+            <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-[240px]')}>
               <SelectValue placeholder="Select a client" />
             </SelectTrigger>
             <SelectContent>
@@ -162,27 +161,28 @@ export default function ReportsPage() {
           <Button
             onClick={handleGenerate}
             disabled={!clientId || isFetching || generating || !report}
-            className="gap-2 ml-auto h-9"
+            size="sm"
+            className="gap-1.5 ml-auto"
           >
             {generating ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Download className="size-4" />
+              <Download className="size-3.5" />
             )}
             {generating ? 'Generating…' : 'Generate PDF'}
           </Button>
-        </div>
+        </Toolbar>
 
         {/* Body */}
         {!clientId ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">📊</div>
+              <EmptyMedia>📊</EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   Select a client
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   Choose a client to preview their numbers and generate a branded report.
                 </EmptyDescription>
               </EmptyHeader>
@@ -193,19 +193,7 @@ export default function ReportsPage() {
             {/* Client header */}
             <div className="flex items-center gap-4">
               {selectedClient && (
-                selectedClient.logo_url ? (
-                  <img
-                    src={selectedClient.logo_url}
-                    alt={selectedClient.name}
-                    className="size-12 rounded-lg object-cover ring-1 ring-border shrink-0"
-                  />
-                ) : (
-                  <div className="size-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                    <span className="text-sm font-semibold text-muted-foreground">
-                      {selectedClient.name?.slice(0, 2).toUpperCase()}
-                    </span>
-                  </div>
-                )
+                <ClientLogo client={selectedClient} size="size-12" className="ring-1 ring-border" />
               )}
               <div className="min-w-0">
                 <p className="text-2xl bricolage font-bold text-foreground truncate mb-1">

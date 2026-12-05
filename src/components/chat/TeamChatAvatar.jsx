@@ -10,9 +10,9 @@ import { initials } from '@/lib/format'
 export function TeamChatAvatar({ logoUrl, name, className }) {
   if (logoUrl) {
     return (
-      <Avatar className={cn('size-7', className)}>
-        <AvatarImage src={logoUrl} alt="" />
-        <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
+      <Avatar className={cn('size-7 rounded-md', className)}>
+        <AvatarImage src={logoUrl} alt="" className="rounded-md" />
+        <AvatarFallback className="rounded-md bg-primary/10 text-[11px] font-semibold text-primary">
           {initials(name || 'T', { max: 1 })}
         </AvatarFallback>
       </Avatar>
@@ -21,7 +21,7 @@ export function TeamChatAvatar({ logoUrl, name, className }) {
   return (
     <div
       className={cn(
-        'flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary',
+        'flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary',
         className,
       )}
     >

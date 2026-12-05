@@ -17,14 +17,14 @@ export function HeaderBreadcrumbs({ breadcrumbs }) {
 
   return (
     <Breadcrumb>
-      <BreadcrumbList className="font-normal">
+      <BreadcrumbList className="gap-1.5 text-[13px] font-normal sm:gap-1.5">
         {breadcrumbs.map((crumb, index) => {
           const isLast = index === breadcrumbs.length - 1
           return (
             <Fragment key={index}>
               <BreadcrumbItem>
                 {crumb.href && !isLast ? (
-                  <BreadcrumbLink asChild>
+                  <BreadcrumbLink asChild className="text-muted-foreground hover:text-foreground">
                     <Link to={crumb.href}>{crumb.label}</Link>
                   </BreadcrumbLink>
                 ) : (

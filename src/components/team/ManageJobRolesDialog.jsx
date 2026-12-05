@@ -204,11 +204,9 @@ export default function ManageJobRolesDialog({
           </div>
         ) : (
           <Empty>
-            <EmptyMedia>
-              <span className="text-5xl">🏷️</span>
-            </EmptyMedia>
+            <EmptyMedia>🏷️</EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">No job roles yet</EmptyTitle>
+              <EmptyTitle>No job roles yet</EmptyTitle>
               <EmptyDescription>
                 {canManage
                   ? 'Add the titles your team actually uses — Designer, Video Editor, Account Manager.'

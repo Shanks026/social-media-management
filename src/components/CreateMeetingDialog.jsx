@@ -31,28 +31,16 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { Building2, Loader2, CalendarDays, Link, Megaphone, Globe, Lock } from 'lucide-react'
+import { Loader2, CalendarDays, Link, Megaphone, Globe, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useClients } from '@/api/clients'
 import { useSaveMeeting } from '@/api/meetings'
 import { useActiveCampaignsByClient } from '@/api/campaigns'
 import { toast } from 'sonner'
 
+import { ClientLogo } from '@/components/ClientLogo'
 function ClientAvatar({ client }) {
-  if (client?.logo_url) {
-    return (
-      <img
-        src={client.logo_url}
-        alt=""
-        className="size-4 rounded object-cover ring-1 ring-border shrink-0"
-      />
-    )
-  }
-  return (
-    <div className="size-4 rounded bg-muted flex items-center justify-center shrink-0">
-      <Building2 className="size-2.5 text-muted-foreground" />
-    </div>
-  )
+  return <ClientLogo client={client} size="size-4" />
 }
 
 const NONE = '__none__'

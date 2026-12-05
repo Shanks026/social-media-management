@@ -22,6 +22,7 @@ import TaskCard from '@/components/tasks/TaskCard'
 import { taskPriorityCfg } from '@/components/tasks/taskPresentation'
 import { PRIORITIES } from '@/lib/domain/taskStatus'
 import AssigneeFilterPopover from '@/components/tasks/AssigneeFilterPopover'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
 const STATUS_FILTERS = [
   { value: 'active',    label: 'Active' },
@@ -143,7 +144,7 @@ export default function TasksTab({ clientId, campaignId, campaignName }) {
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-8 w-24" />
         </div>
-        <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))]">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]">
           {[...Array(3)].map((_, i) => (
             <Skeleton key={i} className="h-52 rounded-xl" />
           ))}
@@ -286,21 +287,23 @@ export default function TasksTab({ clientId, campaignId, campaignName }) {
 
       {/* ── Grid ── */}
       {filteredTasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center text-center py-14 gap-2">
-          <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-            <ClipboardList className="h-4 w-4 opacity-50" />
-          </div>
-          <p className="text-base font-normal text-foreground bricolage">
+        <Empty>
+          <EmptyMedia variant="icon">
+            {allTasks.length === 0 ? <ClipboardList /> : <Search />}
+          </EmptyMedia>
+          <EmptyHeader>
+          <EmptyTitle>
             {allTasks.length === 0 ? 'No tasks yet' : 'No tasks match these filters'}
-          </p>
-          <p className="text-xs text-muted-foreground/70">
+          </EmptyTitle>
+          <EmptyDescription>
             {allTasks.length === 0
               ? `Create a task to track work for this ${campaignId ? 'campaign' : 'client'}.`
               : 'Try adjusting your search or filters.'}
-          </p>
-        </div>
+          </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
-        <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))]">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]">
           {filteredTasks.map((task) => (
             <TaskCard
               key={task.id}

@@ -1,4 +1,5 @@
 import { Tag } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { INDUSTRY_OPTIONS } from '../../lib/industries'
 
 const INDUSTRY_PATHS = {
@@ -46,36 +47,47 @@ const TEXT_COLOR = {
   gray: 'text-gray-500 dark:text-gray-400',
 }
 
-const IndustryBadge = ({ industryValue, colorLabel = true }) => {
+/**
+ * A Client's industry. Colour lives on the small icon only; the label stays
+ * neutral so the industry reads as context, not as a status.
+ * `chip` (default): a grey select-style chip, for tables.
+ * `plain`: icon and text with no chip, for subtitles.
+ */
+const IndustryBadge = ({ industryValue, variant = 'chip' }) => {
   if (!industryValue) return null
 
   const industryOption = INDUSTRY_OPTIONS.find((opt) => opt.value === industryValue)
   const displayLabel = industryOption ? industryOption.label : industryValue
-  const color = industryOption?.color ?? 'gray'
-  const colorClass = TEXT_COLOR[color] || TEXT_COLOR.gray
-
+  const colorClass = TEXT_COLOR[industryOption?.color] || TEXT_COLOR.gray
   const path = INDUSTRY_PATHS[industryValue]
 
-  return (
-    <span className="flex items-center gap-1">
-      {path ? (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 -960 960 960"
-          width="16"
-          height="16"
-          fill="currentColor"
-          className={`shrink-0 ${colorClass}`}
-          aria-hidden="true"
-        >
-          <path d={path} />
-        </svg>
-      ) : (
-        <Tag className={`size-3 shrink-0 ${colorClass}`} strokeWidth={2} />
-      )}
-      <span className={`text-xs font-medium tracking-wide mt-0.5 leading-none ${colorLabel ? colorClass : ''}`}>
-        {displayLabel}
+  const icon = path ? (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 -960 960 960"
+      fill="currentColor"
+      className={cn('size-3.5 shrink-0', colorClass)}
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
+  ) : (
+    <Tag className={cn('size-3 shrink-0', colorClass)} strokeWidth={2} />
+  )
+
+  if (variant === 'plain') {
+    return (
+      <span className="inline-flex min-w-0 items-center gap-1">
+        {icon}
+        <span className="truncate">{displayLabel}</span>
       </span>
+    )
+  }
+
+  return (
+    <span className="inline-flex h-5 max-w-full items-center gap-1 rounded-[5px] bg-muted px-1.5 text-xs text-foreground/80">
+      {icon}
+      <span className="truncate">{displayLabel}</span>
     </span>
   )
 }

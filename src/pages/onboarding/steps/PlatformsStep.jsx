@@ -11,9 +11,9 @@ export default function PlatformsStep({ form }) {
   } = form
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="space-y-1">
-        <h2 className="text-2xl font-normal bricolage">
+        <h2 className="text-lg font-semibold tracking-tight">
           Which platforms does your agency use?
         </h2>
         <p className="text-sm text-muted-foreground">

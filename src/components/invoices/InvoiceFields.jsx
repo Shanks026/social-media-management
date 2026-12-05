@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // Fields shared by the invoice dialog and the recurring invoice dialog. Each is
 // controlled (`value` / `onChange`) so either form library can drive it.
@@ -41,13 +42,7 @@ export function InvoiceClientSelect({ clients, value, onChange, disabled, classN
         {clients.map((client) => (
           <SelectItem key={client.id} value={client.id}>
             <div className="flex items-center gap-2">
-              {client.logo_url ? (
-                <img src={client.logo_url} alt="" className="size-4 rounded-sm object-cover" />
-              ) : (
-                <div className="size-4 rounded-sm bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground">
-                  {client.name?.[0]}
-                </div>
-              )}
+              <ClientLogo client={client} size="size-4" />
               {client.name}
             </div>
           </SelectItem>

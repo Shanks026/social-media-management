@@ -38,6 +38,7 @@ import { ReactionPicker } from '@/components/thread/ReactionPicker'
 import { reactWith } from '@/components/thread/reactWith'
 import { InlineEditBox } from '@/components/thread/InlineEditBox'
 import { DeleteMessageDialog } from '@/components/thread/DeleteMessageDialog'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
 // Mentions inside your own (colored, bg-chat-self) bubble need a lighter
 // treatment — MENTION_TEXT_CLASS/MY_MENTION_TEXT_CLASS assume a neutral
@@ -487,11 +488,13 @@ export function ChatThread({ channelId, channelType, otherUserId }) {
               </div>
             ))
           ) : messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-14 text-center">
-              <div className="mb-1 text-4xl leading-none select-none">👋</div>
-              <p className="text-base font-normal text-foreground">No messages yet</p>
-              <p className="text-sm text-muted-foreground">Say hello to get the conversation started.</p>
-            </div>
+            <Empty>
+              <EmptyMedia>👋</EmptyMedia>
+              <EmptyHeader>
+                <EmptyTitle>No messages yet</EmptyTitle>
+                <EmptyDescription>Say hello to get the conversation started.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             messages.map((m) => {
               const isOwn = m.author_user_id === user?.id

@@ -1,14 +1,11 @@
 import { PlatformIcon } from '@/components/PlatformIcon'
-import { platformById, platformLabel, platformLogo } from '@/lib/domain/platforms'
-import { initials } from '@/lib/format'
+import { platformLabel, platformLogo } from '@/lib/domain/platforms'
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { format, formatDistanceToNow } from 'date-fns'
 import { toast } from 'sonner'
 import {
   Loader2,
-  Clock,
-  Calendar as CalendarIcon,
   Plus,
   Pencil,
   AlertCircle,
@@ -21,7 +18,16 @@ import {
   History,
   MessageSquare,
   Play,
-  ChevronDownIcon,
+  MoreHorizontal,
+  CircleDot,
+  Building2,
+  Megaphone,
+  CalendarClock,
+  CalendarPlus,
+  Share2,
+  UserRound,
+  UserRoundPen,
+  GitBranch,
   RefreshCw,
   Send,
   PackageCheck,
@@ -32,7 +38,7 @@ import {
 } from 'lucide-react'
 
 // UI Components
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { MemberAvatar } from '@/components/MemberAvatar'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -58,41 +64,42 @@ import { renderCaption } from '@/components/deliverables/caption'
 import { isDocumentUrl, getDocumentExtension, getDocumentPreviewUrl } from '@/lib/media'
 import { DELETABLE_STATUSES, canEditContent, displayStatus } from '@/lib/domain/deliverableStatus'
 import StatusBadge from '@/components/StatusBadge'
-import ClientNotes from './ClientNotes'
 import { cn } from '@/lib/utils'
 import SocialMediaPreview from '../socialMediaPreview/SocialMediaPreview'
 import PostLinkedTasks from '@/components/tasks/PostLinkedTasks'
+import VersionHistorySheet from './VersionSidebar'
+import { CommentThread } from '@/components/comments/CommentThread'
+import { useCommentCount } from '@/api/comments'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 
+import { ClientLogo } from '@/components/ClientLogo'
 /**
  * Utility: Media Type Check
  */
 function AuthorChip({ member }) {
   if (!member) return null
-  const initials = member.full_name
-    ?.split(' ')
-    .map(n => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) ?? '?'
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <Avatar className="size-4">
-        <AvatarImage src={member.avatar_url} />
-        <AvatarFallback className="text-[9px]">{initials}</AvatarFallback>
-      </Avatar>
-      <span className="font-medium text-foreground">{member.full_name}</span>
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <MemberAvatar member={member} size="size-5" className="text-[9px]" />
+      <span className="truncate">{member.full_name}</span>
     </span>
   )
 }
 
 /**
- * One stacked label/value row of the meta list under the deliverable title.
+ * One attribute row of the record sidebar, Attio style (the task page's
+ * sidebar uses the same): an icon and a muted label, then the value.
  */
-function MetaItem({ label, children }) {
+function MetaItem({ icon: Icon, label, children, top = false }) {
+  // `top`: for a value that runs to two lines, the label lines up with its
+  // first line instead of floating in the middle.
   return (
-    <div className="grid grid-cols-[96px_1fr] items-start gap-x-3">
-      <dt className="pt-px text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-sm text-foreground">{children}</dd>
+    <div className={cn('grid min-h-8 grid-cols-[124px_1fr] gap-x-2 py-0.5', top ? 'items-start' : 'items-center')}>
+      <dt className={cn('flex items-center gap-2 text-[13px] text-muted-foreground', top && 'h-8')}>
+        {Icon && <Icon className="size-3.5 shrink-0" />}
+        {label}
+      </dt>
+      <dd className="flex min-w-0 items-center gap-1.5 text-[13px] text-foreground">{children}</dd>
     </div>
   )
 }
@@ -104,9 +111,9 @@ function MetaItem({ label, children }) {
  */
 function StatusNote({ title, children, className, accent = 'border-border' }) {
   return (
-    <div className={cn('max-w-2xl space-y-1 border-l-4 pl-4', accent, className)}>
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      <div className="text-sm text-muted-foreground leading-relaxed">{children}</div>
+    <div className={cn('max-w-2xl space-y-0.5 border-l-2 py-0.5 pl-3', accent, className)}>
+      <p className="text-[13px] font-medium text-foreground">{title}</p>
+      <div className="text-[13px] leading-relaxed text-muted-foreground">{children}</div>
     </div>
   )
 }
@@ -126,12 +133,7 @@ const isVideoSource = (url) => {
  */
 function PlatformBadge({ name }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs',
-        platformById(name)?.selectedClass ?? 'text-muted-foreground',
-      )}
-    >
+    <span className="inline-flex h-[22px] items-center gap-1.5 rounded-md bg-muted px-1.5 text-xs text-foreground/80">
       <img
         src={platformLogo(name)}
         alt=""
@@ -223,11 +225,9 @@ export default function PostContent({
   post,
   isInternal,
   canSendDeliverables,
-  showMeta,
-  showHistory,
-  setShowHistory,
-  showComments,
-  onToggleComments,
+  initialTab = 'content',
+  versions = [],
+  clientId,
   onSendForApproval,
   onApproveAndSchedule,
   onPublish,
@@ -262,6 +262,9 @@ export default function PostContent({
   const [isSocialPreviewOpen, setIsSocialPreviewOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [mediaToDelete, setMediaToDelete] = useState(null)
+  const [tab, setTab] = useState(initialTab)
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
+  const { data: commentCount = 0 } = useCommentCount({ entityType: 'post', entityId: post.actual_post_id })
 
   const isSocialPost = (post.platforms?.length ?? 0) > 0
   // Editable until it goes to the Client; a Member while drafting and when
@@ -306,7 +309,7 @@ export default function PostContent({
     },
   })
 
-  const formatDate = (date) => (date ? format(new Date(date), 'dd MMM, p') : '')
+  const formatDate = (date) => (date ? format(new Date(date), "d MMM yyyy '·' h:mm a") : '')
 
   // The single date worth surfacing in the meta grid. Skipped entirely when
   // per-platform schedules exist — the Publish Plan grid lists them all.
@@ -314,48 +317,49 @@ export default function PostContent({
     if (post.status === 'PUBLISHED')
       return {
         label: 'Published',
-        icon: <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />,
+        icon: <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />,
         value: post.published_at || post.updated_at,
       }
     if (post.platform_schedules || !post.target_date) return null
     if (post.status === 'SCHEDULED')
       return {
         label: 'Scheduled for',
-        icon: <Clock size={13} className="shrink-0 text-purple-600" />,
+        icon: null,
         value: post.target_date,
       }
     if (post.status === 'APPROVED')
       return {
         label: 'Deadline',
-        icon: <CalendarIcon size={13} className="shrink-0 text-teal-600" />,
+        icon: null,
         value: post.target_date,
       }
     return {
       label: 'Target date',
-      icon: <CalendarIcon size={13} className="shrink-0 text-muted-foreground" />,
+      icon: null,
       value: post.target_date,
     }
   })()
 
   return (
-    <div className="max-w-[1400px] mx-auto flex-1 p-8 space-y-6 min-w-0">
-      {/* Main Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start gap-6">
-        <div className="min-w-0 flex-1 space-y-4">
-          <StatusBadge status={displayStatus(post)} />
-
-          <div className="flex flex-row items-center gap-3">
-            <h1 className="text-4xl font-semibold tracking-tight bricolage">
-              {post.title}
+    <div className="flex min-w-0 flex-1 flex-col lg:min-h-[calc(100svh-3rem)] lg:flex-row">
+    <div className="min-w-0 flex-1 space-y-6 px-4 pt-6 pb-20 md:px-6">
+      {/* Record header: name, what it is, and the actions for its state */}
+      <div className="flex flex-col items-start justify-between gap-4 md:flex-row">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h1 className="truncate text-xl leading-8 font-semibold tracking-tight text-foreground">
+              {post.title || 'Untitled draft'}
             </h1>
-            <Badge variant="secondary" className="h-6 text-xs font-medium">
-              v{post.version_number}.0
-            </Badge>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">v{post.version_number}</span>
           </div>
+          <p className="text-[13px] text-muted-foreground">
+            {post.clients?.name ? `Deliverable for ${post.clients.name}` : 'Deliverable'}
+            {post.campaign?.name && ` · ${post.campaign.name}`}
+          </p>
         </div>
 
         {/* 🛠️ Consolidated Button Group */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5 [&_[data-slot=button]]:h-8">
           {/* Resend Link + Refresh — PENDING_APPROVAL only */}
           {post.status === 'PENDING_APPROVAL' && (
             <>
@@ -514,30 +518,12 @@ export default function PostContent({
             </Button>
           )}
 
-          {/* Comments */}
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn('gap-1.5', showComments && 'bg-accent')}
-            onClick={onToggleComments}
-            aria-label="Comments"
-            title="Comments"
-          >
-            <MessageSquare size={14} />
-            <span className="hidden sm:inline">Comments</span>
-          </Button>
 
           {/* More Actions dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-              >
-                <span className="hidden sm:inline">More Actions</span>
-                <span className="sm:hidden">Actions</span>
-                <ChevronDownIcon size={13} className="opacity-50" />
+              <Button variant="outline" size="icon" className="size-8" aria-label="More actions">
+                <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -595,11 +581,9 @@ export default function PostContent({
                 </DropdownMenuItem>
               )}
 
-              {!showHistory && (
-                <DropdownMenuItem onClick={() => setShowHistory(true)}>
-                  <History size={14} className="mr-2" /> View Version History
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem onClick={() => setIsHistoryOpen(true)}>
+                <History size={14} className="mr-2" /> Version history
+              </DropdownMenuItem>
 
               {canEdit && (
                 <DropdownMenuItem onClick={onEdit}>
@@ -607,37 +591,49 @@ export default function PostContent({
                 </DropdownMenuItem>
               )}
 
-              <DropdownMenuItem
-                disabled={!canDelete}
-                className="text-destructive focus:text-destructive"
-                onClick={onDelete}
-              >
-                <Trash2 size={14} className="mr-2" /> Delete Post
+              <DropdownMenuItem disabled={!canDelete} variant="destructive" onClick={onDelete}>
+                <Trash2 size={14} className="mr-2" /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
 
-      {/* Body split: media + caption on the left, key/value meta on the right */}
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-        <div className={cn('min-w-0 space-y-6', showMeta ? 'lg:w-2/3' : 'lg:w-full')}>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList variant="underline">
+          <TabsTrigger value="content">
+            <FileText className="size-3.5" /> Content
+          </TabsTrigger>
+          <TabsTrigger value="comments">
+            <MessageSquare className="size-3.5" /> Comments
+            {commentCount > 0 && <span className="text-xs tabular-nums text-muted-foreground">{commentCount}</span>}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* composerPosition="top", as on the task page: composer first,
+            newest comment under it, scrolling with the page. */}
+        <TabsContent value="comments" className="pt-5">
+          <CommentThread entityType="post" entityId={post.actual_post_id} composerPosition="top" />
+        </TabsContent>
+
+        <TabsContent value="content" className="pt-5">
+      {/* Body: what the Client will see */}
+      <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Per-platform schedule grid — stays in the main column because it
               carries the per-platform Publish buttons. */}
           {post.platform_schedules && post.status !== 'PUBLISHED' && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Publish Plan
-              </p>
+              <p className="text-[13px] font-medium text-foreground">Publish plan</p>
               {Object.entries(post.platform_schedules).map(
                 ([platformId, { scheduled_at, published_at }]) => (
-                  <div key={platformId} className="flex items-center gap-3 py-1">
-                    <PlatformIcon platform={platformId} size={24} />
-                    <span className="text-sm font-medium w-[110px] shrink-0">
+                  <div key={platformId} className="flex h-9 items-center gap-3 border-b last:border-b-0">
+                    <PlatformIcon platform={platformId} size={18} />
+                    <span className="w-[110px] shrink-0 text-[13px] font-medium">
                       {platformLabel(platformId)}
                     </span>
-                    <span className="text-sm text-muted-foreground flex-1">
-                      {format(new Date(scheduled_at), 'dd MMM yyyy, p')}
+                    <span className="flex-1 text-[13px] text-muted-foreground">
+                      {format(new Date(scheduled_at), "d MMM yyyy '·' h:mm a")}
                     </span>
                     {published_at ? (
                       <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
@@ -701,6 +697,22 @@ export default function PostContent({
             </StatusNote>
           )}
 
+          {/* An archived Version: say so, and quote the Client's feedback when
+              it was archived because they asked for changes. */}
+          {post.status === 'ARCHIVED' && (
+            <StatusNote title="Archived version" accent="border-slate-400">
+              {versions[0] && versions[0].id !== post.id
+                ? `Version ${versions[0].version_number} replaced this one.`
+                : 'This deliverable is archived.'}
+              {post.client_notes && (
+                <span className="mt-1.5 block">
+                  {post.clients?.name || 'The client'} wrote:{' '}
+                  <span className="italic text-foreground">“{post.client_notes}”</span>
+                </span>
+              )}
+            </StatusNote>
+          )}
+
           {post.status === 'DELIVERED' && (
             <StatusNote title="Delivered" accent="border-teal-500">
               This deliverable has been marked as delivered and is now complete.
@@ -711,11 +723,11 @@ export default function PostContent({
           )}
 
           {/* Media Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {post.media_urls?.map((url, i) => (
               <div
                 key={url}
-                className="group relative aspect-square rounded-2xl overflow-hidden bg-muted cursor-pointer transition-all hover:scale-[1.02]"
+                className="group relative aspect-square cursor-zoom-in overflow-hidden rounded-lg border bg-muted"
                 onClick={() => {
                   setActiveIndex(i)
                   setIsPreviewOpen(true)
@@ -732,9 +744,10 @@ export default function PostContent({
                       e.stopPropagation()
                       setMediaToDelete(url)
                     }}
-                    className="absolute top-3 right-3 p-2 bg-destructive/90 text-white rounded-xl opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive shadow-lg z-10"
+                    aria-label="Remove media"
+                    className="absolute top-2 right-2 z-10 rounded-md bg-background/90 p-1.5 text-destructive opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:bg-background"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={14} />
                   </button>
                 )}
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
@@ -744,99 +757,16 @@ export default function PostContent({
             ))}
           </div>
 
-          <p className="text-base text-foreground leading-relaxed whitespace-pre-wrap">
+          <p className="max-w-3xl text-sm leading-relaxed whitespace-pre-wrap text-foreground">
             {renderCaption(post.content)}
           </p>
 
-          <PostLinkedTasks postId={post.actual_post_id} />
         </div>
 
-        {/* Meta column — the deliverable's key facts as label/value rows. The
-            date row is omitted when per-platform schedules exist; those are
-            listed in full by the Publish Plan grid on the left. Yields the
-            space whenever a page-level right panel (version history or
-            comments) is open. */}
-        {showMeta && (
-          <aside className="w-full min-w-0 lg:sticky lg:top-20 lg:w-1/3">
-          <h2 className="mb-4 text-xs font-medium text-muted-foreground">
-            Meta Details
-          </h2>
-
-          <dl className="space-y-3.5">
-            <MetaItem label="Created on">
-              {format(new Date(post.created_at), 'dd MMM, yyyy')}
-            </MetaItem>
-
-            {creator && (
-              <MetaItem label="Created by">
-                <AuthorChip member={creator} />
-              </MetaItem>
-            )}
-
-            {post.clients?.name && (
-              <MetaItem label="Created for">
-                <span className="inline-flex items-center gap-1.5">
-                  <Avatar className="size-4 rounded-sm">
-                    <AvatarImage src={post.clients.logo_url} />
-                    <AvatarFallback className="rounded-sm text-[9px]">
-                      {initials(post.clients.name, { max: 1 })}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="truncate font-medium">{post.clients.name}</span>
-                </span>
-              </MetaItem>
-            )}
-
-            {dateCell && (
-              <MetaItem label={dateCell.label}>
-                <span className="inline-flex items-center gap-1.5">
-                  {dateCell.icon}
-                  {formatDate(dateCell.value)}
-                </span>
-              </MetaItem>
-            )}
-
-            {post.campaign?.name && (
-              <MetaItem label="Campaign">
-                <Link
-                  to={`/campaigns/${post.campaign.id}`}
-                  className="font-medium hover:underline"
-                >
-                  {post.campaign.name}
-                </Link>
-              </MetaItem>
-            )}
-
-            {post.platforms?.length > 0 && (
-              <MetaItem label="Platforms">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[].concat(post.platforms).map((p) => (
-                    <PlatformBadge key={p} name={p} />
-                  ))}
-                </div>
-              </MetaItem>
-            )}
-
-            {updater && post.updated_at !== post.created_at && (
-              <MetaItem label="Updated">
-                <span title={format(new Date(post.updated_at), 'dd MMM yyyy, HH:mm')}>
-                  {formatDistanceToNow(new Date(post.updated_at), { addSuffix: true })}
-                </span>
-                <div className="mt-1">
-                  <AuthorChip member={updater} />
-                </div>
-              </MetaItem>
-            )}
-
-            {submitter && (
-              <MetaItem label="Submitted by">
-                <AuthorChip member={submitter} />
-              </MetaItem>
-            )}
-          </dl>
-          </aside>
-        )}
       </div>
+
+        </TabsContent>
+      </Tabs>
 
       {/* Media Dialogs (Preview & Delete) */}
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
@@ -923,14 +853,14 @@ export default function PostContent({
         </DialogContent>
       </Dialog>
 
-      {post.status === 'ARCHIVED' && (
-        <div className="pt-4">
-          <ClientNotes
-            notes={post.client_notes}
-            clientName={post.posts?.clients?.name}
-          />
-        </div>
-      )}
+      <VersionHistorySheet
+        open={isHistoryOpen}
+        onOpenChange={setIsHistoryOpen}
+        versions={versions}
+        currentVersionId={post.id}
+        clientId={clientId}
+        members={members}
+      />
 
       <SocialMediaPreview
         isOpen={isSocialPreviewOpen}
@@ -938,6 +868,105 @@ export default function PostContent({
         post={post}
         client={post.clients}
       />
+    </div>
+
+    {/* Record sidebar, full height, Attio style. The date row is left out when
+        per-platform schedules exist; the Publish plan lists them. It stays
+        visible on every tab. */}
+    {(
+      <aside className="w-full shrink-0 border-t lg:w-[360px] lg:border-t-0 lg:border-l">
+        <div className="space-y-6 px-4 py-6 md:px-6 lg:sticky lg:top-12">
+          <section>
+            <h2 className="mb-2 flex h-7 items-center text-[13px] font-medium text-foreground">Details</h2>
+            <dl>
+              <MetaItem icon={CircleDot} label="Status">
+                <StatusBadge status={displayStatus(post)} size="sm" />
+              </MetaItem>
+              {post.clients?.name && (
+                <MetaItem icon={Building2} label="Client">
+                  <ClientLogo client={post.clients} size="size-5" />
+                  <span className="truncate">{post.clients.name}</span>
+                </MetaItem>
+              )}
+              {post.campaign?.name && (
+                <MetaItem icon={Megaphone} label="Campaign">
+                  <Link
+                    to={`/campaigns/${post.campaign.id}`}
+                    className="-ml-1.5 truncate rounded-md px-1.5 py-1 transition-colors hover:bg-muted/70"
+                  >
+                    {post.campaign.name}
+                  </Link>
+                </MetaItem>
+              )}
+              {dateCell && (
+                <MetaItem icon={CalendarClock} label={dateCell.label}>
+                  {dateCell.icon}
+                  {formatDate(dateCell.value)}
+                </MetaItem>
+              )}
+              <MetaItem icon={GitBranch} label="Version" top>
+                <span className="flex flex-col items-start gap-0.5 pt-1.5 pb-1 leading-5">
+                  <span>
+                    Version {post.version_number}
+                    {versions.length > 1 && <span className="text-muted-foreground"> of {versions.length}</span>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsHistoryOpen(true)}
+                    className="text-xs text-muted-foreground underline decoration-dotted decoration-muted-foreground/60 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground"
+                  >
+                    View history
+                  </button>
+                </span>
+              </MetaItem>
+              {post.platforms?.length > 0 && (
+                <MetaItem icon={Share2} label="Platforms">
+                  <span className="flex flex-wrap items-center gap-1.5 py-1">
+                    {[].concat(post.platforms).map((p) => (
+                      <PlatformBadge key={p} name={p} />
+                    ))}
+                  </span>
+                </MetaItem>
+              )}
+            </dl>
+          </section>
+
+          <PostLinkedTasks postId={post.actual_post_id} className="border-t pt-4" />
+
+          <section className="border-t pt-4">
+            <h2 className="mb-2 flex h-7 items-center text-[13px] font-medium text-foreground">Record</h2>
+            <dl>
+              {creator && (
+                <MetaItem icon={UserRound} label="Created by">
+                  <AuthorChip member={creator} />
+                </MetaItem>
+              )}
+              <MetaItem icon={CalendarPlus} label="Created on">
+                {format(new Date(post.created_at), 'd MMM yyyy')}
+              </MetaItem>
+              {/* One fact per row, each on one line: who, then when. */}
+              {updater && post.updated_at !== post.created_at && (
+                <MetaItem icon={UserRoundPen} label="Updated by">
+                  <AuthorChip member={updater} />
+                </MetaItem>
+              )}
+              {post.updated_at !== post.created_at && (
+                <MetaItem icon={History} label="Updated">
+                  <span className="truncate" title={format(new Date(post.updated_at), "d MMM yyyy '·' h:mm a")}>
+                    {formatDistanceToNow(new Date(post.updated_at), { addSuffix: true })}
+                  </span>
+                </MetaItem>
+              )}
+              {submitter && (
+                <MetaItem icon={SendHorizonal} label="Submitted by">
+                  <AuthorChip member={submitter} />
+                </MetaItem>
+              )}
+            </dl>
+          </section>
+        </div>
+      </aside>
+    )}
     </div>
   )
 }

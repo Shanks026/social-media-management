@@ -15,7 +15,7 @@ import {
 import { useState, useEffect } from 'react'
 import { DayDetailDialog } from './DayDetailDialog' // Import the dialog
 import { displayStatus } from '@/lib/domain/deliverableStatus'
-import { deliverableEdge } from '@/lib/statusTone'
+import { statusTone } from '@/lib/statusTone'
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 const ROW_HEIGHT = 80
@@ -78,7 +78,7 @@ export default function WeekView({ currentMonth, postsByDate, clientId }) {
             </p>
             <span
               className={cn(
-                'text-md font-medium px-2 py-0.5 rounded-lg',
+                'mx-auto mt-1 flex size-7 items-center justify-center rounded-full text-sm font-medium tabular-nums',
                 isToday(day)
                   ? 'bg-primary text-primary-foreground'
                   : 'text-foreground',
@@ -155,45 +155,28 @@ export default function WeekView({ currentMonth, postsByDate, clientId }) {
                           left: `calc(${leftPct}% + 2px)`,
                           right: `calc(${rightPct}% + 2px)`,
                         }}
+                        // Attio-style event: a tinted block in the status
+                        // colour with a solid accent on its left edge.
                         className={cn(
-                          'absolute overflow-hidden p-1.5 rounded-lg border border-l-4 transition-all z-10 hover:z-30 hover:scale-[1.02] text-left shadow-md flex flex-col justify-center',
-                          deliverableEdge(displayStatus(post)),
+                          'absolute z-10 flex flex-col gap-0.5 overflow-hidden rounded-l-none rounded-r-md border-l-[3px] px-2 py-1 text-left transition-shadow hover:z-30 hover:shadow-md',
                           post.isMeeting
-                            ? 'bg-purple-50 dark:bg-purple-950/50 border-purple-200 dark:border-purple-800'
-                            : 'bg-card',
+                            ? 'border-l-purple-600 bg-purple-50 text-purple-800 dark:bg-purple-500/10 dark:text-purple-300'
+                            : (() => {
+                                const tone = statusTone('deliverable', displayStatus(post))
+                                return cn(tone.soft, tone.border)
+                              })(),
                         )}
                       >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <div className="shrink-0">
-                            {post.isMeeting ? (
-                              <Clock className="size-3 text-purple-600 dark:text-purple-400" />
-                            ) : (
-                              (post.platforms?.[0] && <PlatformIcon platform={post.platforms[0]} size={14} />)
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className={cn(
-                                'text-[11px] leading-tight truncate',
-                                post.isMeeting
-                                  ? 'font-black text-purple-900 dark:text-purple-100'
-                                  : 'font-black text-foreground',
-                              )}
-                            >
-                              {post.title}
-                            </p>
-                            <div className="flex items-center gap-1 text-[10px] font-medium text-foreground/60 truncate">
-                              <Clock size={9} className="shrink-0" />
-                              {format(new Date(post.target_date), 'h:mm a')}
-                            </div>
-                          </div>
+                        <p className="truncate text-xs leading-tight font-medium">{post.title}</p>
+                        <div className="flex min-w-0 items-center gap-1 text-[11px] leading-tight opacity-80">
+                          {post.isMeeting ? (
+                            <Clock className="size-3 shrink-0" />
+                          ) : (
+                            post.platforms?.[0] && <PlatformIcon platform={post.platforms[0]} size={12} />
+                          )}
+                          <span className="shrink-0 tabular-nums">{format(new Date(post.target_date), 'h:mm a')}</span>
+                          {!clientId && post.client_name && <span className="truncate">· {post.client_name}</span>}
                         </div>
-
-                        {!clientId && (
-                          <p className="text-[9px] font-medium truncate text-muted-foreground mt-0.5 pl-4">
-                            {post.client_name}
-                          </p>
-                        )}
                       </button>
                     )
                   })}

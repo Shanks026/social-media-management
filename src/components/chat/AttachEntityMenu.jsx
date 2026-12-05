@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { format, parseISO } from 'date-fns'
-import { ListChecks, Image as ImageIcon, Play, Building2, PencilRuler } from 'lucide-react'
+import { ListChecks, Image as ImageIcon, Play, PencilRuler } from 'lucide-react'
 import { useGlobalPosts } from '@/api/useGlobalPosts'
 import { useTasks } from '@/api/tasks'
 import { useClients } from '@/api/clients'
 import { PlatformStack } from '@/components/PlatformIcon'
 import StatusBadge from '@/components/StatusBadge'
-import { taskStatusCfg } from '@/components/tasks/taskPresentation'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
@@ -19,6 +17,7 @@ import {
   CommandGroup,
   CommandItem,
 } from '@/components/ui/command'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // Mirrors DeliverablePickerSection's Thumb — thumbnail with video/image
 // detection, same fallback treatment for items with no media.
@@ -192,11 +191,7 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
                       <p className="truncate text-sm font-medium">{post.title || 'Untitled'}</p>
                       {(client || post.target_date) && (
                         <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-                          {client && (client.logo_url ? (
-                            <img src={client.logo_url} alt="" className="size-3 shrink-0 rounded-full object-cover" />
-                          ) : (
-                            <Building2 className="size-3 shrink-0" />
-                          ))}
+                          {client && <ClientLogo client={client} size="size-3" />}
                           {client && <span className="truncate">{client.is_internal ? 'Internal' : client.name}</span>}
                           {client && post.target_date && <span>·</span>}
                           {post.target_date && (
@@ -207,7 +202,7 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <StatusBadge status={post.status} className="scale-90 origin-right" />
+                      <StatusBadge status={post.status} size="sm" />
                       {post.platforms?.length > 0 && (
                         <PlatformStack platforms={post.platforms} size={14} max={3} />
                       )}
@@ -217,7 +212,6 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
               })
             : tasks.map((task) => {
                 const client = task.client_id ? clientMap[task.client_id] : null
-                const statusCfg = taskStatusCfg(task.status)
                 const isSelected = selectedIds.has(task.id)
                 return (
                   <CommandItem
@@ -236,11 +230,7 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
                       <p className="truncate text-sm font-medium">{task.title || 'Untitled'}</p>
                       {(client || task.due_at) && (
                         <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-                          {client && (client.logo_url ? (
-                            <img src={client.logo_url} alt="" className="size-3 shrink-0 rounded-full object-cover" />
-                          ) : (
-                            <Building2 className="size-3 shrink-0" />
-                          ))}
+                          {client && <ClientLogo client={client} size="size-3" />}
                           {client && <span className="truncate">{client.is_internal ? 'Internal' : client.name}</span>}
                           {client && task.due_at && <span>·</span>}
                           {task.due_at && (
@@ -251,10 +241,7 @@ export function AttachEntityMenu({ onSelect, initialCategory = null }) {
                     </div>
 
                     <div className="shrink-0">
-                      <Badge variant="outline" className={cn('scale-90 origin-right gap-1.5 select-none', statusCfg.className)}>
-                        <span className={cn('size-2 shrink-0 rounded-full', statusCfg.dot)} />
-                        {statusCfg.label}
-                      </Badge>
+                      <StatusBadge entity="task" status={task.status} size="sm" />
                     </div>
                   </CommandItem>
                 )

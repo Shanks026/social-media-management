@@ -1,4 +1,3 @@
-import { initials } from '@/lib/format'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { useState, useEffect, useMemo } from 'react'
 import {
@@ -17,7 +16,6 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  Search,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -25,9 +23,10 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import {
   Table,
   TableBody,
@@ -35,6 +34,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import {
   AlertDialog,
@@ -46,13 +46,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-} from '@/components/ui/empty'
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 import { useHeader } from '@/components/misc/header-context'
 import {
   usePendingApprovals,
@@ -63,9 +57,9 @@ import {
 } from '@/api/posts'
 import { useTeamMembers } from '@/api/team'
 import { PlatformStack } from '@/components/PlatformIcon'
-import { cn } from '@/lib/utils'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 
+import { ClientLogo } from '@/components/ClientLogo'
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = 25
@@ -79,17 +73,7 @@ function isVideoUrl(url) {
 // ── Shared avatar components ──────────────────────────────────────────────────
 
 function ClientAvatar({ name, logoUrl, size = 'sm' }) {
-  const [imgError, setImgError] = useState(false)
-  const sz = size === 'sm' ? 'size-7' : 'size-8'
-  const txt = size === 'sm' ? 'text-[10px]' : 'text-xs'
-  if (logoUrl && !imgError) {
-    return <img src={logoUrl} alt={name} onError={() => setImgError(true)} className={cn(sz, 'rounded-full object-cover shrink-0 ring-1 ring-border bg-muted')} />
-  }
-  return (
-    <span className={cn(sz, txt, 'rounded-full bg-muted flex items-center justify-center font-semibold text-muted-foreground shrink-0 ring-1 ring-border')}>
-      {initials(name, { max: 1 })}
-    </span>
-  )
+  return <ClientLogo client={{ name, logo_url: logoUrl }} size={size === 'sm' ? 'size-7' : 'size-8'} />
 }
 
 // ── Table helpers ─────────────────────────────────────────────────────────────
@@ -280,45 +264,36 @@ function PendingTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Search deliverables…"
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            className="pl-8 h-9 text-sm"
-          />
-        </div>
-        {!isLoading && (
-          <span className="text-xs text-muted-foreground">
-            {queue.length} pending {queue.length === 1 ? 'item' : 'items'}
-          </span>
-        )}
-      </div>
+      <Toolbar>
+        <ToolbarSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Search deliverables" />
+      </Toolbar>
 
       {!isLoading && queue.length === 0 ? (
-        <Empty className="py-20">
+        <Empty>
           <EmptyContent>
             <EmptyHeader>
               <CheckCircle2 className="size-9 text-muted-foreground/30 mx-auto mb-3" />
-              <EmptyTitle className="font-bold text-xl">All caught up</EmptyTitle>
+              <EmptyTitle>All caught up</EmptyTitle>
               <EmptyDescription>No deliverables waiting for review.</EmptyDescription>
             </EmptyHeader>
           </EmptyContent>
         </Empty>
       ) : !isLoading && rows.length === 0 ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">No results match your search.</p>
+        <Empty>
+          <EmptyMedia>🔍</EmptyMedia>
+          <EmptyHeader>
+            <EmptyTitle>No results match your search</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <TableFrame>
           <Table className="table-fixed">
             <TableHeader>
               {table.getHeaderGroups().map((hg) => (
-                <TableRow key={hg.id} className="hover:bg-transparent">
+                <TableRow key={hg.id}>
                   {hg.headers.map((h) => (
                     <TableHead
                       key={h.id}
-                      className="py-3 px-4"
                       style={{ width: h.column.columnDef.meta?.width }}
                     >
                       {flexRender(h.column.columnDef.header, h.getContext())}
@@ -333,11 +308,11 @@ function PendingTab() {
                 : rows.map((row) => (
                     <TableRow
                       key={row.id}
-                      className="cursor-pointer hover:bg-muted/40 transition-colors"
+                      className="cursor-pointer"
                       onClick={() => navigate(`/clients/${row.original.client_id}/deliverables/${row.original.actual_post_id}`)}
                     >
                       {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className="py-3 px-4">
+                        <TableCell key={cell.id}>
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </TableCell>
                       ))}
@@ -346,7 +321,7 @@ function PendingTab() {
               }
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       )}
     </div>
   )
@@ -488,43 +463,29 @@ function LogTab({ action, emptyLabel, emptyDescription }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Search deliverables…"
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            className="pl-8 h-9 text-sm"
-          />
-        </div>
-        {!isLoading && (
-          <p className="text-xs text-muted-foreground">
-            {total} {total === 1 ? 'entry' : 'entries'}
-          </p>
-        )}
-      </div>
+      <Toolbar>
+        <ToolbarSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Search deliverables" />
+      </Toolbar>
 
       {!isLoading && events.length === 0 ? (
-        <Empty className="py-20">
+        <Empty>
           <EmptyContent>
             <EmptyHeader>
               <RotateCcw className="size-9 text-muted-foreground/30 mx-auto mb-3" />
-              <EmptyTitle className="font-bold text-xl">{emptyLabel}</EmptyTitle>
+              <EmptyTitle>{emptyLabel}</EmptyTitle>
               <EmptyDescription>{emptyDescription}</EmptyDescription>
             </EmptyHeader>
           </EmptyContent>
         </Empty>
       ) : (
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <TableFrame>
           <Table className="table-fixed">
             <TableHeader>
               {table.getHeaderGroups().map((hg) => (
-                <TableRow key={hg.id} className="hover:bg-transparent">
+                <TableRow key={hg.id}>
                   {hg.headers.map((h) => (
                     <TableHead
                       key={h.id}
-                      className="py-3 px-4"
                       style={{ width: h.column.columnDef.meta?.width }}
                     >
                       {flexRender(h.column.columnDef.header, h.getContext())}
@@ -537,9 +498,9 @@ function LogTab({ action, emptyLabel, emptyDescription }) {
               {isLoading
                 ? Array.from({ length: 5 }).map((_, i) => <LogRowSkeleton key={i} />)
                 : table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id} className="group hover:bg-muted/40 transition-colors">
+                    <TableRow key={row.id} className="group">
                       {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className="py-3 px-4">
+                        <TableCell key={cell.id}>
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </TableCell>
                       ))}
@@ -548,7 +509,7 @@ function LogTab({ action, emptyLabel, emptyDescription }) {
               }
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       )}
 
       {totalPages > 1 && (
@@ -610,56 +571,41 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="px-8 pt-8 pb-20 space-y-6 max-w-350 mx-auto animate-page-fade-in">
-      <div className="space-y-1">
-        <h1 className="text-3xl font-bold bricolage tracking-tight">Approvals</h1>
-        <p className="text-sm text-muted-foreground">
-          Review member-submitted deliverables and track your team's approval history.
-        </p>
-      </div>
+    <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
+      <PageHeader
+        title="Approvals"
+        subtitle="Review member-submitted deliverables and track your team's approval history."
+      />
 
-      <Tabs value={activeTab} onValueChange={setTab}>
-        <TabsList variant="underline">
-          <TabsTrigger value="pending">
-            Pending
-            {pendingCount > 0 && (
-              <span className="tabular-nums text-xs text-muted-foreground">{pendingCount}</span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="approved">
-            Approved
-            {approvedCount > 0 && (
-              <span className="tabular-nums text-xs text-muted-foreground">{approvedCount}</span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="changes">
-            Changes Requested
-            {changesCount > 0 && (
-              <span className="tabular-nums text-xs text-muted-foreground">{changesCount}</span>
-            )}
-          </TabsTrigger>
-        </TabsList>
+      <PageTabs
+        value={activeTab}
+        onValueChange={setTab}
+        tabs={[
+          { value: 'pending', label: 'Pending', count: pendingCount },
+          { value: 'approved', label: 'Approved', count: approvedCount },
+          { value: 'changes', label: 'Changes Requested', count: changesCount },
+        ]}
+      />
 
-        <TabsContent value="pending" className="mt-6">
-          <PendingTab />
-        </TabsContent>
+      {activeTab === 'pending' && <PendingTab />}
 
-        <TabsContent value="approved" className="mt-6">
-          <LogTab
-            action="approved"
-            emptyLabel="No approvals yet"
-            emptyDescription="Approved deliverables will appear here."
-          />
-        </TabsContent>
+      {activeTab === 'approved' && (
+        <LogTab
+          key="approved"
+          action="approved"
+          emptyLabel="No approvals yet"
+          emptyDescription="Approved deliverables will appear here."
+        />
+      )}
 
-        <TabsContent value="changes" className="mt-6">
-          <LogTab
-            action="changes_requested"
-            emptyLabel="No changes requested yet"
-            emptyDescription="Deliverables sent back for revision will appear here."
-          />
-        </TabsContent>
-      </Tabs>
+      {activeTab === 'changes' && (
+        <LogTab
+          key="changes"
+          action="changes_requested"
+          emptyLabel="No changes requested yet"
+          emptyDescription="Deliverables sent back for revision will appear here."
+        />
+      )}
     </div>
   )
 }

@@ -422,12 +422,12 @@ export function useClientById(clientId, { enabled = true } = {}) {
 }
 
 /** The workspace's internal (agency) account, or null. */
-export function useInternalClient() {
+export function useInternalClient({ enabled = true } = {}) {
   const { workspaceUserId } = useAuth()
   return useQuery({
     queryKey: clientKeys.internal(workspaceUserId),
     queryFn: fetchInternalClient,
-    enabled: !!workspaceUserId,
+    enabled: !!workspaceUserId && enabled,
   })
 }
 

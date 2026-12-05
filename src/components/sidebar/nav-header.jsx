@@ -15,7 +15,6 @@ import { useNavigate } from 'react-router-dom'
 const APP_NAME = 'Tercero'
 const APP_TAGLINE = 'Development'
 const DEFAULT_ICON = '/TerceroIcon.svg'
-const LANDSCAPE_LOGO = '/TerceroLand.svg'
 
 export function AppSidebarHeader({ agencySettings }) {
   const { state, isMobile } = useSidebar()
@@ -53,13 +52,13 @@ export function AppSidebarHeader({ agencySettings }) {
   const isBrandingComplete = !!(showAgencyBranding && name && (logo || horizontalLogo) && plan && name !== APP_NAME)
 
   return (
-    <SidebarHeader className="px-2">
+    <SidebarHeader className="h-12 justify-center p-0 px-2">
       <SidebarMenu>
         <SidebarMenuItem className="flex items-center">
           <SidebarMenuButton
-            size={isCollapsed ? 'default' : 'lg'}
-            className={`hover:bg-transparent cursor-pointer group ${
-              isCollapsed ? 'justify-center p-0 w-full' : 'justify-start'
+            size="default"
+            className={`h-auto py-1 hover:bg-transparent cursor-pointer group ${
+              isCollapsed ? 'justify-center p-0 w-full' : 'min-w-0 flex-1 w-auto justify-start'
             }`}
             onClick={() => navigate('/dashboard')}
           >
@@ -69,29 +68,39 @@ export function AppSidebarHeader({ agencySettings }) {
                 showTerceroDefault
                   ? isCollapsed
                     ? 'size-7'
-                    : 'h-9 w-32 -ml-1'
+                    : 'h-6 w-auto justify-start! overflow-visible! px-0.5'
                   : isCollapsed || !horizontalLogo
-                    ? `shadow-sm bg-background ${isCollapsed ? 'size-6' : 'size-9'}`
-                    : 'h-10 w-auto max-w-40'
+                    ? 'size-8 bg-background'
+                    : 'h-8 w-auto max-w-40'
               }`}
             >
               {isLoading ? (
                 <Skeleton className="size-full rounded-lg" />
               ) : showTerceroDefault ? (
-                // No agency logo configured (any tier) — show Tercero SVG, dark-mode aware via bg-foreground mask
-                <div
-                  className={`${isCollapsed ? 'size-5' : 'h-7 w-28'} bg-foreground`}
-                  style={{
-                    maskImage: `url(${isCollapsed ? DEFAULT_ICON : LANDSCAPE_LOGO})`,
-                    maskRepeat: 'no-repeat',
-                    maskPosition: 'center',
-                    maskSize: 'contain',
-                    WebkitMaskImage: `url(${isCollapsed ? DEFAULT_ICON : LANDSCAPE_LOGO})`,
-                    WebkitMaskRepeat: 'no-repeat',
-                    WebkitMaskPosition: 'center',
-                    WebkitMaskSize: 'contain',
-                  }}
-                />
+                // No agency logo configured (any tier): the Tercero mark (dark-mode aware via
+                // a bg-foreground mask) and, when expanded, the name as an editorial wordmark.
+                <>
+                  {isCollapsed && (
+                    <div
+                      className="size-5 shrink-0 bg-foreground"
+                      style={{
+                        maskImage: `url(${DEFAULT_ICON})`,
+                        maskRepeat: 'no-repeat',
+                        maskPosition: 'center',
+                        maskSize: 'contain',
+                        WebkitMaskImage: `url(${DEFAULT_ICON})`,
+                        WebkitMaskRepeat: 'no-repeat',
+                        WebkitMaskPosition: 'center',
+                        WebkitMaskSize: 'contain',
+                      }}
+                    />
+                  )}
+                  {!isCollapsed && (
+                    <span className="font-editorial text-[21px] leading-none text-foreground">
+                      Tercero
+                    </span>
+                  )}
+                </>
               ) : isCollapsed || !horizontalLogo ? (
                 // Collapsed OR No Horizontal Logo -> Show Square logo/Initials
                 logo ? (
@@ -165,18 +174,12 @@ export function AppSidebarHeader({ agencySettings }) {
             )}
           </SidebarMenuButton>
 
-          {/* Collapse trigger — only rendered when expanded on desktop */}
+          {/* The collapse toggle sits at the sidebar header's right edge; once the
+              sidebar is collapsed the app header carries it instead. */}
           {!isCollapsed && !isMobile && (
-            <SidebarTrigger className="ml-auto shrink-0" />
+            <SidebarTrigger className="ml-1 size-7 shrink-0 text-muted-foreground hover:text-foreground" />
           )}
         </SidebarMenuItem>
-
-        {/* Expand trigger — only rendered when collapsed on desktop */}
-        {isCollapsed && !isMobile && (
-          <SidebarMenuItem className="flex justify-center mt-2">
-            <SidebarTrigger />
-          </SidebarMenuItem>
-        )}
       </SidebarMenu>
     </SidebarHeader>
   )

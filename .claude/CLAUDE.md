@@ -23,6 +23,10 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 ## Shared modules: reuse before writing another
 
+- `src/components/ui/page-header.jsx`, `page-tabs.jsx`, `toolbar.jsx`: every page's title block (`PageHeader`), tab bar with counts (`PageTabs`) and 32px search and filter row (`Toolbar`, `ToolbarSearch`, `TOOLBAR_CONTROL`). One tab-like control per page; a second one (health) goes in the toolbar as a Select.
+- `src/components/CustomTable.jsx` (columns with `icon`, `align`, pinned first column) and `TableFrame` from `src/components/ui/table.jsx`: every list table, Attio style (13px, 40px rows, column dividers, muted header). Keep columns few and meaningful; leave an empty cell empty.
+- `src/components/ui/badge.jsx`: every badge, Attio style (rounded-md, light tint, dark text, no border). Variants `neutral` (default), `outline`, `destructive`, `solid`; `tone` takes a status colour family from `statusTone`, `dot` adds the coloured dot, `size="sm"` for dense spots. `StatusBadge` is this badge with `tone` and `dot`.
+- Avatars: people (`MemberAvatar`) are round; Clients (`ClientLogo` in `src/components/ClientLogo.jsx`) are rounded squares. Without a picture both show initials on a stable colour from `avatarTone` (Clients one letter).
 - `src/components/ui/stat-bar.jsx`: `StatBar` + `StatCell`, the metric row on Finance, Dashboard, Reports, Campaign and Prospects.
 - `src/components/WorkflowHealth.jsx`: half-donut of deliverable statuses; fully prop-driven.
 - `src/components/ui/empty.jsx`: every empty state. Skill: `.claude/skills/empty-states/SKILL.md`.
@@ -33,7 +37,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 
 ## Domains
 
-**Multi-surface tabs.** Feature tabs (`CampaignTab`, `DocumentsTab`, `TasksTab`, `ProposalTab`, `DeliverablesTab`) take an optional `clientId`: absent, the global page; present, scoped to that client inside `ClientProfileView`, which keeps its tab in the URL (`?tab=tasks`).
+**Multi-surface tabs.** Feature tabs (`CampaignTab`, `DocumentsTab`, `TasksTab`, `ProposalTab`, `DeliverablesTab`) take an optional `clientId`: absent, the global page; present, scoped to that client inside the Client realm (ADR 0012): `ClientRealmLayout` loads the client for `/clients/:clientId/*`, each section is a path (`/clients/:clientId/tasks`) rendered by `ClientSectionPage`, and the sidebar swaps to `ClientNav`. Sections, gating and old `?tab=` links come from `src/lib/clientRealm.js`. The Internal client has the same realm under `/myorganization/:section` (`ClientRealmLayout` with `internal`); the layout owns the Quick Actions header menu and its dialogs.
 
 **Deliverables (posts).** Versioned: `posts` points at its current `post_versions` row. Statuses change only through database functions. Flow, RPCs and media-deletion rule: `.claude/rules/post-versioning.md`. `DraftPostForm` (`src/pages/posts/DraftPostForm.jsx`) is a page and a dialog (`open` / `onOpenChange`; `clientId`, `initialCampaignId` pre-fill). Two publishing modes: one `target_date`, or per-platform `platform_schedules`; marking either published queues `send-platform-published-email` from the database (`mark_published` / `mark_platform_published`), not from the browser. Public review at `/review/:token` is unauthenticated: branding flags come from joining the token through `post_versions → posts → clients → agency_plan`.
 

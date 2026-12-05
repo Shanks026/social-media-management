@@ -1,12 +1,13 @@
 import { PlatformIcon } from '@/components/PlatformIcon'
-import { initials } from '@/lib/format'
 import { useState, useEffect } from 'react'
-import { format } from 'date-fns'
+import { format, formatDistanceToNow } from 'date-fns'
 import {
   Eye,
   ChevronLeft,
   ChevronRight,
-  MoreVertical,
+  MoreHorizontal,
+  ListTodo,
+  Image as ImageIcon,
   Edit2,
   Trash2,
   FolderOpen,
@@ -15,12 +16,6 @@ import {
   Video,
   PencilRuler,
 } from 'lucide-react'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { getUrgencyStatus } from '@/lib/client-helpers'
@@ -48,7 +43,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { MemberAvatar } from '@/components/MemberAvatar'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
@@ -222,57 +217,6 @@ export function DeliverableCard({ post, client }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPreviewOpen, activeImageIndex, post.media_urls?.length])
 
-  const renderMediaGrid = () => {
-    const media = post.media_urls || []
-    const count = media.length
-    if (count === 0) {
-      return (
-        <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/10 font-black text-3xl uppercase tracking-tighter select-none">
-          No Media
-        </div>
-      )
-    }
-
-    if (count === 1)
-      return (
-        <div className="absolute inset-0">
-          <MediaItem url={media[0]} className="w-full h-full" />
-        </div>
-      )
-
-    if (count === 2)
-      return (
-        <div className="absolute inset-0 grid grid-cols-2 gap-0.5">
-          {media.map((url, i) => (
-            <div key={i} className="relative overflow-hidden">
-              <MediaItem url={url} className="absolute inset-0 w-full h-full" />
-            </div>
-          ))}
-        </div>
-      )
-
-    return (
-      <div className="absolute inset-0 grid grid-cols-2 gap-0.5">
-        <div className="relative overflow-hidden">
-          <MediaItem url={media[0]} className="absolute inset-0 w-full h-full" />
-        </div>
-        <div className="grid grid-rows-2 gap-0.5">
-          <div className="relative overflow-hidden">
-            <MediaItem url={media[1]} className="absolute inset-0 w-full h-full" />
-          </div>
-          <div className="relative overflow-hidden">
-            <MediaItem url={media[2]} className="absolute inset-0 w-full h-full" />
-            {count > 3 && (
-              <div className="absolute inset-0 bg-black/60 flex items-center justify-center pointer-events-none">
-                <span className="text-white font-bold text-sm">+{count - 3}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   const platformsArr = Array.isArray(post.platforms) ? post.platforms : Array.isArray(post.platform) ? post.platform : []
   const displayedPlatforms = platformsArr.slice(0, 3)
   const remainingPlatforms = platformsArr.length - 3
@@ -293,239 +237,218 @@ export function DeliverableCard({ post, client }) {
   const canDeletePost =
     isAdmin || (creatorId === user?.id && DELETABLE_STATUSES.includes(postStatus))
 
+  // Removed members are checked too, so a deliverable made by someone no
+  // longer on the team still says who, flagged _removed for styling.
+  const creator =
+    members.find((m) => m.member_user_id === post.created_by) ??
+    (() => {
+      const r = removedMembers.find((m) => m.member_user_id === post.created_by)
+      return r ? { ...r, _removed: true } : null
+    })()
+
   // Calculate health
   const isCompleted = ['PUBLISHED', 'ARCHIVED'].includes(postStatus)
   const health = !isCompleted ? getUrgencyStatus(post.target_date) : null
 
   return (
     <>
+      {/* One deliverable per row, Attio and Linear style. One strong thing,
+          the title; a small context line above it (client, type); the caption
+          below it, muted. Status and date anchor the right edge. A quiet
+          footer carries the record's metadata. */}
       <div
+        role="link"
+        tabIndex={0}
         onClick={handleCardClick}
-        className="flex flex-col bg-card/50 border dark:border-none rounded-xl px-6 py-8 transition-all duration-200 cursor-pointer group shadow-xs"
+        onKeyDown={(e) => e.key === 'Enter' && handleCardClick()}
+        className="group flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border/80 bg-background transition-colors hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {/* Header: Status/Type badges (left) — Platforms + Actions (right) */}
-        <div className="flex items-center justify-between mb-4 gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <StatusBadge status={displayStatus(post) || 'DRAFT'} />
-            {post.deliverable_type && DELIVERABLE_TYPE_LABELS[post.deliverable_type] && (
-              <Badge variant="secondary" className="rounded-full text-xs px-2 py-0.5 shrink-0 text-foreground/80">
-                {DELIVERABLE_TYPE_LABELS[post.deliverable_type]}
-              </Badge>
-            )}
-            {post.campaign_id && post.campaign_name && (
-              <TooltipProvider>
-                <Tooltip delayDuration={300}>
-                  <TooltipTrigger asChild>
-                    <Badge
-                      variant="secondary"
-                      className="rounded-full flex items-center justify-center p-0 size-6 border-none hover:bg-muted/80"
-                    >
-                      <Megaphone className="h-3 w-3 text-muted-foreground" />
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{post.campaign_name}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-
-            {/* Mirrors the deliverable badge on TaskCard: the same link, seen
-                from the other side. */}
-            {linkedTasks.length > 0 && (
-              <TooltipProvider>
-                <Tooltip delayDuration={300}>
-                  <TooltipTrigger asChild>
-                    <Badge
-                      variant="secondary"
-                      className={cn(
-                        'rounded-full flex items-center justify-center gap-1 border-none hover:bg-muted/80',
-                        linkedTasks.length > 1 ? 'h-6 px-1.5' : 'size-6 p-0',
-                      )}
-                    >
-                      <PencilRuler className="h-3 w-3 text-muted-foreground" />
-                      {linkedTasks.length > 1 && (
-                        <span className="text-[11px] font-medium leading-none text-muted-foreground">
-                          {linkedTasks.length}
-                        </span>
-                      )}
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{linkedTasks.map((t) => t.title || 'Untitled').join(', ')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-            <div className="flex -space-x-2">
-              {displayedPlatforms.map((p, idx) => (
-                <PlatformIcon key={`${p}-${idx}`} name={p} />
-              ))}
-            </div>
-            {remainingPlatforms > 0 && (
-              <span className="text-xs font-medium text-muted-foreground ml-1 mr-1">
-                +{remainingPlatforms}
-              </span>
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-muted">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem
-                  disabled={!canEdit}
-                  className="cursor-pointer font-medium text-foreground py-2"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setEditingPost(post)
-                  }}
-                >
-                  <Edit2 className="h-4 w-4 mr-2" /> Edit Post
-                </DropdownMenuItem>
-                {canCreateNewVersion && (
-                  <DropdownMenuItem
-                    disabled={createRevisionMutation.isPending}
-                    className="cursor-pointer font-medium text-foreground py-2"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      createRevisionMutation.mutate({ versionId: post.version_id })
-                    }}
-                  >
-                    <Plus className="h-4 w-4 mr-2" /> Create New Version
-                  </DropdownMenuItem>
-                )}
-                {sub?.campaigns && (
-                  <DropdownMenuItem
-                    className="cursor-pointer font-medium text-foreground py-2"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setAssignCampaignOpen(true)
-                    }}
-                  >
-                    <FolderOpen className="h-4 w-4 mr-2 text-muted-foreground" /> Assign to Campaign
-                  </DropdownMenuItem>
-                )}
-                {canDeletePost && (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setPostToDelete(post)
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" /> Delete Post
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-
-        {/* Title + version */}
-        <div className="flex items-center gap-2 mb-6 min-w-0">
-          <h3 className="text-lg font-medium tracking-tight text-foreground line-clamp-1 min-w-0 bricolage">
-            {post.title || 'Untitled Draft'}
-          </h3>
-          <Badge
-            variant="secondary"
-            className="rounded-full text-foreground text-xs px-2 py-0.5 font-medium font-mono shrink-0"
+        <div className="flex items-start gap-4 p-4 transition-colors group-hover:bg-muted/20">
+          {/* Media */}
+          <div
+            className="group/media relative aspect-[4/3] w-28 shrink-0 cursor-zoom-in overflow-hidden rounded-md border bg-muted/50"
+            onClick={(e) => {
+              e.stopPropagation()
+              if (post.media_urls?.length) setIsPreviewOpen(true)
+            }}
           >
-            v{post.version_number || '1'}
-          </Badge>
-        </div>
-
-        {/* Media Preview Section */}
-        <div
-          className="relative aspect-video bg-muted/40 rounded-xl overflow-hidden mb-6 shrink-0 group/media border border-border/40 cursor-pointer"
-          onClick={(e) => {
-            e.stopPropagation()
-            setIsPreviewOpen(true)
-          }}
-        >
-          {renderMediaGrid()}
-          <div className="absolute inset-0 bg-black/20 opacity-0 group-hover/media:opacity-100 transition-opacity flex items-center justify-center">
-            <div className="bg-white/20 backdrop-blur-md p-2 rounded-full shadow-sm">
-              <Eye className="text-white h-5 w-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Description */}
-        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2 mb-6">
-          {renderCaption(post.content)}
-        </p>
-
-        {/* Dotted Divider & Footer */}
-        <div className="mt-auto">
-          {(() => {
-            // Removed members are checked too so a deliverable created by
-            // someone no longer on the team still shows who — instead of the
-            // whole row silently vanishing — flagged _removed for styling.
-            const creator =
-              members.find((m) => m.member_user_id === post.created_by) ??
-              (() => {
-                const r = removedMembers.find((m) => m.member_user_id === post.created_by)
-                return r ? { ...r, _removed: true } : null
-              })()
-            if (!creator) return null
-            const creatorInitials = initials(creator.full_name)
-            return (
-              <div className={cn('flex items-center gap-1.5 mb-3', creator._removed && 'opacity-60')}>
-                <span className="text-xs text-muted-foreground">Created by</span>
-                <Avatar className={cn('size-4 shrink-0', creator._removed && 'grayscale')}>
-                  <AvatarImage src={creator.avatar_url} />
-                  <AvatarFallback className="text-[9px]">{creatorInitials}</AvatarFallback>
-                </Avatar>
-                <span className="text-xs font-medium text-foreground/70 truncate">
-                  {creator.full_name}
-                  {creator._removed && <span className="text-muted-foreground"> (Removed)</span>}
-                </span>
-              </div>
-            )
-          })()}
-          <hr className="border-t border-dashed border-border mb-4" />
-
-          <div className="flex items-center justify-between gap-2">
-            {/* Client */}
-            {clientName && (
-              <div className="flex items-center gap-1.5 min-w-0">
-                <ClientAvatar client={{ logo_url: clientLogo, name: clientName }} size="sm" />
-                <span className="text-xs font-semibold text-foreground truncate max-w-[120px]">
-                  {clientName}
-                </span>
+            {post.media_urls?.length ? (
+              <>
+                <MediaItem url={post.media_urls[0]} className="absolute inset-0 h-full w-full" />
+                {post.media_urls.length > 1 && (
+                  <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 py-px text-[10px] font-medium text-white tabular-nums">
+                    +{post.media_urls.length - 1}
+                  </span>
+                )}
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover/media:opacity-100">
+                  <Eye className="size-4 text-white" />
+                </div>
+              </>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/40">
+                <ImageIcon className="size-5" />
               </div>
             )}
+          </div>
 
-            {/* Date Badge and Urgency Info */}
-            <div className="flex items-center gap-2 shrink-0">
-              {health && (
-                <div className="relative flex size-2 items-center justify-center shrink-0">
-                  {health.pulse && (
-                    <span className={cn('absolute inline-flex h-full w-full animate-ping rounded-full opacity-75', health.color)} />
-                  )}
-                  <span className={cn('relative inline-flex size-2 rounded-full', health.color)} />
-                </div>
-              )}
-              <span className="text-xs font-medium text-foreground whitespace-nowrap">
-                {postStatus === 'PUBLISHED' && (post.published_at || post.updated_at)
-                  ? format(new Date(post.published_at || post.updated_at), 'd MMM, yyyy')
-                  : post.target_date
-                    ? format(new Date(post.target_date), "d MMM yyyy '·' h:mm a")
-                    : 'No Date Set'}
+          {/* What it is */}
+          <div className="min-w-0 flex-1 pt-0.5">
+            {post.deliverable_type && DELIVERABLE_TYPE_LABELS[post.deliverable_type] && (
+              <p className="mb-1 text-xs text-muted-foreground">{DELIVERABLE_TYPE_LABELS[post.deliverable_type]}</p>
+            )}
+            <h3 className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate text-sm leading-6 font-medium text-foreground">
+                {post.title || 'Untitled draft'}
               </span>
-              {health && isNeedsAttention(health.key) && (
-                <span className={cn('text-xs font-semibold', health.color.replace('bg-', 'text-'))}>
-                  {health.label}
-                </span>
-              )}
+              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">v{post.version_number || '1'}</span>
+            </h3>
+            {post.content && (
+              <p className="mt-1 line-clamp-2 max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+                {renderCaption(post.content)}
+              </p>
+            )}
+            <div className="mt-2.5">
+              <StatusBadge status={displayStatus(post) || 'DRAFT'} />
             </div>
           </div>
+
+          {/* State and timing */}
+          <div className="flex shrink-0 flex-col items-end gap-2.5">
+            <div className="-mt-1 -mr-1.5 flex items-center" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100 hover:text-foreground data-[state=open]:opacity-100"
+                    aria-label="Deliverable actions"
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    disabled={!canEdit}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setEditingPost(post)
+                    }}
+                  >
+                    <Edit2 className="size-3.5" /> Edit
+                  </DropdownMenuItem>
+                  {canCreateNewVersion && (
+                    <DropdownMenuItem
+                      disabled={createRevisionMutation.isPending}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        createRevisionMutation.mutate({ versionId: post.version_id })
+                      }}
+                    >
+                      <Plus className="size-3.5" /> Create new version
+                    </DropdownMenuItem>
+                  )}
+                  {sub?.campaigns && (
+                    <DropdownMenuItem
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setAssignCampaignOpen(true)
+                      }}
+                    >
+                      <FolderOpen className="size-3.5" /> Assign to campaign
+                    </DropdownMenuItem>
+                  )}
+                  {canDeletePost && (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setPostToDelete(post)
+                      }}
+                    >
+                      <Trash2 className="size-3.5" /> Delete
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <span className="inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap">
+              {health && (
+                <span className="relative flex size-1.5 shrink-0 items-center justify-center">
+                  {health.pulse && (
+                    <span className={cn('absolute inline-flex size-full animate-ping rounded-full opacity-75', health.color)} />
+                  )}
+                  <span className={cn('relative inline-flex size-1.5 rounded-full', health.color)} />
+                </span>
+              )}
+              {health && isNeedsAttention(health.key) && (
+                <span className={cn('font-medium', health.color.replace('bg-', 'text-'))}>{health.label}</span>
+              )}
+              <span className={cn(post.target_date || postStatus === 'PUBLISHED' ? 'text-foreground' : 'text-muted-foreground')}>
+                {postStatus === 'PUBLISHED' && (post.published_at || post.updated_at)
+                  ? `Published ${format(new Date(post.published_at || post.updated_at), 'd MMM')}`
+                  : post.target_date
+                    ? format(new Date(post.target_date), "d MMM '·' h:mm a")
+                    : 'No date'}
+              </span>
+            </span>
+
+            {displayedPlatforms.length > 0 && (
+              <div className="flex items-center gap-1">
+                {displayedPlatforms.map((p, idx) => (
+                  <PlatformIcon key={`${p}-${idx}`} platform={p} size={16} />
+                ))}
+                {remainingPlatforms > 0 && (
+                  <span className="text-xs text-muted-foreground">+{remainingPlatforms}</span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer: the record's metadata, quiet */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 bg-muted/20 px-4 py-2 text-xs text-muted-foreground">
+          {clientName && (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <ClientAvatar client={{ logo_url: clientLogo, name: clientName }} size="sm" />
+              <span className="max-w-48 truncate font-medium text-foreground">{clientName}</span>
+            </span>
+          )}
+          {post.campaign_id && post.campaign_name && (
+            <span className="inline-flex min-w-0 items-center gap-1" title={`Campaign: ${post.campaign_name}`}>
+              <Megaphone className="size-3.5 shrink-0" />
+              <span className="max-w-40 truncate">{post.campaign_name}</span>
+            </span>
+          )}
+          {linkedTasks.length > 0 && (
+            <span
+              className="inline-flex shrink-0 items-center gap-1 tabular-nums"
+              title={linkedTasks.map((t) => t.title || 'Untitled').join(', ')}
+            >
+              <ListTodo className="size-3.5" />
+              {linkedTasks.length} {linkedTasks.length === 1 ? 'task' : 'tasks'}
+            </span>
+          )}
+          {(creator || post.created_at || post.updated_at) && (
+            <span className="ml-auto flex items-center gap-3 whitespace-nowrap">
+              {creator && (
+                <span className={cn('inline-flex min-w-0 items-center gap-1.5', creator._removed && 'opacity-60')}>
+                  Created by
+                  <MemberAvatar member={creator} size="size-4" className={cn('text-[8px]', creator._removed && 'grayscale')} />
+                  <span className="max-w-36 truncate text-foreground">
+                    {creator.full_name}
+                    {creator._removed && ' (Removed)'}
+                  </span>
+                </span>
+              )}
+              {post.created_at && <span>Created {format(new Date(post.created_at), 'd MMM yyyy')}</span>}
+              {post.updated_at && post.updated_at !== post.created_at && (
+                <span title={format(new Date(post.updated_at), "d MMM yyyy '·' h:mm a")}>
+                  Updated {formatDistanceToNow(new Date(post.updated_at), { addSuffix: true })}
+                </span>
+              )}
+            </span>
+          )}
         </div>
       </div>
 

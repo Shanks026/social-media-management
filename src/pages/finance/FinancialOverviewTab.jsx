@@ -26,25 +26,29 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatBar, StatCell } from '@/components/ui/stat-bar'
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   ChartLegend,
   ChartLegendContent,
 } from '@/components/ui/chart'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Toolbar, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import { cn } from '@/lib/utils'
 
 // API Hooks
 import { useTransactions } from '@/api/transactions'
 import { useExpenses } from '@/api/expenses'
 import { useInvoices } from '@/api/invoices'
 import { useSubscription } from '@/api/useSubscription'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // --- CHART CONFIGURATION ---
 const chartConfig = {
@@ -189,53 +193,31 @@ export default function OverviewPage() {
   return (
     <div className="space-y-4 animate-in fade-in duration-500">
       {/* --- HEADER ACTIONS --- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl font-normal bricolage">Performance Metrics</span>
-        </div>
+      <Toolbar className="justify-between">
+        <span className="text-base font-semibold tracking-tight">
+          Performance Metrics
+        </span>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          {/* CASH vs ACCRUAL TOGGLE */}
-          <Tabs
-            value={accountingMethod}
-            onValueChange={setAccountingMethod}
-            className="w-full sm:w-auto"
-          >
-            <TabsList className="grid w-full grid-cols-2 h-9">
-              <TabsTrigger value="CASH" className="text-xs">
-                <Banknote className="w-3.5 h-3.5 mr-2" />
-                Cash
-              </TabsTrigger>
-              <TooltipProvider>
-                <Tooltip delayDuration={0}>
-                  <TooltipTrigger asChild>
-                    <div className="flex-1">
-                      <TabsTrigger
-                        value="ACCRUAL"
-                        className="text-xs w-full disabled:pointer-events-auto disabled:opacity-50"
-                        disabled={isAccrualLocked}
-                      >
-                        <FileText className="w-3.5 h-3.5 mr-2" />
-                        Accrual
-                        {isAccrualLocked && (
-                          <Lock className="w-3 h-3 ml-2 text-muted-foreground" />
-                        )}
-                      </TabsTrigger>
-                    </div>
-                  </TooltipTrigger>
-                  {isAccrualLocked && (
-                    <TooltipContent side="top" align="center" className="p-2">
-                      <p className="text-xs font-medium">
-                        Available on Velocity & Quantum
-                      </p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
-            </TabsList>
-          </Tabs>
-        </div>
-      </div>
+        {/* CASH vs ACCRUAL */}
+        <Select value={accountingMethod} onValueChange={setAccountingMethod}>
+          <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-[140px]')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="CASH">
+              <Banknote className="size-3.5" />
+              Cash
+            </SelectItem>
+            <SelectItem value="ACCRUAL" disabled={isAccrualLocked}>
+              <FileText className="size-3.5" />
+              Accrual
+              {isAccrualLocked && (
+                <Lock className="size-3 text-muted-foreground" />
+              )}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </Toolbar>
 
       {/* --- KPI STAT BAR --- */}
       <StatBar>
@@ -286,7 +268,7 @@ export default function OverviewPage() {
           <CardHeader className="pb-2 shrink-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-lg font-medium tracking-normal text-foreground bricolage">
+                <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                   Profitability Trend
                 </CardTitle>
                 <p className="text-sm text-muted-foreground font-normal">
@@ -296,23 +278,16 @@ export default function OverviewPage() {
                   vs Expenses (Last {chartRange.replace('M', ' ')} Months)
                 </p>
               </div>
-              <Tabs
-                value={chartRange}
-                onValueChange={setChartRange}
-                className="w-full sm:w-auto"
-              >
-                <TabsList className="h-8 bg-muted/50 p-0.5 border">
-                  <TabsTrigger value="3M" className="text-[10px] h-7 px-2">
-                    3M
-                  </TabsTrigger>
-                  <TabsTrigger value="6M" className="text-[10px] h-7 px-2">
-                    6M
-                  </TabsTrigger>
-                  <TabsTrigger value="12M" className="text-[10px] h-7 px-2">
-                    12M
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+              <Select value={chartRange} onValueChange={setChartRange}>
+                <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-[110px]')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="3M">3 months</SelectItem>
+                  <SelectItem value="6M">6 months</SelectItem>
+                  <SelectItem value="12M">12 months</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </CardHeader>
           <CardContent className="flex-1 min-h-0">
@@ -373,7 +348,7 @@ export default function OverviewPage() {
           <CardHeader className="px-6 shrink-0">
             <div className="flex items-center gap-3">
               <div>
-                <CardTitle className="text-lg font-medium tracking-tight text-slate-900 dark:text-slate-100 bricolage">
+                <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                   Pending Invoices
                 </CardTitle>
                 <p className="text-sm text-muted-foreground font-normal">
@@ -406,17 +381,15 @@ export default function OverviewPage() {
 
                 if (!hasItems) {
                   return (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center py-12 gap-2">
-                      <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground mb-1">
-                        <TrendingUp className="h-4 w-4" />
-                      </div>
-                      <p className="text-sm font-medium text-foreground">
-                        All clear
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        No pending payments found.
-                      </p>
-                    </div>
+                    <Empty size="sm">
+                      <EmptyMedia variant="icon">
+                        <TrendingUp />
+                      </EmptyMedia>
+                      <EmptyHeader>
+                        <EmptyTitle>All clear</EmptyTitle>
+                        <EmptyDescription>No pending payments found.</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
                   )
                 }
 
@@ -459,16 +432,8 @@ export default function OverviewPage() {
                             <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center border border-primary/5">
                               <Building2 className="h-3.5 w-3.5 text-primary" />
                             </div>
-                          ) : client?.logo_url ? (
-                            <img
-                              src={client.logo_url}
-                              className="w-7 h-7 rounded-full object-cover border border-border"
-                              alt=""
-                            />
                           ) : (
-                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground">
-                              {client?.name?.charAt(0) || 'C'}
-                            </div>
+                            <ClientLogo client={client} size="size-7" />
                           )}
                         </div>
                         <div className="min-w-0">
@@ -520,10 +485,10 @@ export default function OverviewPage() {
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-between items-center">
         <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-9 w-[180px] rounded-full" />
+        <Skeleton className="h-8 w-[140px]" />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (

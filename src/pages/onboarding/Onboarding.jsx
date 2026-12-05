@@ -347,17 +347,17 @@ export default function OnboardingPage({
 
   return (
     <div className="min-h-screen w-full bg-background">
-      <div className="mx-auto max-w-5xl px-6 py-12 pb-32">
+      <div className="mx-auto max-w-5xl px-6 py-10 pb-28">
         {/* Page header — greeting left, product mark right. Spans both columns
             so the greeting reads as the page title, not part of the left rail. */}
-        <div className="mb-8 flex items-start justify-between gap-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
+        <div className="mb-6 flex items-start justify-between gap-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
           <div className="space-y-2">
             {firstName && (
-              <p className="text-sm font-medium tracking-wide text-muted-foreground">
-                Hey, <span className="font-semibold text-foreground">{firstName}</span> 👋
+              <p className="text-sm text-muted-foreground">
+                Hey, <span className="font-medium text-foreground">{firstName}</span>
               </p>
             )}
-            <h1 className="text-3xl font-semibold tracking-tight bricolage">
+            <h1 className="text-xl font-semibold tracking-tight">
               {agencySaved
                 ? "You're set up. One last thing."
                 : "Let's set up your agency."}
@@ -376,7 +376,7 @@ export default function OnboardingPage({
           />
         </div>
 
-        <Separator className="mb-10" />
+        <Separator className="mb-8" />
 
         {/* Vertical stepper left, content right. The rail is navigation (past
             steps are clickable), so it sits on the same edge as AppSidebar.

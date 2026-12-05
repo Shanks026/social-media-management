@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowUp, AtSign, ListChecks, PencilRuler, Plus, X } from 'lucide-react'
+import { AtSign, ListChecks, Paperclip, PencilRuler, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { IMPORTANT_MENTION_CLASS, MENTION_CLASS } from '@/lib/mentions'
 import {
@@ -30,8 +30,9 @@ const sendShortcut = () => `${navigator.platform?.includes('Mac') ? '⌘' : 'Ctr
  * Candidates are `{ id, name, avatar_url }`; one with `special` ('everyone' or
  * 'important') and an `icon` shows that icon instead of an avatar.
  *
- * `attachments` turns the "+" button into a menu (mention, attach Deliverable,
- * attach Task) and makes "/" open the attach menu.
+ * `attachments` adds a paperclip menu (attach Deliverable, attach Task) beside
+ * the @ button and makes "/" open the attach menu. `sendText` labels the
+ * send button ("Send", "Comment").
  */
 export function MessageComposer({
   onSend,
@@ -42,6 +43,7 @@ export function MessageComposer({
   label,
   sendLabel,
   sendTooltip = sendLabel,
+  sendText = 'Send',
   errorMessage,
   menuDirection = 'up',
   rows = 2,
@@ -101,10 +103,11 @@ export function MessageComposer({
     }
   }
 
-  const plusButtonProps = {
-    variant: 'outline',
-    size: 'icon-sm',
-    className: 'rounded-full',
+  // Attio-style tools: quiet ghost icons that darken on hover.
+  const toolButtonProps = {
+    variant: 'ghost',
+    size: 'icon-xs',
+    className: 'size-7 rounded-md text-muted-foreground hover:text-foreground',
   }
 
   return (
@@ -152,7 +155,9 @@ export function MessageComposer({
           ))}
         </div>
       )}
-      <InputGroup className="rounded-2xl">
+      {/* Attio style: one quiet bordered box, 13px text, tools bottom-left,
+          the shortcut and a small labelled send button bottom-right. */}
+      <InputGroup className="rounded-lg bg-background shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-foreground/30 has-[[data-slot=input-group-control]:focus-visible]:ring-0">
         {draft.menuOpen && (
           <MentionMenu
             matches={draft.matches}
@@ -189,24 +194,21 @@ export function MessageComposer({
           rows={rows}
           autoFocus={autoFocus}
           aria-label={label}
-          className={textareaClassName}
+          className={cn('px-3 pt-2.5 text-[13px] leading-relaxed placeholder:text-muted-foreground/70', textareaClassName)}
         />
-        <InputGroupAddon align="block-end">
+        <InputGroupAddon align="block-end" className="gap-0.5 px-2 pb-2">
           {attachments ? (
+            <>
+            <InputGroupButton {...toolButtonProps} onClick={draft.start} title="Mention a teammate" aria-label="Mention a teammate">
+              <AtSign className="size-4" />
+            </InputGroupButton>
             <Popover open={plusOpen} onOpenChange={setPlusOpen}>
               <PopoverTrigger asChild>
-                <InputGroupButton
-                  {...plusButtonProps}
-                  title="Mention or attach"
-                  aria-label="Mention or attach"
-                >
-                  <Plus className="size-4" />
+                <InputGroupButton {...toolButtonProps} title="Attach" aria-label="Attach a deliverable or task">
+                  <Paperclip className="size-4" />
                 </InputGroupButton>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-52 p-1.5">
-                <PlusMenuItem icon={AtSign} onClick={() => { setPlusOpen(false); draft.start() }}>
-                  Mention teammate
-                </PlusMenuItem>
                 <PlusMenuItem icon={PencilRuler} onClick={() => { setPlusOpen(false); refs.open('post') }}>
                   Attach deliverable
                 </PlusMenuItem>
@@ -215,26 +217,23 @@ export function MessageComposer({
                 </PlusMenuItem>
               </PopoverContent>
             </Popover>
+            </>
           ) : (
-            <InputGroupButton
-              {...plusButtonProps}
-              onClick={draft.start}
-              title="Mention a teammate"
-              aria-label="Mention a teammate"
-            >
-              <Plus className="size-4" />
+            <InputGroupButton {...toolButtonProps} onClick={draft.start} title="Mention a teammate" aria-label="Mention a teammate">
+              <AtSign className="size-4" />
             </InputGroupButton>
           )}
+          <span className="ml-auto hidden pr-2 text-[11px] text-muted-foreground sm:inline">{sendShortcut()}</span>
           <InputGroupButton
             variant="default"
-            size="icon-sm"
-            className={cn('ml-auto rounded-full', sendClassName)}
+            size="xs"
+            className={cn('h-7 rounded-md px-2.5 text-xs font-medium', sendClassName)}
             disabled={sending || !draft.body.trim()}
             onClick={send}
             title={`${sendTooltip} (${sendShortcut()})`}
             aria-label={sendLabel}
           >
-            <ArrowUp className="size-4" />
+            {sendText}
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>

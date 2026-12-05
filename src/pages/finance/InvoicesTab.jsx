@@ -2,10 +2,8 @@ import { formatCurrency } from '@/lib/format'
 import { useState, useMemo } from 'react'
 import { format } from 'date-fns'
 import {
-  Filter,
   Plus,
   Trash2,
-  Search,
   FileText,
   Send,
   Eye,
@@ -28,7 +26,6 @@ import {
 } from '@/components/ui/tooltip'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -45,7 +42,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import { Filters } from '@/components/ui/filters'
+import { StatusSelect } from '@/components/StatusSelect'
 import StatusBadge from '@/components/StatusBadge'
 
 import {
@@ -72,7 +71,9 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
+import { ClientLogo } from '@/components/ClientLogo'
 
 const STATUS_OPTIONS = [
   { value: 'ALL', label: 'All Statuses' },
@@ -222,8 +223,8 @@ export default function InvoicesTab() {
     {
       header: 'Invoice',
       width: '160px',
-      headerClassName: 'pl-6',
-      cellClassName: 'pl-6',
+      
+      
       render: (inv) => (
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -238,17 +239,7 @@ export default function InvoicesTab() {
       width: '20%',
       render: (inv) => (
         <div className="flex items-center gap-2">
-          {inv.client?.logo_url ? (
-            <img
-              src={inv.client.logo_url}
-              className="w-4 h-4 rounded-full border border-border shrink-0"
-              alt=""
-            />
-          ) : (
-            <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground shrink-0">
-              {inv.client?.name?.[0]}
-            </div>
-          )}
+          <ClientLogo client={inv.client} size="size-4" />
           <span className="text-sm text-muted-foreground truncate">
             {inv.client?.name || 'Unknown'}
           </span>
@@ -258,16 +249,16 @@ export default function InvoicesTab() {
     {
       header: 'Issue Date',
       width: '130px',
-      cellClassName: 'text-muted-foreground text-sm',
+      cellClassName: 'text-muted-foreground',
       render: (inv) =>
-        inv.issue_date ? format(new Date(inv.issue_date), 'MMM d, yyyy') : '—',
+        inv.issue_date ? format(new Date(inv.issue_date), 'MMM d, yyyy') : null,
     },
     {
       header: 'Due Date',
       width: '130px',
-      cellClassName: 'text-sm',
+      
       render: (inv) => {
-        if (!inv.due_date) return '—'
+        if (!inv.due_date) return null
         const isOverdue =
           inv.status !== 'PAID' && new Date(inv.due_date) < new Date()
         return (
@@ -280,8 +271,8 @@ export default function InvoicesTab() {
     {
       header: 'Category',
       width: '130px',
-      cellClassName: 'text-muted-foreground text-sm',
-      render: (inv) => inv.category || '—',
+      cellClassName: 'text-muted-foreground',
+      render: (inv) => inv.category || null,
     },
     {
       header: 'Status',
@@ -384,21 +375,11 @@ export default function InvoicesTab() {
     {
       header: 'Client',
       width: '20%',
-      headerClassName: 'pl-6',
-      cellClassName: 'pl-6',
+      
+      
       render: (inv) => (
         <div className="flex items-center gap-2">
-          {inv.client?.logo_url ? (
-            <img
-              src={inv.client.logo_url}
-              className="w-4 h-4 rounded-full border border-border shrink-0"
-              alt=""
-            />
-          ) : (
-            <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground shrink-0">
-              {inv.client?.name?.[0]}
-            </div>
-          )}
+          <ClientLogo client={inv.client} size="size-4" />
           <span className="text-sm text-foreground font-medium truncate">
             {inv.client?.name || 'Unknown'}
           </span>
@@ -408,7 +389,7 @@ export default function InvoicesTab() {
     {
       header: 'Description',
       width: '25%',
-      cellClassName: 'text-sm',
+      
       render: (inv) => inv.description || inv.category,
     },
     {
@@ -423,15 +404,15 @@ export default function InvoicesTab() {
     {
       header: 'Cycle',
       width: '120px',
-      cellClassName: 'text-muted-foreground text-sm capitalize',
+      cellClassName: 'text-muted-foreground capitalize',
       render: (inv) => inv.billing_cycle.toLowerCase(),
     },
     {
       header: 'Next Invoice',
       width: '130px',
-      cellClassName: 'text-sm',
+      
       render: (inv) => {
-        if (!inv.next_invoice_date) return '—'
+        if (!inv.next_invoice_date) return null
         const isPast = new Date(inv.next_invoice_date) < new Date()
         return (
           <span className={cn(isPast && 'text-amber-600 font-medium')}>
@@ -443,7 +424,7 @@ export default function InvoicesTab() {
     {
       header: 'Last Gen',
       width: '130px',
-      cellClassName: 'text-xs text-muted-foreground',
+      cellClassName: 'text-muted-foreground',
       render: (inv) =>
         inv.last_generated_at
           ? format(new Date(inv.last_generated_at), 'MMM d, yyyy')
@@ -556,113 +537,86 @@ export default function InvoicesTab() {
   }, [recurringInvoices, filterClient, searchTerm])
 
   return (
-    <Tabs
-      value={activeTab}
-      onValueChange={setActiveTab}
-      className="space-y-2 animate-in fade-in duration-500"
-    >
-      {/* --- Header Actions --- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
-          <span className="text-2xl font-normal bricolage">Invoices</span>
+    <div className="space-y-4 animate-in fade-in duration-500">
+      {/* --- Toolbar --- */}
+      <Toolbar>
+        <ToolbarSearch
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Search invoices"
+        />
 
-          <TabsList className="bg-muted/50 p-1">
-            <TabsTrigger value="one-off" className="text-xs">
-              One-off
-            </TabsTrigger>
-            {subscription?.finance_recurring_invoices ? (
-              <TabsTrigger value="recurring" className="text-xs">
-                Recurring
-              </TabsTrigger>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <TabsTrigger
-                    value="recurring-locked"
-                    disabled
-                    className="text-xs opacity-50 cursor-not-allowed gap-1.5 disabled:pointer-events-auto"
-                  >
-                    Recurring
-                    <Lock size={11} />
-                  </TabsTrigger>
-                </TooltipTrigger>
-                <TooltipContent>Available on Velocity & Quantum</TooltipContent>
-              </Tooltip>
-            )}
-          </TabsList>
-        </div>
+        {/* Status Filter */}
+        {activeTab === 'one-off' && (
+          <StatusSelect
+            entity="invoice"
+            value={filterStatus}
+            onValueChange={setFilterStatus}
+            allLabel="All statuses"
+            statuses={STATUS_OPTIONS.filter((o) => o.value !== 'ALL').map((o) => ({
+              key: o.value,
+              label: o.label,
+            }))}
+          />
+        )}
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          {/* Search */}
-          <div className="relative flex-1 md:flex-none md:w-[240px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search..."
-              className="pl-9 h-9 border focus:border-solid transition-all text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
+        {/* Everything else behind Filter */}
+        <Filters
+          filters={[
+            {
+              id: 'client',
+              label: 'Client',
+              type: 'select',
+              value: filterClient,
+              onChange: setFilterClient,
+              allValue: 'ALL',
+              options: [
+                { value: 'ALL', label: 'All Clients' },
+                ...clients.map((c) => ({ value: c.id, label: c.name })),
+              ],
+            },
+          ]}
+        />
 
-          {/* Status Filter */}
-          {activeTab === 'one-off' && (
-            <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-[130px] h-9 border-dashed text-xs">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Filter className="h-3.5 w-3.5" />
-                  <SelectValue placeholder="Status" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {/* Client Filter */}
-          <Select value={filterClient} onValueChange={setFilterClient}>
-            <SelectTrigger className="w-[140px] h-9 border-dashed text-xs">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Filter className="h-3.5 w-3.5" />
-                <SelectValue placeholder="Client" />
-              </div>
+        {/* View switch and create button, right */}
+        <div className="ml-auto flex items-center gap-2">
+          <Select value={activeTab} onValueChange={setActiveTab}>
+            <SelectTrigger
+              size="sm"
+              aria-label="Invoice view"
+              className={cn(TOOLBAR_CONTROL, 'w-[130px]')}
+            >
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">All Clients</SelectItem>
-              {clients.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
+              <SelectItem value="one-off">One-off</SelectItem>
+              <SelectItem
+                value="recurring"
+                disabled={!subscription?.finance_recurring_invoices}
+              >
+                Recurring
+                {!subscription?.finance_recurring_invoices && (
+                  <Lock className="size-3 text-muted-foreground" />
+                )}
+              </SelectItem>
             </SelectContent>
           </Select>
-
-          {/* Create Button */}
-          {activeTab === 'one-off' ? (
-            <Button
-              size="sm"
-              className="h-9"
-              onClick={() => setIsDialogOpen(true)}
-            >
-              <Plus className="h-4 w-4 mr-1.5" /> New Invoice
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              className="h-9"
-              onClick={() => setIsRecurringDialogOpen(true)}
-            >
-              <Plus className="h-4 w-4 mr-1.5" /> New Template
-            </Button>
-          )}
+          <Button
+            size="sm"
+            onClick={() =>
+              activeTab === 'one-off'
+                ? setIsDialogOpen(true)
+                : setIsRecurringDialogOpen(true)
+            }
+          >
+            <Plus className="size-3.5" />
+            {activeTab === 'one-off' ? 'New Invoice' : 'New Template'}
+          </Button>
         </div>
-      </div>
+      </Toolbar>
 
-      <TabsContent value="one-off" className="space-y-4 mt-0">
+      {activeTab === 'one-off' && (
+      <div className="space-y-4">
         {/* --- Quick Stats --- */}
         <StatBar>
           <StatCell
@@ -701,20 +655,20 @@ export default function InvoicesTab() {
         {isLoading ? (
           <CustomTable columns={columns} data={[]} isLoading={true} />
         ) : filteredData.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">
+              <EmptyMedia>
                 {searchTerm || filterStatus !== 'ALL' || filterClient !== 'ALL' ? '🔍' : '🧾'}
-              </div>
+              </EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   {searchTerm ||
                   filterStatus !== 'ALL' ||
                   filterClient !== 'ALL'
                     ? 'No invoices found'
                     : 'No invoices yet'}
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   {searchTerm ||
                   filterStatus !== 'ALL' ||
                   filterClient !== 'ALL'
@@ -755,17 +709,18 @@ export default function InvoicesTab() {
             isLoading={false}
           />
         )}
-      </TabsContent>
+      </div>
+      )}
 
-      {subscription?.finance_recurring_invoices && (
-        <TabsContent value="recurring" className="space-y-6 mt-0">
+      {activeTab === 'recurring' && subscription?.finance_recurring_invoices && (
+        <div className="space-y-4">
           {/* --- Recurring Table --- */}
           <CustomTable
             columns={recurringColumns}
             data={filteredRecurringData}
             isLoading={isRecurringLoading}
           />
-        </TabsContent>
+        </div>
       )}
 
       {/* --- Dialogs --- */}
@@ -794,6 +749,6 @@ export default function InvoicesTab() {
         }}
         recurringInvoice={editRecurringInvoice}
       />
-    </Tabs>
+    </div>
   )
 }

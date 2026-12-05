@@ -26,12 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyHeader,
-} from '@/components/ui/empty'
+import { EmptyMedia, EmptyTitle, EmptyDescription, EmptyHeader, Empty } from '@/components/ui/empty'
 import { cn } from '@/lib/utils'
 import { resolveNotificationRoute } from '@/components/notifications/routes'
 import {
@@ -285,15 +280,15 @@ function NotificationPanel() {
             ))}
           </div>
         ) : notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 px-6 text-center">
-            <EmptyMedia className="mb-3 text-4xl">🔔</EmptyMedia>
+          <Empty size="sm">
+            <EmptyMedia>🔔</EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-base">All caught up</EmptyTitle>
+              <EmptyTitle>All caught up</EmptyTitle>
               <EmptyDescription>
                 Notifications about posts, tasks, and campaigns will appear here.
               </EmptyDescription>
             </EmptyHeader>
-          </div>
+          </Empty>
         ) : (
           <div className="flex flex-col divide-y">
             {notifications.map((n) => (

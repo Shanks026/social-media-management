@@ -55,6 +55,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // Lazy-imported to avoid circular dep — InvoiceDialog is a heavy component
 // Note: InvoiceDialog is NOT mounted here; parent handles it via onCreateInvoice callback
@@ -371,17 +372,7 @@ export function AddTransactionDialog({
                           {clients.map((c) => (
                             <SelectItem key={c.id} value={c.id}>
                               <div className="flex items-center gap-2">
-                                {c.logo_url ? (
-                                  <img
-                                    src={c.logo_url}
-                                    alt=""
-                                    className="size-4 rounded-sm object-cover"
-                                  />
-                                ) : (
-                                  <div className="size-4 rounded-sm bg-muted flex items-center justify-center text-[8px] font-bold text-muted-foreground uppercase">
-                                    {c.name?.[0]}
-                                  </div>
-                                )}
+                                <ClientLogo client={c} size="size-4" />
                                 <span>{c.name}</span>
                               </div>
                             </SelectItem>

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 import { useHeader } from '@/components/misc/header-context'
 import { useProposals, useProposalLimit } from '@/api/proposals'
+import { PageHeader } from '@/components/ui/page-header'
 import { ProposalTab } from '@/components/proposals/ProposalTab'
 
 // The Proposals page is its heading around the one Proposals list with no
@@ -19,20 +20,12 @@ export default function ProposalsPage() {
 
   return (
     <div className="min-h-full bg-background">
-      <div className="px-8 pt-8 pb-20 space-y-6 max-w-[1400px] mx-auto animate-in fade-in duration-700">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            Proposals{' '}
-            {!isLoading && activeCount > 0 && (
-              <span className="text-muted-foreground/50 ml-2 font-extralight">
-                {activeCount}
-              </span>
-            )}
-          </h1>
-          <p className="text-sm text-muted-foreground font-normal">
-            Upload and track proposals sent to clients and prospects.
-          </p>
-        </div>
+      <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
+        <PageHeader
+          title="Proposals"
+          count={isLoading ? 0 : activeCount}
+          subtitle="Upload and track proposals sent to clients and prospects."
+        />
 
         <ProposalTab />
       </div>

@@ -190,11 +190,11 @@ describe('ChatThread composer', () => {
     ])
   })
 
-  it('attaches from the "+" menu', async () => {
+  it('attaches from the attach menu', async () => {
     const user = userEvent.setup()
     renderThread()
 
-    await user.click(screen.getByRole('button', { name: 'Mention or attach' }))
+    await user.click(screen.getByRole('button', { name: 'Attach a deliverable or task' }))
     await user.click(await screen.findByRole('button', { name: 'Attach task' }))
     await user.click(await screen.findByText('Fix banner'))
     await user.click(screen.getByRole('button', { name: 'Attach 1' }))

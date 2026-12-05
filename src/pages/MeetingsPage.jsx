@@ -10,8 +10,6 @@ import {
 } from '@dnd-kit/core'
 import {
   Plus,
-  Filter,
-  Search,
   LayoutGrid,
   Columns3,
 } from 'lucide-react'
@@ -20,14 +18,6 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 import { useHeader } from '@/components/misc/header-context'
 import { useClients } from '@/api/clients'
@@ -41,12 +31,17 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Filters } from '@/components/ui/filters'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import {
   Empty,
   EmptyContent,
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -359,36 +354,41 @@ export default function MeetingsPage() {
     search || selectedClient !== 'all' || statusTab !== 'ALL',
   )
 
+  // Secondary filters live behind the Filter button.
+  const filterDefs = [
+    {
+      id: 'client',
+      label: 'Client',
+      type: 'select',
+      value: selectedClient,
+      onChange: setSelectedClient,
+      options: [
+        { value: 'all', label: 'All clients' },
+        ...allClients.map((c) => ({
+          value: c.id,
+          label: c.name,
+          icon: <ClientAvatar client={c} size="sm" />,
+        })),
+      ],
+    },
+  ]
+
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto space-y-6 animate-in fade-in duration-500">
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            Meetings{' '}
-            {filteredMeetings.length > 0 && (
-              <span className="text-muted-foreground/50 ml-2 font-extralight">
-                {filteredMeetings.length}
-              </span>
-            )}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            All meetings across your organization
-          </p>
-        </div>
-
+    <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+      <PageHeader
+        title="Meetings"
+        count={filteredMeetings.length}
+        subtitle="All meetings across your organization"
+      >
         <Tooltip>
           <TooltipTrigger asChild>
             <span>
               <CreateMeetingDialog
               >
-                <Button
-                  className="w-full sm:w-auto gap-2 h-9"
-                  disabled={hasNoExternalClients}
-                >
-                  <Plus size={16} />
+                <Button size="sm" disabled={hasNoExternalClients}>
+                  <Plus className="size-3.5" />
                   Schedule Meeting
                 </Button>
               </CreateMeetingDialog>
@@ -398,108 +398,51 @@ export default function MeetingsPage() {
             <TooltipContent>Add a client to schedule meetings</TooltipContent>
           )}
         </Tooltip>
-      </div>
+      </PageHeader>
 
-      {/* ── Controls Row ── */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        {/* Search */}
-        <div className="relative w-full lg:max-w-sm group shrink-0">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-          <Input
-            placeholder="Search meetings..."
-            className="pl-9 h-9 bg-background border-border/60 shadow-none focus-visible:ring-1 w-full"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      <PageTabs
+        value={statusTab}
+        onValueChange={setStatusTab}
+        tabs={STATUS_TABS.map((tab) => ({
+          value: tab.key,
+          label: tab.label,
+          count: counts[tab.key] ?? 0,
+        }))}
+      />
+
+      <Toolbar>
+        <ToolbarSearch value={search} onChange={setSearch} placeholder="Search meetings" />
+
+        <Filters filters={filterDefs} />
+
+        {/* View toggle, pushed to the end */}
+        <div className="ml-auto flex items-center rounded-md border bg-background overflow-hidden">
+          <button
+            onClick={() => setView('grid')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'grid'
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:bg-muted/40',
+            )}
+            title="Grid view"
+          >
+            <LayoutGrid className="size-3.5" />
+          </button>
+          <button
+            onClick={() => setView('kanban')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'kanban'
+                ? 'bg-muted text-foreground'
+                : 'text-muted-foreground hover:bg-muted/40',
+            )}
+            title="Kanban view"
+          >
+            <Columns3 className="size-3.5" />
+          </button>
         </div>
-
-        {/* Filters and Actions */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto lg:justify-end">
-          {/* Status Tabs */}
-          <div className="flex items-center gap-1 rounded-md border p-0.5 bg-background shadow-sm w-full sm:w-auto overflow-x-auto">
-            {STATUS_TABS.map((tab) => {
-              const isActive = statusTab === tab.key
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setStatusTab(tab.key)}
-                  className={cn(
-                    'h-8 px-3 py-1 inline-flex items-center justify-center gap-2 rounded-sm text-xs font-medium transition-all flex-1 sm:flex-none whitespace-nowrap',
-                    isActive
-                      ? 'bg-muted shadow-inner text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/40',
-                  )}
-                >
-                  <span>{tab.label}</span>
-                  {counts[tab.key] > 0 && (
-                    <span
-                      className={cn(
-                        'text-[10px] px-1.5 py-0.5 rounded-full font-bold min-w-5 text-center',
-                        isActive
-                          ? 'bg-background text-foreground'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {counts[tab.key]}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Client Select */}
-          <Select value={selectedClient} onValueChange={setSelectedClient}>
-            <SelectTrigger className="w-full sm:w-[200px] h-9 text-xs font-semibold shadow-none bg-background overflow-hidden">
-              <div className="flex items-center gap-2 min-w-0 w-full">
-                <Filter size={14} className="shrink-0 opacity-50" />
-                <span className="truncate flex-1 text-left">
-                  <SelectValue placeholder="Filter by Client" />
-                </span>
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Clients</SelectItem>
-              {allClients.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  <div className="flex items-center gap-2">
-                    <ClientAvatar client={c} size="sm" />
-                    <span className="truncate">{c.name}</span>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* View Toggle */}
-          <div className="flex items-center rounded-md border bg-background shadow-sm overflow-hidden">
-            <button
-              onClick={() => setView('grid')}
-              className={cn(
-                'h-9 w-9 flex items-center justify-center transition-colors',
-                view === 'grid'
-                  ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/40',
-              )}
-              title="Grid view"
-            >
-              <LayoutGrid size={15} />
-            </button>
-            <button
-              onClick={() => setView('kanban')}
-              className={cn(
-                'h-9 w-9 flex items-center justify-center transition-colors',
-                view === 'kanban'
-                  ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:bg-muted/40',
-              )}
-              title="Kanban view"
-            >
-              <Columns3 size={15} />
-            </button>
-          </div>
-        </div>
-      </div>
+      </Toolbar>
 
       {/* Meetings content */}
       {isLoadingMeetings || isLoadingClients ? (
@@ -532,16 +475,16 @@ export default function MeetingsPage() {
           ))}
         </div>
       ) : filteredMeetings.length === 0 && view === 'grid' ? (
-        <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">
+            <EmptyMedia>
               {isFiltered ? '🔍' : '🎥'}
-            </div>
+            </EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 {isFiltered ? 'No meetings found' : 'No meetings scheduled'}
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 {isFiltered
                   ? 'No meetings match your current filters. Try adjusting your search.'
                   : 'Schedule a meeting to stay on top of client calls, check-ins, and reviews.'}

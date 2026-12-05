@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { FolderPlus, Search, Upload, X, Lock, Target } from 'lucide-react'
+import { FolderPlus, Upload, Lock, Target } from 'lucide-react'
 import { useSubscription } from '@/api/useSubscription'
 import { usePermissions } from '@/api/usePermissions'
 import { useClients } from '@/api/clients'
@@ -19,7 +19,9 @@ import {
 } from '@/api/documents'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import { Filters } from '@/components/ui/filters'
+import { cn } from '@/lib/utils'
 import {
   Select,
   SelectContent,
@@ -36,6 +38,7 @@ import {
   EmptyTitle,
   EmptyDescription,
   EmptyContent,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import {
@@ -46,8 +49,6 @@ import DocumentCard from './DocumentCard'
 import UploadMetaDialog from './UploadMetaDialog'
 import CollectionCard from './CollectionCard'
 import CreateCollectionDialog from './CreateCollectionDialog'
-
-const EMPTY_BOX = 'py-20 border border-dashed rounded-2xl bg-muted/5'
 
 /**
  * The one Documents list (spec #208).
@@ -294,15 +295,15 @@ export default function DocumentsTab({ clientId, prospectId }) {
   })()
 
   // ── Pieces ─────────────────────────────────────────────────────────────────
-  const newCollectionButton = (variant = 'secondary', size = 'default') =>
+  const newCollectionButton = (variant = 'outline', size = 'sm') =>
     collectionsUnlocked ? (
       <Button
         variant={variant}
         size={size}
-        className="gap-2"
+        className={cn('gap-1.5', TOOLBAR_CONTROL)}
         onClick={() => setCreateCollectionOpen(true)}
       >
-        <FolderPlus className="size-4" />
+        <FolderPlus className="size-3.5" />
         New Collection
       </Button>
     ) : (
@@ -313,10 +314,10 @@ export default function DocumentsTab({ clientId, prospectId }) {
             <Button
               variant={variant}
               size={size}
-              className="gap-2 opacity-50 cursor-not-allowed"
+              className={cn('gap-1.5 opacity-50 cursor-not-allowed', TOOLBAR_CONTROL)}
               disabled
             >
-              <FolderPlus className="size-4" />
+              <FolderPlus className="size-3.5" />
               New Collection
               <Lock size={12} />
             </Button>
@@ -329,11 +330,11 @@ export default function DocumentsTab({ clientId, prospectId }) {
     )
 
   const countChip = (n) => (
-    <span className="tabular-nums text-xs text-muted-foreground">{n}</span>
+    <span className="text-xs font-normal tabular-nums text-muted-foreground/70">{n}</span>
   )
 
   const clearFiltersLink = (
-    <EmptyContent className="mt-4">
+    <EmptyContent>
       <Button
         variant="link"
         onClick={clearFilters}
@@ -389,153 +390,165 @@ export default function DocumentsTab({ clientId, prospectId }) {
         : undefined
     : undefined
 
+  const targetName = (() => {
+    if (targetClientId) {
+      const c = [internalAccount, ...realClients].find((x) => x?.id === targetClientId)
+      return c?.name ?? 'Client'
+    }
+    if (targetProspectId) {
+      return prospects.find((p) => p.id === targetProspectId)?.business_name ?? 'Prospect'
+    }
+    return ''
+  })()
+
+  // Secondary filters live behind the Filter button.
+  const filterDefs = [
+    isWorkspace && {
+      id: 'target',
+      label: 'Client or prospect',
+      type: 'custom',
+      active: target !== 'all',
+      chip: targetName,
+      onClear: () => changeTarget('all'),
+      render: () => (
+        <Select value={target} onValueChange={changeTarget}>
+          <SelectTrigger
+            size="sm"
+            aria-label="Client or prospect"
+            className={cn(TOOLBAR_CONTROL, 'w-full')}
+          >
+            <SelectValue placeholder="All" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All</SelectItem>
+            {internalAccount && (
+              <SelectGroup>
+                <SelectLabel>Workspace</SelectLabel>
+                <SelectItem value={`client:${internalAccount.id}`}>
+                  <div className="flex items-center gap-2">
+                    <ClientAvatar client={internalAccount} size="sm" />
+                    <span className="truncate">{internalAccount.name}</span>
+                  </div>
+                </SelectItem>
+              </SelectGroup>
+            )}
+            {realClients.length > 0 && (
+              <SelectGroup>
+                <SelectLabel>Clients</SelectLabel>
+                {realClients.map((c) => (
+                  <SelectItem key={c.id} value={`client:${c.id}`}>
+                    <div className="flex items-center gap-2">
+                      <ClientAvatar client={c} size="sm" />
+                      <span className="truncate">{c.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            )}
+            {prospects.length > 0 && (
+              <SelectGroup>
+                <SelectLabel>Prospects</SelectLabel>
+                {prospects.map((p) => (
+                  <SelectItem key={p.id} value={`prospect:${p.id}`}>
+                    <div className="flex items-center gap-2">
+                      <Target className="size-4 text-muted-foreground" />
+                      <span className="truncate">{p.business_name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            )}
+          </SelectContent>
+        </Select>
+      ),
+    },
+    {
+      id: 'category',
+      label: 'Category',
+      type: 'select',
+      value: selectedCategory,
+      onChange: setSelectedCategory,
+      options: [
+        { value: 'all', label: 'All categories' },
+        ...categories.map((cat) => ({ value: cat, label: cat })),
+      ],
+    },
+  ].filter(Boolean)
+
   return (
     <>
-      <Tabs value={activeTab} onValueChange={setTab} className="mt-4">
-        <TabsList variant="underline">
-          <TabsTrigger value="all">All {countChip(filteredDocs.length)}</TabsTrigger>
-          {hasCollections && (
-            <>
-              <TabsTrigger value="collections">
-                Collections {countChip(collections.length)}
-              </TabsTrigger>
-              <TabsTrigger value="ungrouped">
-                Ungrouped {countChip(ungroupedDocs.length)}
-              </TabsTrigger>
-            </>
-          )}
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={setTab} className="space-y-4">
+        <div className="overflow-x-auto border-b border-border/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsList variant="underline" className="w-max min-w-full border-none">
+            <TabsTrigger value="all">All {countChip(filteredDocs.length)}</TabsTrigger>
+            {hasCollections && (
+              <>
+                <TabsTrigger value="collections">
+                  Collections {countChip(collections.length)}
+                </TabsTrigger>
+                <TabsTrigger value="ungrouped">
+                  Ungrouped {countChip(ungroupedDocs.length)}
+                </TabsTrigger>
+              </>
+            )}
+          </TabsList>
+        </div>
 
         {/* ── Filters + actions ── */}
-        <div className="mt-4 flex items-center gap-2 flex-wrap">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-            <Input
-              value={searchRaw}
-              onChange={(e) => setSearchRaw(e.target.value)}
-              placeholder="Search documents…"
-              className="pl-8 h-9 w-52 text-sm"
-            />
-          </div>
-
-          {isWorkspace && (
-            <Select value={target} onValueChange={changeTarget}>
-              <SelectTrigger
-                aria-label="Client or prospect"
-                className="w-[190px] h-9 text-sm"
-              >
-                <SelectValue placeholder="All" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {internalAccount && (
-                  <SelectGroup>
-                    <SelectLabel>Workspace</SelectLabel>
-                    <SelectItem value={`client:${internalAccount.id}`}>
-                      <div className="flex items-center gap-2">
-                        <ClientAvatar client={internalAccount} size="sm" />
-                        <span className="truncate">{internalAccount.name}</span>
-                      </div>
-                    </SelectItem>
-                  </SelectGroup>
-                )}
-                {realClients.length > 0 && (
-                  <SelectGroup>
-                    <SelectLabel>Clients</SelectLabel>
-                    {realClients.map((c) => (
-                      <SelectItem key={c.id} value={`client:${c.id}`}>
-                        <div className="flex items-center gap-2">
-                          <ClientAvatar client={c} size="sm" />
-                          <span className="truncate">{c.name}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                )}
-                {prospects.length > 0 && (
-                  <SelectGroup>
-                    <SelectLabel>Prospects</SelectLabel>
-                    {prospects.map((p) => (
-                      <SelectItem key={p.id} value={`prospect:${p.id}`}>
-                        <div className="flex items-center gap-2">
-                          <Target className="size-4 text-muted-foreground" />
-                          <span className="truncate">{p.business_name}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                )}
-              </SelectContent>
-            </Select>
-          )}
+        <Toolbar>
+          <ToolbarSearch
+            value={searchRaw}
+            onChange={setSearchRaw}
+            placeholder="Search documents"
+          />
 
           <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-            <SelectTrigger aria-label="Status" className="w-[130px] h-9 text-sm">
+            <SelectTrigger size="sm" aria-label="Status" className={cn(TOOLBAR_CONTROL, 'w-[150px]')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="ARCHIVED">Archived</SelectItem>
-              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="ACTIVE">
+                Active {countChip(allDocs.length - archivedCount)}
+              </SelectItem>
+              <SelectItem value="ARCHIVED">Archived {countChip(archivedCount)}</SelectItem>
+              <SelectItem value="all">All statuses {countChip(allDocs.length)}</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-            <SelectTrigger aria-label="Category" className="w-[155px] h-9 text-sm">
-              <SelectValue placeholder="All categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
-              {categories.map((cat) => (
-                <SelectItem key={cat} value={cat}>
-                  {cat}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {isFilterActive && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 gap-1.5 text-muted-foreground"
-              onClick={clearFilters}
-            >
-              <X className="size-3.5" /> Clear filters
-            </Button>
-          )}
+          <Filters filters={filterDefs} />
 
           {canManage && (
             <div className="ml-auto flex items-center gap-2 shrink-0">
               {hasCollections && newCollectionButton()}
               <Button
-                className="gap-2"
+                size="sm"
+                className="gap-1.5"
                 onClick={handleOpenUpload}
                 disabled={uploadMutation.isPending}
               >
-                <Upload className="size-4" />
+                <Upload className="size-3.5" />
                 Upload Document
               </Button>
             </div>
           )}
-        </div>
+        </Toolbar>
 
-        <div className="mt-4">
+        <div>
           {/* All */}
           <TabsContent value="all" className="space-y-4">
             {filteredDocs.length === 0 ? (
               isFilterActive ? (
-                <Empty className={EMPTY_BOX}>
+                <Empty>
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">
+                    <EmptyMedia>
                       {onlyArchivedFilter ? '📁' : '🔍'}
-                    </div>
-                    <EmptyTitle className="font-bold text-xl">
+                    </EmptyMedia>
+                    <EmptyTitle>
                       {onlyArchivedFilter
                         ? 'No archived documents'
                         : 'No documents match your filters'}
                     </EmptyTitle>
-                    <EmptyDescription className="font-normal">
+                    <EmptyDescription>
                       {onlyArchivedFilter
                         ? 'No documents have been archived yet.'
                         : 'Try adjusting your filters or search terms.'}
@@ -544,13 +557,13 @@ export default function DocumentsTab({ clientId, prospectId }) {
                   {!onlyArchivedFilter && clearFiltersLink}
                 </Empty>
               ) : (
-                <Empty className={EMPTY_BOX}>
+                <Empty>
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">📁</div>
-                    <EmptyTitle className="font-bold text-xl">
+                    <EmptyMedia>📁</EmptyMedia>
+                    <EmptyTitle>
                       {archivedCount > 0 ? 'No active documents' : 'No documents yet'}
                     </EmptyTitle>
-                    <EmptyDescription className="font-normal">
+                    <EmptyDescription>
                       {archivedCount > 0
                         ? `You have ${archivedCount} archived document${archivedCount !== 1 ? 's' : ''}.`
                         : targetProspectId
@@ -559,7 +572,7 @@ export default function DocumentsTab({ clientId, prospectId }) {
                     </EmptyDescription>
                   </EmptyHeader>
                   {archivedCount > 0 && (
-                    <EmptyContent className="mt-4">
+                    <EmptyContent>
                       <Button
                         variant="outline"
                         size="sm"
@@ -594,18 +607,18 @@ export default function DocumentsTab({ clientId, prospectId }) {
               {/* Collections */}
               <TabsContent value="collections" className="space-y-3">
                 {collections.length === 0 ? (
-                  <Empty className={EMPTY_BOX}>
+                  <Empty>
                     <EmptyHeader>
-                      <div className="text-4xl leading-none select-none mb-2">📁</div>
-                      <EmptyTitle className="font-bold text-xl">
+                      <EmptyMedia>📁</EmptyMedia>
+                      <EmptyTitle>
                         No collections yet
                       </EmptyTitle>
-                      <EmptyDescription className="font-normal">
+                      <EmptyDescription>
                         Create a collection to group related documents.
                       </EmptyDescription>
                     </EmptyHeader>
                     {canManage && (
-                      <EmptyContent className="mt-4">
+                      <EmptyContent>
                         {newCollectionButton('outline', 'sm')}
                       </EmptyContent>
                     )}
@@ -619,26 +632,26 @@ export default function DocumentsTab({ clientId, prospectId }) {
               <TabsContent value="ungrouped">
                 {ungroupedDocs.length === 0 ? (
                   isFilterActive ? (
-                    <Empty className={EMPTY_BOX}>
+                    <Empty>
                       <EmptyHeader>
-                        <div className="text-4xl leading-none select-none mb-2">🔍</div>
-                        <EmptyTitle className="font-bold text-xl">
+                        <EmptyMedia>🔍</EmptyMedia>
+                        <EmptyTitle>
                           No ungrouped documents match your filters
                         </EmptyTitle>
-                        <EmptyDescription className="font-normal">
+                        <EmptyDescription>
                           Try adjusting your filters or search terms.
                         </EmptyDescription>
                       </EmptyHeader>
                       {clearFiltersLink}
                     </Empty>
                   ) : (
-                    <Empty className="py-12 border border-dashed rounded-2xl bg-muted/5">
+                    <Empty>
                       <EmptyHeader>
-                        <div className="text-4xl leading-none select-none mb-2">📁</div>
-                        <EmptyTitle className="font-bold text-xl">
+                        <EmptyMedia>📁</EmptyMedia>
+                        <EmptyTitle>
                           No ungrouped documents
                         </EmptyTitle>
-                        <EmptyDescription className="font-normal">
+                        <EmptyDescription>
                           All documents are organised into collections.
                         </EmptyDescription>
                       </EmptyHeader>

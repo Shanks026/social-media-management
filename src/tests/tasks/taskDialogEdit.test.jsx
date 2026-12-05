@@ -48,8 +48,8 @@ function open(props = {}, options) {
   return { ...view, onOpenChange, onSuccess }
 }
 
-const titleBox = () => screen.getByPlaceholderText('Enter task title...')
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+const titleBox = () => screen.getByPlaceholderText('Task title')
+const save = () => userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 const updated = () => sb.writes('tasks', 'update')[0]?.args[0]
 
 async function pick(name, option) {
@@ -58,17 +58,17 @@ async function pick(name, option) {
 }
 
 async function loaded() {
-  await screen.findByText('1 deliverable linked')
+  await screen.findByRole('button', { name: 'Link more' })
 }
 
 describe('editing a Task: what the form starts with', () => {
-  it('is titled Edit Task and offers Save Changes', async () => {
+  it('is titled Edit task and offers Save changes', async () => {
     answerTask(sb)
     open()
 
-    expect(await screen.findByText('Edit Task')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save Task' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Edit task')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create task' })).not.toBeInTheDocument()
   })
 
   it('shows the Task’s own title, description, priority and due date and time', async () => {
@@ -77,7 +77,7 @@ describe('editing a Task: what the form starts with', () => {
     await loaded()
 
     expect(titleBox()).toHaveValue('Draft proposal')
-    expect(screen.getByPlaceholderText('Add a description...')).toHaveValue('First pass')
+    expect(screen.getByPlaceholderText('Add a description')).toHaveValue('First pass')
     expect(screen.getByLabelText('Due date')).toHaveValue('2026-12-01T09:30')
   })
 
@@ -97,7 +97,9 @@ describe('editing a Task: what the form starts with', () => {
     answerTask(sb, { linked: ['p1', 'p2'] })
     open()
 
-    expect(await screen.findByText('2 deliverables linked')).toBeInTheDocument()
+    // Each linked Deliverable is a row with its own Unlink button.
+    expect(await screen.findByRole('button', { name: 'Unlink Launch teaser' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unlink Reel' })).toBeInTheDocument()
     expect(sb.filters('task_posts')).toContainEqual(['task_id', 'task-1'])
   })
 
@@ -127,7 +129,7 @@ describe('editing a Task: saving', () => {
 
     await userEvent.clear(titleBox())
     await userEvent.type(titleBox(), '  Final proposal ')
-    await userEvent.click(screen.getByRole('button', { name: 'Low' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Low' }))
     await save()
 
     await waitFor(() => expect(updated()).toBeDefined())
@@ -209,9 +211,10 @@ describe('editing a Task: saving', () => {
     open()
     await loaded()
 
-    await userEvent.click(screen.getByText('1 deliverable linked'))
-    await userEvent.click(await screen.findByRole('button', { name: /Launch teaser/, pressed: true }))
-    await userEvent.click(screen.getByRole('button', { name: /Reel/, pressed: false }))
+    await userEvent.click(screen.getByRole('button', { name: 'Link more' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Launch teaser/, checked: true }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Reel/, checked: false }))
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
     await save()
 
     await waitFor(() => expect(sb.writes('task_posts', 'insert')).toHaveLength(1))
@@ -230,12 +233,12 @@ describe('editing a Task: saving', () => {
     await loaded()
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear all deliverables' }))
-    expect(await screen.findByText('Click to link deliverables')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Link deliverables' })).toBeInTheDocument()
 
     await queryClient.invalidateQueries()
     await waitFor(() => expect(sb.filters('task_posts').length).toBeGreaterThan(1))
 
-    expect(screen.getByText('Click to link deliverables')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Link deliverables' })).toBeInTheDocument()
     await save()
     await waitFor(() => expect(sb.writes('task_posts', 'delete')).toHaveLength(1))
     expect(sb.writes('task_posts', 'insert')).toHaveLength(0)

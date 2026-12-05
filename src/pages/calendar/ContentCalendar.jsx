@@ -14,8 +14,6 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
-  Search,
-  X,
   Plus,
   FileDown,
   Lock,
@@ -29,14 +27,10 @@ import { toast } from 'sonner'
 // UI & Context
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { PageHeader } from '@/components/ui/page-header'
+import { StatusSelect } from '@/components/StatusSelect'
+import { Filters } from '@/components/ui/filters'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 import { useGlobalCalendar } from '@/api/posts'
 import { useHeader } from '@/components/misc/header-context'
 import { cn } from '@/lib/utils'
@@ -224,13 +218,6 @@ export default function ContentCalendar({
       view === 'month' ? addMonths(currentDate, 1) : addWeeks(currentDate, 1),
     )
 
-  const resetFilters = () => {
-    setSearchQuery('')
-    setStatusFilter('all')
-    setClientFilter(clientId || 'all')
-    setPlatformFilter('all')
-  }
-
   const handleGenerateReport = async () => {
     setIsGenerating(true)
     try {
@@ -247,148 +234,121 @@ export default function ContentCalendar({
     }
   }
 
+  // Secondary filters live behind the Filter button; scoped to a Client, no client filter.
+  const filterDefs = [
+    !clientId && {
+      id: 'client',
+      label: 'Client',
+      type: 'select',
+      value: clientFilter,
+      onChange: setClientFilter,
+      options: [
+        { value: 'all', label: 'All clients' },
+        ...uniqueClients.map((name) => ({
+          value: name,
+          label: name,
+          icon: <ClientAvatar client={clientsByName[name]} size="sm" />,
+        })),
+      ],
+    },
+    {
+      id: 'platform',
+      label: 'Platform',
+      type: 'select',
+      value: platformFilter,
+      onChange: setPlatformFilter,
+      options: [
+        { value: 'all', label: 'All platforms' },
+        ...ENABLED_PLATFORMS.map((p) => ({
+          value: p.id,
+          label: p.label,
+          icon: <PlatformIcon platform={p.id} size={16} />,
+        })),
+      ],
+    },
+  ].filter(Boolean)
+
+  const navControls = (
+    <>
+      <div className="flex items-center border rounded-md overflow-hidden bg-background">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handlePrev}
+          aria-label="Previous"
+          className="h-8 w-8 rounded-none border-r"
+        >
+          <ChevronLeft className="size-3.5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setCurrentDate(new Date())}
+          className="px-3 h-8 rounded-none text-[13px] font-medium border-r"
+        >
+          Today
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleNext}
+          aria-label="Next"
+          className="h-8 w-8 rounded-none"
+        >
+          <ChevronRight className="size-3.5" />
+        </Button>
+      </div>
+
+      <Tabs value={view} onValueChange={setView} className="w-[150px]">
+        <TabsList className="grid w-full grid-cols-2 h-8">
+          <TabsTrigger value="month" className="text-[13px] font-medium">
+            Month
+          </TabsTrigger>
+          <TabsTrigger value="week" className="text-[13px] font-medium">
+            Week
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </>
+  )
+
   return (
     <div
       className={cn(
-        'mx-auto space-y-6 animate-in fade-in duration-500',
-        !hideHeader ? 'p-8 max-w-[1400px]' : 'w-full',
+        'mx-auto space-y-4 animate-page-fade-in',
+        !hideHeader ? 'px-6 pt-6 pb-16 max-w-[1400px]' : 'w-full',
       )}
     >
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            {calendarTitle}
-          </h1>
-          {/* <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">
-            {view === 'month' ? 'Monthly Overview' : 'Weekly Schedule'}
-          </p> */}
-        </div>
+      {!hideHeader && (
+        <PageHeader title={calendarTitle}>{navControls}</PageHeader>
+      )}
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center border rounded-lg overflow-hidden bg-background shadow-sm">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handlePrev}
-              className="h-9 w-9 rounded-none border-r"
-            >
-              <ChevronLeft size={16} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setCurrentDate(new Date())}
-              className="px-4 h-9 rounded-none text-xs font-medium border-r"
-            >
-              Today
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleNext}
-              className="h-9 w-9 rounded-none"
-            >
-              <ChevronRight size={16} />
-            </Button>
-          </div>
+      <Toolbar>
+        {hideHeader && navControls}
+        <ToolbarSearch
+          placeholder="Search posts"
+          value={searchQuery}
+          onChange={setSearchQuery}
+        />
 
-          <Tabs value={view} onValueChange={setView} className="w-[180px]">
-            <TabsList className="grid w-full grid-cols-2 h-9">
-              <TabsTrigger value="month" className="text-xs font-medium">
-                Month
-              </TabsTrigger>
-              <TabsTrigger value="week" className="text-xs font-medium">
-                Week
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-      </div>
+        <StatusSelect
+          value={statusFilter}
+          onValueChange={setStatusFilter}
+          allLabel="All statuses"
+          allValue="all"
+          statuses={STATUS_LEGEND.map((st) => ({ key: st.id, label: st.label }))}
+        />
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 flex-1">
-          <div className="relative w-full max-w-sm group">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input
-              placeholder="Search posts..."
-              className="pl-9 h-9 bg-background border-border/60 shadow-none focus-visible:ring-1"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        </div>
+        <Filters filters={filterDefs} />
 
-        <div className="flex items-center gap-2">
-          {(searchQuery ||
-            statusFilter !== 'all' ||
-            (!clientId && clientFilter !== 'all') ||
-            platformFilter !== 'all') && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetFilters}
-              className="h-9 px-3 text-xs font-bold text-destructive hover:bg-destructive/5"
-            >
-              <X size={14} className="mr-2" /> Reset
-            </Button>
-          )}
-          {!clientId && (
-            <Select value={clientFilter} onValueChange={setClientFilter}>
-              <SelectTrigger className="w-36 h-9 text-xs shadow-none">
-                <SelectValue placeholder="Client" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Clients</SelectItem>
-                {uniqueClients.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    <div className="flex items-center gap-2">
-                      <ClientAvatar client={clientsByName[name]} size="sm" />
-                      <span className="truncate">{name}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-36 h-9 text-xs shadow-none">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Statuses</SelectItem>
-              {STATUS_LEGEND.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={platformFilter} onValueChange={setPlatformFilter}>
-            <SelectTrigger className="w-36 h-9 text-xs shadow-none">
-              <SelectValue placeholder="Platform" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Platforms</SelectItem>
-              {ENABLED_PLATFORMS.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  <div className="flex items-center gap-2">
-                    <PlatformIcon platform={p.id} size={16} />
-                    {p.label}
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 size="sm"
-                className="h-9 px-3 text-xs font-semibold gap-2 hidden md:flex"
+                className="gap-1.5 hidden md:flex"
               >
-                <Plus size={14} /> New Event <ChevronDown size={12} />
+                <Plus className="size-3.5" /> New Event <ChevronDown className="size-3" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
@@ -451,30 +411,30 @@ export default function ContentCalendar({
             <Button
               variant="outline"
               size="sm"
-              className="h-9 px-3 text-xs font-semibold gap-2 hidden md:flex"
+              className={cn(TOOLBAR_CONTROL, 'gap-1.5 hidden md:flex')}
               onClick={handleGenerateReport}
               disabled={isGenerating}
             >
-              <FileDown size={14} />
+              <FileDown className="size-3.5" />
               {isGenerating ? 'Generating...' : 'Export Report'}
             </Button>
           ) : (
             <Button
               variant="outline"
               size="sm"
-              className="h-9 px-3 text-xs font-semibold gap-2 hidden md:flex opacity-50 cursor-not-allowed"
+              className={cn(TOOLBAR_CONTROL, 'gap-1.5 hidden md:flex opacity-50 cursor-not-allowed')}
               disabled
               title="Upgrade to Velocity to export calendar reports"
             >
-              <FileDown size={14} />
+              <FileDown className="size-3.5" />
               Export Report
-              <Lock size={12} />
+              <Lock className="size-3" />
             </Button>
           )}
         </div>
-      </div>
+      </Toolbar>
 
-      <div className="bg-card rounded-xl border border-border/50 overflow-hidden shadow-sm">
+      <div className="overflow-hidden rounded-lg border bg-background">
         {view === 'month' ? (
           <MonthView
             currentMonth={currentDate}

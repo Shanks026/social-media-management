@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { filterControl, pickFilter, pickStatus } from '../toolbarHelpers'
 
 // #210: a Prospect's Documents tab is the one Documents list, scoped to a
 // Prospect (spec #208). Same seam as the Client scope tests: the real list on
@@ -52,9 +53,11 @@ function answerProspect(docs = DOCS) {
 
 const renderTab = () => renderList(<DocumentsTab prospectId="prospect-1" />)
 
+// Status is the toolbar dropdown (its options carry a count); the rest sit
+// behind the Filter button.
 async function pick(name, option) {
-  await userEvent.click(screen.getByRole('combobox', { name }))
-  await userEvent.click(await screen.findByRole('option', { name: option }))
+  if (name === 'Status') return pickStatus(typeof option === 'string' ? new RegExp(`^${option}`) : option)
+  return pickFilter(name, option)
 }
 
 beforeEach(() => {
@@ -90,7 +93,7 @@ describe('a Prospect’s Documents tab', () => {
     renderTab()
     await screen.findByText('Pitch v1')
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Category' }))
+    await userEvent.click(await filterControl('Category'))
     expect(await screen.findByRole('option', { name: 'Pitch Deck' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Brand Guidelines' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('option', { name: 'Discovery Notes' }))

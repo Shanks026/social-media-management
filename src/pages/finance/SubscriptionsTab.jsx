@@ -39,9 +39,13 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
+import { Toolbar, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import { cn } from '@/lib/utils'
+import { ClientLogo } from '@/components/ClientLogo'
 
 export default function SubscriptionsTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -114,8 +118,8 @@ export default function SubscriptionsTab() {
     {
       header: 'Service Name',
       width: '25%', // Primary identifier gets more space
-      headerClassName: 'pl-6',
-      cellClassName: 'font-medium pl-6',
+      
+      cellClassName: 'font-medium',
       render: (e) => (
         <div className="flex items-center gap-3">
           <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold shrink-0">
@@ -143,7 +147,7 @@ export default function SubscriptionsTab() {
     {
       header: 'Category',
       width: '15%',
-      cellClassName: 'text-muted-foreground text-sm',
+      cellClassName: 'text-muted-foreground',
       key: 'category',
     },
     {
@@ -152,12 +156,7 @@ export default function SubscriptionsTab() {
       render: (e) =>
         e.assigned_client && !e.assigned_client.is_internal ? (
           <div className="flex items-center gap-2">
-            {e.assigned_client.logo_url && (
-              <img
-                src={e.assigned_client.logo_url}
-                className="h-5 w-5 rounded-full object-cover"
-              />
-            )}
+            <ClientLogo client={e.assigned_client} size="size-5" />
             <span className="text-sm truncate">{e.assigned_client.name}</span>
           </div>
         ) : (
@@ -185,8 +184,8 @@ export default function SubscriptionsTab() {
     {
       header: 'Actions',
       width: '100px', // Fixed width for actions is best
-      headerClassName: 'text-right pr-6',
-      cellClassName: 'text-right pr-6',
+      headerClassName: 'text-right',
+      cellClassName: 'text-right',
       render: (e) => {
         const isDueSoon =
           differenceInDays(new Date(e.next_billing_date), startOfToday()) <= 3
@@ -232,33 +231,32 @@ export default function SubscriptionsTab() {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <h2 className="text-2xl font-normal bricolage">Subscriptions</h2>
-        <div className="flex items-center gap-3">
-          <Select value={filterMode} onValueChange={setFilterMode}>
-            <SelectTrigger className="w-[200px] border-dashed">
-              <SelectValue placeholder="Filter View" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Expenses</SelectItem>
-              <SelectItem value="INTERNAL">My Agency</SelectItem>
-              {clients.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            onClick={() => {
-              setEditingExpense(null)
-              setIsDialogOpen(true)
-            }}
-          >
-            <Plus className="mr-2 h-4 w-4" /> Add Expense
-          </Button>
-        </div>
-      </div>
+      <Toolbar>
+        <Select value={filterMode} onValueChange={setFilterMode}>
+          <SelectTrigger size="sm" className={cn(TOOLBAR_CONTROL, 'w-[180px]')}>
+            <SelectValue placeholder="Filter View" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Expenses</SelectItem>
+            <SelectItem value="INTERNAL">My Agency</SelectItem>
+            {clients.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          size="sm"
+          className="ml-auto"
+          onClick={() => {
+            setEditingExpense(null)
+            setIsDialogOpen(true)
+          }}
+        >
+          <Plus className="size-3.5" /> Add Expense
+        </Button>
+      </Toolbar>
 
       <StatBar>
         <StatCell
@@ -275,7 +273,6 @@ export default function SubscriptionsTab() {
               <span className="text-sm font-normal text-muted-foreground ml-1">/ mo</span>
             </>
           }
-          valueClass="text-3xl font-medium bricolage"
           sub={filterMode === 'ALL' ? 'Combined cost across all accounts' : 'Projected based on this view'}
           icon={<TrendingUp className="h-3 w-3 text-primary" />}
         />
@@ -286,7 +283,7 @@ export default function SubscriptionsTab() {
               ? metrics.nextBill.name
               : <span className="text-muted-foreground font-normal">No upcoming bills</span>
           }
-          valueClass="text-2xl font-medium bricolage truncate"
+          valueClass="truncate"
           sub={
             metrics.nextBill ? (
               <div className="flex items-center gap-2">
@@ -307,14 +304,14 @@ export default function SubscriptionsTab() {
       {isLoadingExpenses ? (
         <CustomTable columns={columns} data={[]} isLoading={true} />
       ) : filteredExpenses.length === 0 ? (
-        <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">💳</div>
+            <EmptyMedia>💳</EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 No subscriptions tracked
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 Track recurring software or service costs your agency pays for
                 clients.
               </EmptyDescription>

@@ -150,11 +150,9 @@ export default function TaskActivityFeed({ activity = [], isLoading, memberMap =
   if (activity.length === 0) {
     return (
       <Empty>
-        <EmptyMedia>
-          <span className="text-5xl">🕓</span>
-        </EmptyMedia>
+        <EmptyMedia>🕓</EmptyMedia>
         <EmptyHeader>
-          <EmptyTitle className="font-bold text-xl">No activity yet</EmptyTitle>
+          <EmptyTitle>No activity yet</EmptyTitle>
           <EmptyDescription>
             Assignments and status changes will show up here as this task moves.
           </EmptyDescription>

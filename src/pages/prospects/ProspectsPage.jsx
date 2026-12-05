@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Plus,
-  Search,
   Upload,
   MoreHorizontal,
   Pencil,
@@ -27,10 +26,10 @@ import { AddProspectDialog } from '@/components/prospects/AddProspectDialog'
 import { ImportProspectsDialog } from '@/components/prospects/ImportProspectsDialog'
 import EditProspectDialog from '@/components/prospects/EditProspectDialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
+import { PageHeader } from '@/components/ui/page-header'
+import { StatusSelect } from '@/components/StatusSelect'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +53,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import { StatBar, StatCell } from '@/components/ui/stat-bar'
 import { cn } from '@/lib/utils'
@@ -110,8 +110,6 @@ function ProspectCardSkeleton() {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const STATUS_TABS = ['all', ...PROSPECT_STATUSES.map((s) => s.value)]
-
 function isOverdue(dateStr) {
   if (!dateStr) return false
   return new Date(dateStr) < new Date()
@@ -167,75 +165,32 @@ export default function ProspectsPage() {
 
   return (
     <div className="min-h-full bg-background">
-      <div className="px-8 pt-8 pb-20 space-y-6 max-w-[1400px] mx-auto animate-in fade-in duration-700">
+      <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
 
         {/* ── Header ─────────────────────────────────────────────────────── */}
-        <div className="flex items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              Prospects{' '}
-              {!isLoading && prospects.length > 0 && (
-                <span className="text-muted-foreground/50 ml-2 font-extralight">
-                  {prospects.length}
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-muted-foreground font-normal">
-              Track leads and manage your sales pipeline.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="outline"
-              className="gap-2"
-              onClick={() => setImportOpen(true)}
-            >
-              <Upload size={15} />
-              Import CSV
-            </Button>
-            <Button
-              className="gap-2"
-              onClick={() => setAddOpen(true)}
-            >
-              <Plus size={16} />
-              Add Prospect
-            </Button>
-          </div>
-        </div>
-
-        {/* ── Status Tabs ────────────────────────────────────────────────── */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList variant="underline" className="overflow-x-auto">
-            {STATUS_TABS.map((tab) => {
-              const count =
-                tab === 'all'
-                  ? prospects.length
-                  : prospects.filter((p) => p.status === tab).length
-              const label =
-                tab === 'all'
-                  ? 'All'
-                  : PROSPECT_STATUSES.find((s) => s.value === tab)?.label ?? tab
-
-              return (
-                <TabsTrigger
-                  key={tab}
-                  value={tab}
-                >
-                  {label}
-                  {count > 0 && (
-                    <Badge
-                      variant="secondary"
-                      className="text-xs px-1.5 py-0 min-w-5 text-center"
-                    >
-                      {count}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-              )
-            })}
-          </TabsList>
-        </Tabs>
+        <PageHeader
+          title="Prospects"
+          count={isLoading ? 0 : prospects.length}
+          subtitle="Track leads and manage your sales pipeline."
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setImportOpen(true)}
+          >
+            <Upload className="size-3.5" />
+            Import CSV
+          </Button>
+          <Button
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setAddOpen(true)}
+          >
+            <Plus className="size-3.5" />
+            Add Prospect
+          </Button>
+        </PageHeader>
 
         {/* ── Stats ──────────────────────────────────────────────────────── */}
         <StatBar>
@@ -267,49 +222,59 @@ export default function ProspectsPage() {
         </StatBar>
 
         {/* ── Toolbar ────────────────────────────────────────────────────── */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Search prospects..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 bg-muted/20 border-border/40"
-            />
-          </div>
+        <Toolbar>
+          <ToolbarSearch
+            placeholder="Search prospects"
+            value={search}
+            onChange={setSearch}
+          />
+          <StatusSelect
+            entity="prospect"
+            value={activeTab}
+            onValueChange={setActiveTab}
+            allValue="all"
+            allLabel="All stages"
+            allCount={prospects.length}
+            statuses={PROSPECT_STATUSES.map((st) => ({
+              key: st.value,
+              label: st.label,
+              count: prospects.filter((p) => p.status === st.value).length,
+            }))}
+          />
 
           {isFiltered && (
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => { setSearch(''); setActiveTab('all') }}
-              className="text-muted-foreground h-9 px-3"
+              className="h-8 px-2.5 text-[13px] text-muted-foreground"
             >
               Reset
             </Button>
           )}
 
           {/* View toggle */}
-          <div className="ml-auto flex items-center border rounded-lg overflow-hidden bg-background">
+          <div className="ml-auto flex items-center border rounded-md overflow-hidden bg-background">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => handleViewChange('card')}
-              className={cn('h-9 w-9 rounded-none', view === 'card' && 'bg-muted')}
+              className={cn('h-8 w-8 rounded-none', view === 'card' && 'bg-muted')}
               title="Card view"
             >
-              <LayoutGrid size={16} />
+              <LayoutGrid className="size-3.5" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => handleViewChange('table')}
-              className={cn('h-9 w-9 rounded-none', view === 'table' && 'bg-muted')}
+              className={cn('h-8 w-8 rounded-none', view === 'table' && 'bg-muted')}
               title="Table view"
             >
-              <TableProperties size={16} />
+              <TableProperties className="size-3.5" />
             </Button>
           </div>
-        </div>
+        </Toolbar>
 
         {/* ── Content ────────────────────────────────────────────────────── */}
         {isLoading ? (
@@ -327,27 +292,27 @@ export default function ProspectsPage() {
             </div>
           )
         ) : filtered.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5 animate-in fade-in duration-500">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">🎯</div>
+              <EmptyMedia>🎯</EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   {isFiltered ? 'No Prospects Found' : 'No Prospects Yet'}
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   {isFiltered
                     ? 'No prospects match your current filters.'
-                    : 'Import a CSV from Apollo, Apify, or Google Maps — or add your first prospect manually.'}
+                    : 'Import a CSV from Apollo, Apify, or Google Maps, or add your first prospect manually.'}
                 </EmptyDescription>
               </EmptyHeader>
               {!isFiltered && (
                 <div className="flex items-center gap-3 mt-2">
-                  <Button variant="outline" onClick={() => setImportOpen(true)}>
-                    <Upload className="size-4 mr-2" />
+                  <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+                  <Upload className="size-4" />
                     Import CSV
                   </Button>
-                  <Button onClick={() => setAddOpen(true)}>
-                    <Plus className="size-4 mr-2" />
+                  <Button size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus className="size-4" />
                     Add Manually
                   </Button>
                 </div>
@@ -421,7 +386,7 @@ export default function ProspectsPage() {
                     <StatusBadge entity="prospect" status={prospect.status} />
                     {prospect.converted_client_id && (
                       <span
-                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${prospect.converted_client_id}`) }}
+                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${prospect.converted_client_id}/overview`) }}
                         className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400 cursor-pointer hover:bg-green-200 dark:hover:bg-green-900 transition-colors shrink-0"
                       >
                         Client <ArrowUpRight className="size-2.5" />

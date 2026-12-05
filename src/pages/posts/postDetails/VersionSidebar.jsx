@@ -1,85 +1,106 @@
 import { useNavigate } from 'react-router-dom'
-import { format } from 'date-fns'
-import { X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge' // Import Badge
+import { format, formatDistanceToNow } from 'date-fns'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Badge } from '@/components/ui/badge'
+import StatusBadge from '@/components/StatusBadge'
+import { MemberAvatar } from '@/components/MemberAvatar'
 import { displayStatus } from '@/lib/domain/deliverableStatus'
-import { statusTone } from '@/lib/statusTone'
+import { cn } from '@/lib/utils'
 
-const getStatusDotColor = (status) => statusTone('deliverable', status).dot
-
-export default function VersionSidebar({
-  versions,
-  currentVersionId,
-  clientId,
-  onClose,
-}) {
+/**
+ * A deliverable's versions as a vertical timeline in a side sheet, newest
+ * on top: a neutral node on one line that joins them,
+ * then "Version N", its status, who made it and when, and the Client's
+ * feedback that led to the next version. Opening one navigates to it.
+ */
+export default function VersionHistorySheet({ open, onOpenChange, versions = [], currentVersionId, clientId, members = [] }) {
   const navigate = useNavigate()
+  const memberOf = (id) => members.find((m) => m.member_user_id === id)
 
   return (
-    <aside className="w-full lg:w-105 border-t lg:border-t-0 lg:border-l bg-muted/20 dark:bg-card/30 p-6 shrink-0 overflow-y-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-bold text-foreground bricolage">Version History</h2>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
+        <SheetHeader className="border-b px-5 py-4">
+          <SheetTitle className="text-base">Version history</SheetTitle>
+          <SheetDescription className="text-[13px]">
+            {versions.length} {versions.length === 1 ? 'version' : 'versions'}. A new version starts when the Client asks
+            for changes.
+          </SheetDescription>
+        </SheetHeader>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          className="rounded-full hover:bg-muted"
-        >
-          <X className="h-5 w-5 text-muted-foreground" />
-        </Button>
-      </div>
+        <ol className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+          {versions.map((v, index) => {
+            const isCurrent = v.id === currentVersionId
+            const isLatest = index === 0
+            const isLast = index === versions.length - 1
+            const author = memberOf(v.created_by)
+            const status = displayStatus(v)
+            return (
+              <li key={v.id} className="relative flex gap-3 pb-5 last:pb-0">
+                {/* The line joining this version to the one before it */}
+                {!isLast && <span aria-hidden className="absolute top-4 bottom-0 left-[7px] w-px bg-border" />}
+                {/* A neutral node; the status badge carries the colour. */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    'relative mt-1 flex size-[15px] shrink-0 items-center justify-center rounded-full bg-background ring-1',
+                    isCurrent ? 'ring-foreground/50' : 'ring-border',
+                  )}
+                >
+                  <span className={cn('size-1.5 rounded-full', isCurrent ? 'bg-foreground' : 'bg-muted-foreground/40')} />
+                </span>
 
-      <div className="flex flex-col gap-1">
-        {versions?.map((v, index) => {
-          // Added index here
-          const isSelected = v.id === currentVersionId
-          const isLatest = index === 0
-
-          return (
-            <button
-              key={v.id}
-              // OPTIONAL: If you want history clicks to stay on the details page
-              // but show a specific version, you'll need a version-specific route
-              // or a state override. For now, this keeps your standard navigation:
-              onClick={() => navigate(`/clients/${clientId}/deliverables/${v.id}`)}
-              className={`group flex items-center border-none justify-between px-4 py-3 cursor-pointer rounded-xl transition-all ${
-                isSelected
-                  ? 'bg-primary/5'
-                  : 'border border-transparent hover:bg-muted'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`size-2.5 rounded-full shrink-0 ${getStatusDotColor(displayStatus(v))}`}
-                />
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`text-sm font-bold ${isSelected ? 'text-primary' : 'text-foreground'}`}
-                  >
-                    v{v.version_number}.0
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenChange(false)
+                    if (!isCurrent) navigate(`/clients/${clientId}/deliverables/${v.id}`)
+                  }}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={cn(
+                    '-mt-1 min-w-0 flex-1 rounded-lg px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isCurrent ? 'bg-muted' : 'hover:bg-muted/60',
+                  )}
+                >
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-[13px] font-medium text-foreground">Version {v.version_number}</span>
+                    {isLatest && (
+                      <Badge variant="neutral" size="sm">
+                        Latest
+                      </Badge>
+                    )}
+                    {isCurrent && !isLatest && (
+                      <Badge variant="outline" size="sm">
+                        Viewing
+                      </Badge>
+                    )}
+                    <StatusBadge status={status} size="sm" className="ml-auto" />
                   </span>
 
-                  {/* Display "LATEST" for the top version */}
-                  {isLatest && (
-                    <Badge
-                      variant="secondary"
-                      className="!text-[10px] !tracking-wide"
-                    >
-                      Latest
-                    </Badge>
-                  )}
-                </div>
-              </div>
+                  <span className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    {author && (
+                      <>
+                        <MemberAvatar member={author} size="size-4" className="text-[8px]" />
+                        <span className="truncate text-foreground/80">{author.full_name}</span>
+                        <span aria-hidden>·</span>
+                      </>
+                    )}
+                    <span className="shrink-0" title={format(new Date(v.created_at), "d MMM yyyy '·' h:mm a")}>
+                      {formatDistanceToNow(new Date(v.created_at), { addSuffix: true })}
+                    </span>
+                  </span>
 
-              <span className="text-[11px] text-muted-foreground font-medium">
-                {format(new Date(v.created_at), 'MMM d, p')}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </aside>
+                  {v.client_notes && (
+                    <span className="mt-2 block border-l-2 border-pink-400 pl-2 text-xs leading-relaxed text-muted-foreground italic">
+                      “{v.client_notes}”
+                    </span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </SheetContent>
+    </Sheet>
   )
 }

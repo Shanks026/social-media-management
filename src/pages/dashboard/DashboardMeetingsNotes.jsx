@@ -26,6 +26,7 @@ import { useCampaigns } from '@/api/campaigns'
 import { useTeamMembers } from '@/api/team'
 import { useSubscription } from '@/api/useSubscription'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Empty, EmptyHeader, EmptyTitle, EmptyMedia } from '@/components/ui/empty'
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 
@@ -151,14 +152,14 @@ export default function DashboardMeetingsNotes() {
                 ))}
               </div>
             ) : visibleMeetings.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center py-8 gap-2">
-                <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                  <CalendarIcon className="h-4 w-4" />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  No upcoming meetings
-                </p>
-              </div>
+              <Empty size="sm">
+                <EmptyMedia variant="icon">
+                  <CalendarIcon />
+                </EmptyMedia>
+                <EmptyHeader>
+                  <EmptyTitle>No upcoming meetings</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <div className="flex flex-col flex-1">
                 <div className="flex flex-col gap-3">
@@ -203,14 +204,14 @@ export default function DashboardMeetingsNotes() {
                 ))}
               </div>
             ) : visibleTasks.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center py-8 gap-2">
-                <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                  <FileText className="h-4 w-4 opacity-50" />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  No pending tasks
-                </p>
-              </div>
+              <Empty size="sm">
+                <EmptyMedia variant="icon">
+                  <FileText />
+                </EmptyMedia>
+                <EmptyHeader>
+                  <EmptyTitle>No pending tasks</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <div className="flex flex-col flex-1">
                 <div className="flex flex-col gap-3">

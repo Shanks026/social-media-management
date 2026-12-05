@@ -71,10 +71,11 @@ import {
 } from '@/api/documents'
 import DocumentCategoryBadge from './DocumentCategoryBadge'
 import { DOCUMENT_CATEGORIES } from './UploadMetaDialog'
-import { Building2, Lock, ShieldAlert } from 'lucide-react'
+import { Lock, ShieldAlert } from 'lucide-react'
 import DocumentPreviewModal from './DocumentPreviewModal'
 import MoveToCollectionDialog from './MoveToCollectionDialog'
 import { useSubscription } from '@/api/useSubscription'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // A fixed component that branches on mimeType, rather than picking a component
 // during DocumentCard's render (which would remount the icon on each render).
@@ -220,17 +221,11 @@ export default function DocumentCard({ doc, canManage = true }) {
         {/* Client or prospect — avatar + name, far right */}
         {(doc.clients?.name || doc.prospects?.business_name) && (
           <div className="flex items-center gap-1.5 shrink-0 mr-1">
-            {doc.clients?.logo_url ? (
-              <img
-                src={doc.clients.logo_url}
-                alt=""
-                className="size-5 rounded-full object-cover ring-1 ring-border"
-              />
-            ) : (
-              <div className="size-5 rounded-full bg-muted flex items-center justify-center ring-1 ring-border">
-                <Building2 className="size-3 text-muted-foreground" />
-              </div>
-            )}
+            <ClientLogo
+              client={doc.clients ?? { name: doc.prospects?.business_name }}
+              size="size-5"
+              className="ring-1 ring-border"
+            />
             <span className="text-xs font-medium text-muted-foreground max-w-40 truncate">
               {doc.clients?.name ?? doc.prospects?.business_name}
               {doc.clients?.is_internal && (

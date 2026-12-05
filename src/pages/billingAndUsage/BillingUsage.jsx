@@ -5,6 +5,7 @@ import { useSubscription } from '../../api/useSubscription'
 import { BarChart3, CreditCard } from 'lucide-react'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
 import { UsageTab } from './UsageTab'
 import { SubscriptionTab } from './TertiarySubscriptionTab'
 
@@ -34,21 +35,17 @@ export default function BillingUsage() {
   return (
     <div className="h-full bg-background overflow-y-auto overflow-x-hidden selection:bg-primary/10 [scrollbar-gutter:stable]">
       <div className="overflow-hidden">
-        <div className="px-8 pt-8 pb-20 space-y-8 max-w-[1400px] mx-auto animate-in fade-in duration-700 fill-mode-both">
+        <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-700 fill-mode-both">
           {/* PAGE HEADER */}
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              Billing & Usage
-            </h1>
-            <p className="text-sm text-muted-foreground font-normal">
-              Monitor your plan usage and manage your subscription.
-            </p>
-          </div>
+          <PageHeader
+            title="Billing & Usage"
+            subtitle="Monitor your plan usage and manage your subscription."
+          />
 
           <Tabs
             value={activeTab}
             onValueChange={handleTabChange}
-            className="space-y-10"
+            className="space-y-6"
           >
             <TabsList variant="underline">
               {[
@@ -59,7 +56,7 @@ export default function BillingUsage() {
                   key={tab.value}
                   value={tab.value}
                 >
-                  <tab.icon className="size-4" />
+                  <tab.icon className="size-3.5" />
                   {tab.label}
                 </TabsTrigger>
               ))}

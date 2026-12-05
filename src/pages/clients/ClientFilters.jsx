@@ -1,5 +1,9 @@
 import { Input } from '@/components/ui/input'
-import { Search, AlertCircle, Moon, AlertTriangle, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { StatusSelect } from '@/components/StatusSelect'
+import { STATUSES, statusLabel } from '@/lib/domain/clientStatus'
+import { TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 // X kept for SearchBar clear button
 import {
   Select,
@@ -8,10 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import { cn } from '@/lib/utils'
 import { useState, useEffect } from 'react'
-import IndustryBadge from './IndustryBadge'
 
 /* ----------------------------------------------------
    1. Search Bar
@@ -41,14 +43,14 @@ export const SearchBar = ({ value, onChange }) => {
   }
 
   return (
-    <div className="relative w-[240px]">
+    <div className="relative w-full sm:w-60">
       <button
         type="button"
         onClick={applySearch}
         aria-label="Apply search"
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
       >
-        <Search className="size-4" />
+        <Search className="size-3.5" />
       </button>
 
       <Input
@@ -56,7 +58,7 @@ export const SearchBar = ({ value, onChange }) => {
         value={localValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
-        className="h-9 pl-9 pr-9 text-sm"
+        className="h-8 pl-8 pr-8 text-[13px] shadow-none md:text-[13px]"
       />
 
       {localValue && (
@@ -66,7 +68,7 @@ export const SearchBar = ({ value, onChange }) => {
           aria-label="Clear search"
           className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
         >
-          <X className="size-4" />
+          <X className="size-3.5" />
         </button>
       )}
     </div>
@@ -81,162 +83,53 @@ export const UrgencyFilter = ({
   onSelect,
   counts = {},
 }) => {
-  // 1. Normalize counts to handle undefined/null safely from the RPC response
-  const safeCounts = {
-    all: counts?.all ?? 0,
-    urgent: counts?.urgent ?? 0,
-    upcoming: counts?.upcoming ?? 0,
-    idle: counts?.idle ?? 0,
-  }
-
-  const options = [
-    {
-      label: 'All',
-      value: 'all',
-      count: safeCounts.all,
-    },
-    {
-      label: 'Urgent',
-      value: 'urgent',
-      icon: <AlertCircle className="size-4" />,
-      count: safeCounts.urgent,
-      activeColor: 'text-red-600 dark:text-red-400',
-      // Dynamic color for the badge based on urgency
-      persistentColor:
-        safeCounts.urgent > 0
-          ? 'bg-red-100 text-red-600 dark:bg-red-900/30'
-          : 'bg-muted text-muted-foreground',
-    },
-    {
-      label: 'Upcoming',
-      value: 'upcoming',
-      icon: <AlertTriangle className="size-4" />,
-      count: safeCounts.upcoming,
-      activeColor: 'text-amber-600 dark:text-amber-400',
-    },
-    {
-      label: 'Idle',
-      value: 'idle',
-      icon: <Moon className="size-4" />,
-      count: safeCounts.idle,
-      activeColor: 'text-blue-600 dark:text-blue-400',
-    },
-  ]
-
+  // Counts come from an RPC and can be undefined or null; show 0 instead.
+  const n = (k) => counts?.[k] ?? 0
   return (
-    <div className="flex items-center gap-1 rounded-md border p-0.5 bg-background shadow-sm">
-      {options.map((opt) => {
-        // 2. Ensure case-insensitive comparison for URL parameter stability
-        const isActive = activeValue?.toLowerCase() === opt.value
-        const isUrgentHighlight = opt.value === 'urgent' && opt.count > 0
-
-        return (
-          <button
-            key={opt.value}
-            onClick={() => onSelect(opt.value)}
-            className={cn(
-              'h-8 px-3 py-1 inline-flex items-center gap-2 rounded-sm text-sm font-medium transition-all shrink-0',
-              isActive
-                ? cn(
-                    'bg-muted shadow-inner',
-                    opt.activeColor || 'text-foreground',
-                  )
-                : isUrgentHighlight
-                  ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10'
-                  : 'text-muted-foreground hover:bg-muted/40',
-            )}
-          >
-            {opt.icon && (
-              <span
-                className={cn(
-                  'shrink-0',
-                  !isActive && !isUrgentHighlight && 'text-muted-foreground/60',
-                )}
-              >
-                {opt.icon}
-              </span>
-            )}
-
-            <span>{opt.label}</span>
-
-            {/* 3. Refined Count Badge Logic */}
-            <span
-              className={cn(
-                'text-[10px] px-1.5 py-0.5 rounded-full font-bold transition-colors min-w-[1.25rem] text-center',
-                isActive
-                  ? 'bg-background shadow-sm text-foreground' // Neutral active state
-                  : isUrgentHighlight
-                    ? opt.persistentColor // Urgent stays red if count > 0
-                    : 'bg-muted text-muted-foreground', // Default neutral
-              )}
-            >
-              {opt.count}
-            </span>
-          </button>
-        )
-      })}
-    </div>
+    <PageTabs
+      value={activeValue?.toLowerCase() || 'all'}
+      onValueChange={onSelect}
+      tabs={[
+        { value: 'all', label: 'All', count: n('all') },
+        { value: 'urgent', label: 'Urgent', count: n('urgent') },
+        { value: 'upcoming', label: 'Upcoming', count: n('upcoming') },
+        { value: 'idle', label: 'Idle', count: n('idle') },
+      ]}
+    />
   )
 }
 
-/* ----------------------------------------------------
-   3. Industry Filter (normalized size)
----------------------------------------------------- */
-export const IndustryFilter = ({ value, onValueChange }) => {
+/** The same four health states as a toolbar dropdown, for pages whose tabs are already taken by statuses. */
+export const UrgencySelect = ({ activeValue = 'all', onSelect, counts = {} }) => {
+  const n = (k) => counts?.[k] ?? 0
   return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className="w-40 h-9 text-sm">
-        <SelectValue placeholder="Industry" />
+    <Select value={activeValue?.toLowerCase() || 'all'} onValueChange={onSelect}>
+      <SelectTrigger size="sm" aria-label="Health" className={cn(TOOLBAR_CONTROL, 'w-[130px]')}>
+        <SelectValue placeholder="Health" />
       </SelectTrigger>
-
       <SelectContent>
-        <SelectItem value="all">All Industries</SelectItem>
-        {INDUSTRY_OPTIONS.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value}>
-            <IndustryBadge industryValue={opt.value} colorLabel={false} />
-          </SelectItem>
-        ))}
+        <SelectItem value="all">All health ({n('all')})</SelectItem>
+        <SelectItem value="urgent">Urgent ({n('urgent')})</SelectItem>
+        <SelectItem value="upcoming">Upcoming ({n('upcoming')})</SelectItem>
+        <SelectItem value="idle">Idle ({n('idle')})</SelectItem>
       </SelectContent>
     </Select>
   )
 }
 
 /* ----------------------------------------------------
-   4. Tier Filter (normalized size)
----------------------------------------------------- */
-export const TierFilter = ({ value, onValueChange }) => {
-  return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className="w-28 h-9 text-sm">
-        <SelectValue placeholder="Tier" />
-      </SelectTrigger>
-
-      <SelectContent>
-        <SelectItem value="all">All Tiers</SelectItem>
-        <SelectItem value="VIP">VIP</SelectItem>
-        <SelectItem value="PRO">PRO</SelectItem>
-        <SelectItem value="BASIC">Basic</SelectItem>
-        <SelectItem value="INTERNAL">Internal</SelectItem>
-      </SelectContent>
-    </Select>
-  )
-}
-
-/* ----------------------------------------------------
-   5. Status Filter
+   3. Status Filter
 ---------------------------------------------------- */
 export const StatusFilter = ({ value, onValueChange }) => {
   return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className="w-32 h-9 text-sm">
-        <SelectValue placeholder="Status" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="ACTIVE">Active</SelectItem>
-        <SelectItem value="PAUSED">Paused</SelectItem>
-        <SelectItem value="ARCHIVED">Archived</SelectItem>
-        <SelectItem value="all">All Clients</SelectItem>
-      </SelectContent>
-    </Select>
+    <StatusSelect
+      entity="client"
+      value={value}
+      onValueChange={onValueChange}
+      className="w-40"
+      allLabel="All clients"
+      allValue="all"
+      statuses={STATUSES.map((key) => ({ key, label: statusLabel(key) }))}
+    />
   )
 }

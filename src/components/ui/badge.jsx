@@ -2,24 +2,33 @@ import { Slot } from "@radix-ui/react-slot"
 import { cva } from "class-variance-authority";
 
 import { cn } from "@/lib/utils"
+import { toneClasses } from "@/lib/statusTone"
 
+// Attio-style badge, the one used on the auth screens: small, softly
+// rounded, a light tint with darker text, an optional coloured dot instead
+// of an icon. Colour comes from a variant or from `tone`, a status colour
+// family ('blue', 'green', 'orange', ...) shared with statusTone.
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex items-center justify-center gap-1.5 rounded-md font-medium w-fit whitespace-nowrap shrink-0 leading-none [&>svg]:size-3 [&>svg]:pointer-events-none focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-        outline:
-          "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        neutral: "bg-muted text-foreground/80",
+        secondary: "bg-muted text-foreground/80",
+        outline: "border border-border text-foreground/80",
+        destructive: "bg-red-100 text-red-800 dark:bg-red-500/10 dark:text-red-400",
+        solid: "bg-primary text-primary-foreground",
+        // Colour supplied by `tone` or the caller's className.
+        none: "",
+      },
+      size: {
+        sm: "h-[18px] px-1.5 text-[11px]",
+        default: "h-[22px] px-1.5 text-xs",
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "neutral",
+      size: "default",
     },
   }
 )
@@ -27,16 +36,26 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant,
+  size,
+  tone,
+  dot = false,
   asChild = false,
+  children,
   ...props
 }) {
   const Comp = asChild ? Slot : "span"
+  const t = tone ? toneClasses(tone) : null
 
   return (
     <Comp
       data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
-      {...props} />
+      className={cn(badgeVariants({ variant: t ? "none" : variant, size }), t?.badge, className)}
+      {...props}>
+      {dot && !asChild && (
+        <span className={cn("size-1.5 shrink-0 rounded-full bg-current", t?.dot)} aria-hidden />
+      )}
+      {children}
+    </Comp>
   );
 }
 

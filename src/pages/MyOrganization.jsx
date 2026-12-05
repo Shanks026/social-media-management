@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { useHeader } from '@/components/misc/header-context'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
-import { useOutletContext } from 'react-router-dom'
+import { Navigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { legacyTabToSection } from '@/lib/clientRealm'
 
 // API & Components
-import ClientProfileView from '@/pages/clients/ClientProfileView'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import OnboardingPage from '@/pages/onboarding/Onboarding'
 import { useInternalClient } from '@/api/clients'
 import { useActivateInternalWorkspace } from '@/api/agency'
@@ -39,6 +40,7 @@ export default function MyOrganization() {
   const { canEditWorkspace } = usePermissions()
   const { mutateAsync: activateInternalWorkspace } = useActivateInternalWorkspace()
   const { agencySettings, refreshAgency } = useOutletContext() || {}
+  const [searchParams] = useSearchParams()
 
   const [isActivating, setIsActivating] = useState(false)
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false)
@@ -86,8 +88,10 @@ export default function MyOrganization() {
     )
   }
 
+  // The Internal client's realm lives at /myorganization/:section; an old link
+  // with a tab in the query string lands on the matching section.
   if (internalClient) {
-    return <ClientProfileView client={internalClient} />
+    return <Navigate to={`/myorganization/${legacyTabToSection(searchParams.get('tab'))}`} replace />
   }
 
   if (isSetupModalOpen) {
@@ -110,16 +114,12 @@ export default function MyOrganization() {
 
   return (
     <div className="h-full bg-background overflow-y-auto selection:bg-primary/10">
-      <div className="px-8 pt-8 pb-20 space-y-8 max-w-[1400px] mx-auto">
+      <div className="px-6 pt-6 pb-16 space-y-6 max-w-[1400px] mx-auto">
         {/* PAGE HEADER */}
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            Workspace
-          </h1>
-          <p className="text-sm text-muted-foreground font-normal">
-            Provision and manage your internal agency operational workspace.
-          </p>
-        </div>
+        <PageHeader
+          title="Workspace"
+          subtitle="Provision and manage your internal agency operational workspace."
+        />
 
         {agencySettings?.agency_name ? (
           /* PATH B: Brand identity done — offer one-click workspace activation */

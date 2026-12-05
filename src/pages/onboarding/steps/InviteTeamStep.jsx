@@ -32,9 +32,9 @@ export default function InviteTeamStep({ onInviteGenerated }) {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="space-y-1">
-        <h2 className="text-2xl font-normal bricolage">Bring your team in</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Bring your team in</h2>
         <p className="text-sm text-muted-foreground">
           Share one link and they join your workspace. You choose their access
           level and what they can reach — all changeable later on the Team page.
@@ -42,7 +42,7 @@ export default function InviteTeamStep({ onInviteGenerated }) {
       </div>
 
       {seatLimitReached ? (
-        <div className="flex items-start gap-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-5 py-4 text-sm">
+        <div className="flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm">
           <Lock size={18} className="mt-0.5 shrink-0 text-amber-500" />
           <div className="flex-1 space-y-0.5">
             <p className="font-semibold text-foreground">
@@ -63,7 +63,7 @@ export default function InviteTeamStep({ onInviteGenerated }) {
       ) : (
         <div className="space-y-4">
           {createdCount > 0 && (
-            <div className="flex items-center gap-3 rounded-xl border border-green-500/20 bg-green-500/5 px-5 py-4 text-sm">
+            <div className="flex items-center gap-3 rounded-lg border border-green-500/20 bg-green-500/5 px-4 py-3 text-sm">
               <CheckCircle2 size={18} className="shrink-0 text-green-600" />
               <p className="text-foreground">
                 {createdCount === 1
@@ -76,21 +76,24 @@ export default function InviteTeamStep({ onInviteGenerated }) {
             </div>
           )}
 
-          <div className="flex flex-col items-start gap-4 rounded-xl border border-border/60 bg-muted/10 px-6 py-8">
-            <span className="text-4xl">🤝</span>
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">
-                {createdCount > 0 ? 'Invite someone else' : 'Invite a teammate'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Set the access level and expiry, then send the link however you
-                like.
-              </p>
+          <div className="flex flex-col gap-4 rounded-lg border border-border/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="text-xl leading-6" aria-hidden>🤝</span>
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-foreground">
+                  {createdCount > 0 ? 'Invite someone else' : 'Invite a teammate'}
+                </p>
+                <p className="text-[13px] text-muted-foreground">
+                  Set the access level and expiry, then send the link however you
+                  like.
+                </p>
+              </div>
             </div>
             <Button
               type="button"
+              variant="outline"
               onClick={() => setDialogOpen(true)}
-              className="gap-2"
+              className="shrink-0 gap-2"
             >
               <UserPlus className="size-4" />
               {createdCount > 0 ? 'Create another link' : 'Create invite link'}

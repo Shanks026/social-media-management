@@ -1,11 +1,13 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Search, ChevronDown, Settings2 } from 'lucide-react'
+import { Plus, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { cn } from '@/lib/utils'
+import { PageHeader } from '@/components/ui/page-header'
+import { Filters } from '@/components/ui/filters'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Select,
@@ -14,11 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Empty,
@@ -170,127 +167,109 @@ export default function Notes() {
   const onlySharedWithMeFilterActive =
     visibilityFilter === 'shared_with_me' && clientFilter === 'all' && !search && selectedTagIds.length === 0
 
-  return (
-    <div className="p-8 max-w-[1400px] mx-auto space-y-6 animate-in fade-in duration-500">
-      {/* ── Header ─────────────────────── */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            Notes{' '}
-            {filteredNotes.length > 0 && (
-              <span className="text-muted-foreground/50 ml-2 font-extralight">
-                {filteredNotes.length}
-              </span>
-            )}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Freeform notes for your agency — SOPs, briefs, client context
-          </p>
-        </div>
+  const visibilityOptions = [
+    { value: 'all', label: 'All visibility', count: (notes ?? []).length },
+    { value: 'private', label: 'Private', count: (notes ?? []).filter((n) => n.visibility === 'private').length },
+    { value: 'shared', label: 'Shared', count: (notes ?? []).filter((n) => n.visibility === 'shared').length },
+    {
+      value: 'shared_with_me',
+      label: 'Shared with me',
+      count: (notes ?? []).filter((n) => n.visibility === 'shared' && n.created_by !== user?.id).length,
+    },
+    { value: 'workspace', label: 'Workspace', count: (notes ?? []).filter((n) => n.visibility === 'workspace').length },
+  ]
 
-        <Button className="gap-2 h-9" onClick={handleNewNote} disabled={createMutation.isPending}>
-          <Plus size={16} />
+  // Secondary filters live behind the Filter button.
+  const filterDefs = [
+    {
+      id: 'client',
+      label: 'Client',
+      type: 'select',
+      value: clientFilter,
+      onChange: setClientFilter,
+      options: [
+        { value: 'all', label: 'All notes' },
+        { value: 'none', label: 'Agency-wide' },
+        ...allClients.map((c) => ({ value: c.id, label: c.name })),
+      ],
+    },
+    allTags?.length > 0 && {
+      id: 'tags',
+      label: 'Tags',
+      type: 'custom',
+      active: selectedTagIds.length > 0,
+      chip:
+        selectedTagIds.length === 1
+          ? `Tag: ${allTags.find((t) => t.id === selectedTagIds[0])?.name ?? '1 selected'}`
+          : `Tags: ${selectedTagIds.length}`,
+      onClear: () => setSelectedTagIds([]),
+      render: () => (
+        <div className="max-h-56 overflow-y-auto">
+          {allTags.map((tag) => {
+            const selected = selectedTagIds.includes(tag.id)
+            const dot = getTagColor(tag.color).dot
+            return (
+              <button
+                key={tag.id}
+                type="button"
+                onClick={() => toggleTagFilter(tag.id)}
+                className="flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-[13px] hover:bg-accent"
+              >
+                <Checkbox checked={selected} className="pointer-events-none" />
+                <span className={cn('size-2.5 shrink-0 rounded-full', dot)} />
+                <span className="truncate">{tag.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      ),
+    },
+  ].filter(Boolean)
+
+  return (
+    <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+      <PageHeader
+        title="Notes"
+        count={filteredNotes.length}
+        subtitle="Freeform notes for your agency: SOPs, briefs, client context"
+      >
+        <Button size="sm" onClick={handleNewNote} disabled={createMutation.isPending}>
+          <Plus className="size-3.5" />
           New Note
         </Button>
-      </div>
+      </PageHeader>
 
-      {/* ── Controls Row ─────────────────── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div className="relative w-full sm:max-w-sm group shrink-0">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-          <Input
-            placeholder="Search notes..."
-            className="pl-9 h-9 bg-background border-border/60 shadow-none focus-visible:ring-1 w-full"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+      <Toolbar>
+        <ToolbarSearch value={search} onChange={setSearch} placeholder="Search notes" />
 
-        <div className="flex items-center gap-2 shrink-0">
-          <Select value={clientFilter} onValueChange={setClientFilter}>
-            <SelectTrigger className="w-[160px] h-9 text-xs font-semibold shadow-none bg-background">
-              <SelectValue placeholder="All notes" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All notes</SelectItem>
-              <SelectItem value="none">Agency-wide</SelectItem>
-              {allClients.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <Select value={visibilityFilter} onValueChange={setVisibilityFilter}>
+          <SelectTrigger size="sm" aria-label="Visibility" className={cn(TOOLBAR_CONTROL, 'w-[190px]')}>
+            <SelectValue placeholder="All visibility" />
+          </SelectTrigger>
+          <SelectContent>
+            {visibilityOptions.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+                <span className="ml-1.5 tabular-nums text-muted-foreground">{o.count}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          <Select value={visibilityFilter} onValueChange={setVisibilityFilter}>
-            <SelectTrigger className="w-[140px] h-9 text-xs font-semibold shadow-none bg-background">
-              <SelectValue placeholder="All visibility" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All visibility</SelectItem>
-              <SelectItem value="private">Private</SelectItem>
-              <SelectItem value="shared">Shared</SelectItem>
-              <SelectItem value="shared_with_me">Shared with me</SelectItem>
-              <SelectItem value="workspace">Workspace</SelectItem>
-            </SelectContent>
-          </Select>
+        <Filters filters={filterDefs} />
 
-          {allTags?.length > 0 && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
-                  Tags
-                  {selectedTagIds.length > 0 && (
-                    <span className="rounded-full bg-primary text-primary-foreground px-1.5 py-0.5 text-[10px] leading-none">
-                      {selectedTagIds.length}
-                    </span>
-                  )}
-                  <ChevronDown className="size-3.5 text-muted-foreground" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-52 p-1">
-                {allTags.map((tag) => {
-                  const selected = selectedTagIds.includes(tag.id)
-                  const dot = getTagColor(tag.color).dot
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTagFilter(tag.id)}
-                      className="flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
-                    >
-                      <Checkbox checked={selected} className="pointer-events-none" />
-                      <span className={cn('size-2.5 shrink-0 rounded-full', dot)} />
-                      <span className="truncate">{tag.name}</span>
-                    </button>
-                  )
-                })}
-                {selectedTagIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTagIds([])}
-                    className="mt-1 flex w-full items-center justify-center border-t pt-1.5 pb-0.5 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Clear selection
-                  </button>
-                )}
-              </PopoverContent>
-            </Popover>
-          )}
-
-          {allTags?.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5 text-xs font-semibold"
-              onClick={() => setManageOpen(true)}
-            >
-              <Settings2 className="size-3.5" />
-              Manage tags
-            </Button>
-          )}
-        </div>
-      </div>
+        {allTags?.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            className={cn(TOOLBAR_CONTROL, 'gap-1.5 font-normal ml-auto')}
+            onClick={() => setManageOpen(true)}
+          >
+            <Settings2 className="size-3.5" />
+            Manage tags
+          </Button>
+        )}
+      </Toolbar>
 
       {/* ── Body ─────────────────────────── */}
       {isLoading ? (
@@ -303,11 +282,9 @@ export default function Notes() {
         <p className="text-destructive text-sm">{error.message || 'Failed to load notes'}</p>
       ) : filteredNotes.length === 0 ? (
         <Empty>
-          <EmptyMedia>
-            <span className="text-5xl">📝</span>
-          </EmptyMedia>
+          <EmptyMedia>📝</EmptyMedia>
           <EmptyHeader>
-            <EmptyTitle className="font-bold text-xl">
+            <EmptyTitle>
               {noFilters ? 'No notes yet' : 'No notes match'}
             </EmptyTitle>
             <EmptyDescription>
@@ -324,8 +301,8 @@ export default function Notes() {
           </EmptyHeader>
           {noFilters && (
             <EmptyContent>
-              <Button onClick={handleNewNote} disabled={createMutation.isPending}>
-                <Plus className="size-4 mr-2" />
+              <Button variant="outline" size="sm" onClick={handleNewNote} disabled={createMutation.isPending}>
+              <Plus className="size-4" />
                 New Note
               </Button>
             </EmptyContent>

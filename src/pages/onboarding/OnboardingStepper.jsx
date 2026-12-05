@@ -24,14 +24,14 @@ export default function OnboardingStepper({
           isDone && i >= lockedBefore && typeof onStepClick === 'function'
 
         return (
-          <li key={step.label} className={cn('relative flex gap-4', !isLast && 'pb-7')}>
-            {/* Connector — runs from below this circle to the next one */}
+          <li key={step.label} className={cn('relative flex gap-3', !isLast && 'pb-6')}>
+            {/* Connector — runs from below this node to the next one */}
             {!isLast && (
               <span
                 aria-hidden
                 className={cn(
-                  'absolute left-3.5 top-8 -ml-px h-[calc(100%-2rem)] w-px transition-colors',
-                  isDone ? 'bg-primary/40' : 'bg-border',
+                  'absolute left-2.5 top-6 -ml-px h-[calc(100%-1.5rem)] w-px transition-colors',
+                  isDone ? 'bg-foreground/30' : 'bg-border/70',
                 )}
               />
             )}
@@ -47,20 +47,20 @@ export default function OnboardingStepper({
             >
               <span
                 className={cn(
-                  'relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-semibold transition-colors',
+                  'relative z-10 flex size-5 shrink-0 items-center justify-center rounded-full border bg-background text-[11px] font-medium transition-colors',
                   isDone &&
                     'border-primary bg-primary text-primary-foreground group-hover:opacity-80',
-                  isActive && 'border-primary text-primary ring-4 ring-primary/10',
+                  isActive && 'border-primary text-primary ring-2 ring-primary/10',
                   !isDone && !isActive && 'border-border text-muted-foreground/60',
                 )}
               >
-                {isDone ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                {isDone ? <Check className="size-3" strokeWidth={3} /> : i + 1}
               </span>
 
-              <span className="min-w-0 pt-0.5">
+              <span className="min-w-0 -mt-px">
                 <span
                   className={cn(
-                    'block text-sm font-medium transition-colors',
+                    'block text-[13px] font-medium leading-5 transition-colors',
                     isActive
                       ? 'text-foreground'
                       : isDone

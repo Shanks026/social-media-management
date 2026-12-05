@@ -58,6 +58,10 @@ _Avoid_: Customer, account, brand
 The agency itself, represented as a Client so it can manage its own deliverables, campaigns and costs like any other.
 _Avoid_: Internal account, internal workspace, my organization
 
+**Client realm**:
+Everything about one Client, opened from the Clients list: its own sidebar of sections (Overview, Deliverables, Tasks, Campaigns, Calendar, Proposals, Billing, Documents, Settings) in place of the workspace-wide navigation. The Internal client has one too.
+_Avoid_: Client profile, client page, client workspace
+
 **Prospect**:
 A potential Client the agency is pursuing but hasn't won yet.
 _Avoid_: Lead, opportunity

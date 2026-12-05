@@ -1,5 +1,4 @@
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
 import { statusTone } from '@/lib/statusTone'
 import * as deliverable from '@/lib/domain/deliverableStatus'
 import * as client from '@/lib/domain/clientStatus'
@@ -27,28 +26,19 @@ const LABEL_FOR = {
 }
 
 /**
- * A status pill. `entity` picks the vocabulary (default: Deliverable);
- * `audience="client"` uses the client-facing Deliverable labels.
+ * A status badge, Attio style: tinted, softly rounded, a coloured dot.
+ * `entity` picks the vocabulary (default: Deliverable); `audience="client"`
+ * uses the client-facing Deliverable labels. `size="sm"` for dense spots.
  */
-export default function StatusBadge({ status, entity = 'deliverable', audience, className }) {
-  const tone = statusTone(entity, status)
-  const Icon = tone.icon
+export default function StatusBadge({ status, entity = 'deliverable', audience, size, className }) {
   const label =
     entity === 'deliverable' && audience === 'client'
       ? deliverable.clientStatusLabel(status)
       : (LABEL_FOR[entity] ?? titleCase)(status)
 
   return (
-    <Badge
-      variant="none"
-      className={cn(
-        'flex items-center gap-2 rounded-full px-2.5 py-1 border-none shadow-none transition-colors',
-        tone.badge,
-        className,
-      )}
-    >
-      {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
-      <span className="text-xs font-semibold whitespace-nowrap">{label}</span>
+    <Badge tone={statusTone(entity, status).tone} dot size={size} className={className}>
+      {label}
     </Badge>
   )
 }

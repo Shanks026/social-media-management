@@ -86,7 +86,10 @@ function buildPostsQuery(userId, filters = {}) {
     query = query.eq('campaign_id', campaignId)
   }
 
-  return query.order('created_at', { ascending: false })
+  // Newest Deliverable first. Rows created in one transaction (seed data, a
+  // bulk import) share created_at, and Postgres returns ties in no fixed
+  // order, so an edit could move a card to the end; the id breaks the tie.
+  return query.order('created_at', { ascending: false }).order('id', { ascending: false })
 }
 
 /**

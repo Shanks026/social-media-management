@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickFilter, pickStatus, statusOptions } from '../toolbarHelpers'
 import { MemoryRouter } from 'react-router-dom'
 import { createWrapper } from '../test-utils'
 
@@ -77,8 +78,13 @@ function renderList(ui = <ProposalTab />) {
   )
 }
 
-const tabNamed = (label) => screen.getByRole('tab', { name: new RegExp(`^${label}`) })
-const countOn = (label) => tabNamed(label).textContent.replace(label, '')
+// The count beside a status in the Status dropdown ('All' is "All statuses").
+async function countOn(label) {
+  const options = await statusOptions()
+  await userEvent.keyboard('{Escape}')
+  const option = options.find((o) => o.startsWith(label))
+  return option?.match(/(\d+)$/)?.[1]
+}
 
 beforeEach(() => sb.reset())
 
@@ -98,15 +104,15 @@ describe('the Proposals list: status-tab counts', () => {
     answerWorkspace({ data: WORKSPACE, error: null })
     renderList()
     await screen.findByText('Spring launch')
-    expect(countOn('All')).toBe('4')
-    expect(countOn('Sent')).toBe('2')
+    expect(await countOn('All')).toBe('4')
+    expect(await countOn('Sent')).toBe('2')
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Client' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'Globex' }))
+    await pickFilter('Client', 'Globex')
+    await userEvent.keyboard('{Escape}')
 
-    expect(countOn('All')).toBe('2')
-    expect(countOn('Sent')).toBe('1')
-    expect(countOn('Draft')).toBe('1')
+    expect(await countOn('All')).toBe('2')
+    expect(await countOn('Sent')).toBe('1')
+    expect(await countOn('Draft')).toBe('1')
   })
 
   it('count what the search leaves, whichever status tab is chosen', async () => {
@@ -114,12 +120,12 @@ describe('the Proposals list: status-tab counts', () => {
     renderList()
     await screen.findByText('Spring launch')
 
-    await userEvent.click(tabNamed('Sent'))
-    await userEvent.type(screen.getByPlaceholderText('Search proposals...'), 'Globex')
+    await pickStatus(/^Sent/)
+    await userEvent.type(screen.getByPlaceholderText('Search proposals'), 'Globex')
 
-    expect(countOn('All')).toBe('2')
-    expect(countOn('Sent')).toBe('1')
-    expect(countOn('Draft')).toBe('1')
+    expect(await countOn('All')).toBe('2')
+    expect(await countOn('Sent')).toBe('1')
+    expect(await countOn('Draft')).toBe('1')
   })
 })
 

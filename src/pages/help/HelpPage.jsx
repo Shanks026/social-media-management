@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useHeader } from '@/components/misc/header-context'
 import { BookOpen, Headphones, ShieldCheck, Sparkles } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
 import SupportSettings from '@/pages/settings/SupportSettings'
 import PoliciesTab from './PoliciesTab'
 import GuidesTab from './GuidesTab'
@@ -79,24 +80,20 @@ export default function HelpPage() {
   return (
     <div className="h-full bg-background overflow-y-auto overflow-x-hidden selection:bg-primary/10 [scrollbar-gutter:stable]">
       <div className="overflow-x-hidden">
-        <div className="px-8 pt-8 pb-20 space-y-8 max-w-[1400px] mx-auto animate-in fade-in duration-700 fill-mode-both">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-              Help & Info
-            </h1>
-            <p className="text-sm text-muted-foreground font-normal">
-              Guides, support, policies, and what's coming next.
-            </p>
-          </div>
+        <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-700 fill-mode-both">
+          <PageHeader
+            title="Help & Info"
+            subtitle="Guides, support, policies, and what's coming next."
+          />
 
-          <Tabs value={tab} onValueChange={handleTabChange} className="space-y-6">
+          <Tabs value={tab} onValueChange={handleTabChange} className="space-y-4">
             <TabsList variant="underline">
               {TABS.map((t) => (
                 <TabsTrigger
                   key={t.value}
                   value={t.value}
                 >
-                  <t.icon className="size-4" />
+                  <t.icon className="size-3.5" />
                   {t.label}
                 </TabsTrigger>
               ))}
@@ -117,7 +114,7 @@ export default function HelpPage() {
             <TabsContent value="whats-coming" className="focus-visible:outline-none">
               <div className="max-w-2xl space-y-10">
                 <div className="space-y-1">
-                  <h2 className="text-2xl font-normal tracking-tight bricolage">What's Coming Next</h2>
+                  <h2 className="text-base font-semibold tracking-tight">What's Coming Next</h2>
                   <p className="text-sm text-muted-foreground font-normal">
                     Features we're actively planning. These will roll out progressively across existing plans.
                   </p>
@@ -129,7 +126,7 @@ export default function HelpPage() {
                         {String(i + 1).padStart(2, '0')}
                       </span>
                       <div className="space-y-1.5">
-                        <p className="text-lg font-normal tracking-tight text-foreground bricolage">{feature.title}</p>
+                        <p className="text-base font-semibold tracking-tight text-foreground">{feature.title}</p>
                         <p className="text-sm text-muted-foreground font-normal leading-relaxed">{feature.description}</p>
                       </div>
                     </div>

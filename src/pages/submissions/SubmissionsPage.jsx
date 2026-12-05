@@ -1,4 +1,3 @@
-import { initials } from '@/lib/format'
 import { MemberAvatar } from '@/components/MemberAvatar'
 import { useState, useMemo, useEffect } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
@@ -11,13 +10,14 @@ import {
   createColumnHelper,
 } from '@tanstack/react-table'
 import { formatDistanceToNow } from 'date-fns'
-import { Trash2, Search, Video as VideoIcon } from 'lucide-react'
+import { Trash2, Video as VideoIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Input } from '@/components/ui/input'
 import { useHeader } from '@/components/misc/header-context'
 import { useMySubmissions, useMySubmissionsCount, useDeleteApprovalEvents } from '@/api/posts'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import {
   Table,
   TableBody,
@@ -25,11 +25,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { PlatformStack } from '@/components/PlatformIcon'
 
+import { ClientLogo } from '@/components/ClientLogo'
 // ─── helpers ────────────────────────────────────────────────────────────────
 
 function timeAgo(iso) {
@@ -40,22 +42,7 @@ function timeAgo(iso) {
 // ─── shared avatar components ────────────────────────────────────────────────
 
 function ClientAvatar({ name, logoUrl }) {
-  const [imgError, setImgError] = useState(false)
-  if (logoUrl && !imgError) {
-    return (
-      <img
-        src={logoUrl}
-        alt={name}
-        onError={() => setImgError(true)}
-        className="size-7 rounded-full object-cover shrink-0 ring-1 ring-border"
-      />
-    )
-  }
-  return (
-    <span className="size-7 text-[10px] rounded-full bg-muted flex items-center justify-center font-semibold text-muted-foreground shrink-0 ring-1 ring-border">
-      {initials(name)}
-    </span>
-  )
+  return <ClientLogo client={{ name, logo_url: logoUrl }} size="size-7" />
 }
 
 // ─── thumbnail ────────────────────────────────────────────────────────────────
@@ -316,26 +303,20 @@ function SubmissionsTab({ tab }) {
   }[tab]
 
   const searchBar = (
-    <div className="relative w-72">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-      <Input
-        placeholder="Search deliverables…"
-        value={globalFilter}
-        onChange={(e) => setGlobalFilter(e.target.value)}
-        className="pl-8 h-9 text-sm"
-      />
-    </div>
+    <Toolbar>
+      <ToolbarSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Search deliverables" />
+    </Toolbar>
   )
 
   if (!isLoading && rows.length === 0) {
     return (
       <div className="space-y-4">
         {searchBar}
-        <Empty className="py-20">
+        <Empty>
           <EmptyContent>
             <EmptyHeader>
               <span className="text-4xl">📬</span>
-              <EmptyTitle className="font-bold text-xl">{emptyLabel}</EmptyTitle>
+              <EmptyTitle>{emptyLabel}</EmptyTitle>
               <EmptyDescription>{emptyDescription}</EmptyDescription>
             </EmptyHeader>
           </EmptyContent>
@@ -347,15 +328,14 @@ function SubmissionsTab({ tab }) {
   return (
     <div className="space-y-4">
       {searchBar}
-      <div className="rounded-xl border border-border overflow-hidden">
+      <TableFrame>
       <Table className="table-fixed">
         <TableHeader>
           {table.getHeaderGroups().map((hg) => (
-            <TableRow key={hg.id} className="hover:bg-transparent border-b border-border">
+            <TableRow key={hg.id}>
               {hg.headers.map((header) => (
                 <TableHead
                   key={header.id}
-                  className="text-xs font-medium text-muted-foreground h-10 px-4"
                   style={{ width: header.column.columnDef.meta?.width }}
                 >
                   {header.isPlaceholder
@@ -369,9 +349,9 @@ function SubmissionsTab({ tab }) {
         <TableBody>
           {isLoading
             ? Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i} className="border-b border-border">
+                <TableRow key={i}>
                   {columns.map((_, ci) => (
-                    <TableCell key={ci} className="px-4 py-3">
+                    <TableCell key={ci}>
                       <Skeleton className="h-4 w-full" />
                     </TableCell>
                   ))}
@@ -382,13 +362,13 @@ function SubmissionsTab({ tab }) {
                 return (
                   <TableRow
                     key={row.id}
-                    className="border-b border-border last:border-0 cursor-pointer hover:bg-muted/40 transition-colors"
+                    className="cursor-pointer"
                     onClick={() =>
                       navigate(`/clients/${item.client_id}/deliverables/${item.post_id}`)
                     }
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="px-4 py-3">
+                      <TableCell key={cell.id}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
@@ -397,7 +377,7 @@ function SubmissionsTab({ tab }) {
               })}
         </TableBody>
       </Table>
-      </div>
+      </TableFrame>
     </div>
   )
 }
@@ -427,58 +407,23 @@ export default function SubmissionsPage() {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-8 pt-8 pb-20 space-y-6 max-w-350 mx-auto animate-page-fade-in">
-        {/* header */}
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage flex items-center gap-3">
-            Submissions
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Track every deliverable you've submitted for internal review and see where each one stands.
-          </p>
-        </div>
+      <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-page-fade-in">
+        <PageHeader
+          title="Submissions"
+          subtitle="Track every deliverable you've submitted for internal review and see where each one stands."
+        />
 
-        {/* tabs */}
-        <Tabs value={activeTab} onValueChange={setTab} className="w-full">
-          <div className="border-b border-border">
-            <TabsList variant="underline">
-              <TabsTrigger value="pending">
-                Pending
-                {pendingCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[10px] font-bold text-muted-foreground">
-                    {pendingCount}
-                  </span>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="approved">
-                Approved
-                {approvedCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[10px] font-bold text-muted-foreground">
-                    {approvedCount}
-                  </span>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="changes">
-                Changes Requested
-                {changesCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-pink-500/15 px-1 text-[10px] font-bold text-pink-600">
-                    {changesCount}
-                  </span>
-                )}
-              </TabsTrigger>
-            </TabsList>
-          </div>
+        <PageTabs
+          value={activeTab}
+          onValueChange={setTab}
+          tabs={[
+            { value: 'pending', label: 'Pending', count: pendingCount },
+            { value: 'approved', label: 'Approved', count: approvedCount },
+            { value: 'changes', label: 'Changes Requested', count: changesCount },
+          ]}
+        />
 
-          <TabsContent value="pending" className="mt-6">
-            <SubmissionsTab tab="pending" />
-          </TabsContent>
-          <TabsContent value="approved" className="mt-6">
-            <SubmissionsTab tab="approved" />
-          </TabsContent>
-          <TabsContent value="changes" className="mt-6">
-            <SubmissionsTab tab="changes" />
-          </TabsContent>
-        </Tabs>
+        <SubmissionsTab key={activeTab} tab={activeTab} />
       </div>
     </div>
   )

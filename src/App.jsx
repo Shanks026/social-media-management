@@ -16,7 +16,11 @@ import { PlanUpgradePrompt } from './components/misc/PlanUpgradePrompt'
 const LoginPage = lazy(() => import('./components/auth/login'))
 const SignupPage = lazy(() => import('./components/auth/signup'))
 const Clients = lazy(() => import('./pages/clients/Clients'))
-const ClientDetails = lazy(() => import('./pages/clients/ClientDetails'))
+const ClientRealmLayout = lazy(() => import('./pages/clients/realm/ClientRealmLayout'))
+const ClientSectionPage = lazy(() => import('./pages/clients/realm/ClientSectionPage'))
+const ClientRealmIndex = lazy(() =>
+  import('./pages/clients/realm/ClientSectionPage').then((m) => ({ default: m.ClientRealmIndex })),
+)
 const PostDetails = lazy(() => import('./pages/posts/postDetails/PostDetails'))
 const PublicReview = lazy(() => import('./pages/PublicReview'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -223,12 +227,18 @@ function AppRoutes() {
           <Route path="/chat" element={<ChatRoute />} />
           <Route path="/clients" element={<Clients />} />
           <Route path="/myorganization" element={<MyOrganization />} />
+          <Route path="/myorganization/:section" element={<ClientRealmLayout internal />}>
+            <Route index element={<ClientSectionPage />} />
+          </Route>
           <Route path="/clients/create" element={<RequirePermission cap="canCreateClients"><CreateClientPage /></RequirePermission>} />
           <Route
             path="/clients/:clientId/edit"
             element={<RequirePermission cap="canCreateClients"><CreateClientPage /></RequirePermission>}
           />
-          <Route path="/clients/:clientId" element={<ClientDetails />} />
+          <Route path="/clients/:clientId" element={<ClientRealmLayout />}>
+            <Route index element={<ClientRealmIndex />} />
+            <Route path=":section" element={<ClientSectionPage />} />
+          </Route>
           <Route
             path="/clients/:clientId/deliverables/:postId"
             element={<PostDetails />}

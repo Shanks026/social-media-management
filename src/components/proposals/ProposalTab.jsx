@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Plus,
-  Search,
   Pencil,
   Trash2,
   Archive,
@@ -19,17 +18,10 @@ import { ProposalDialog } from '@/components/proposals/ProposalDialog'
 import { UploadProposalDialog } from '@/components/proposals/UploadProposalDialog'
 import { ProposalsUpgradePrompt } from '@/components/proposals/ProposalsUpgradePrompt'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Filters } from '@/components/ui/filters'
+import { StatusSelect } from '@/components/StatusSelect'
+import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +36,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import {
   AlertDialog,
@@ -61,6 +54,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import StatusBadge from '@/components/StatusBadge'
 import {
@@ -68,49 +62,50 @@ import {
   statusLabel as proposalStatusLabel,
 } from '@/lib/domain/proposalStatus'
 
-const STATUS_TABS = ['all', ...DISPLAY_STATUSES]
 const ALL_CLIENTS = 'all'
 const PROSPECTS_ONLY = '__prospect__'
 
 function ProposalRowSkeleton() {
   return (
     <TableRow>
-      <TableCell className="px-4 py-3"><Skeleton className="h-4 w-48" /></TableCell>
-      <TableCell className="w-[12%] px-4 py-3"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
-      <TableCell className="w-[14%] px-4 py-3"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-      <TableCell className="w-[14%] px-4 py-3"><Skeleton className="h-4 w-20" /></TableCell>
-      <TableCell className="w-[14%] px-4 py-3"><Skeleton className="h-4 w-20" /></TableCell>
-      <TableCell className="w-[6%] px-4 py-3" />
+      <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+      <TableCell className="w-[12%]"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
+      <TableCell className="w-[14%]"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+      <TableCell className="w-[14%]"><Skeleton className="h-4 w-20" /></TableCell>
+      <TableCell className="w-[14%]"><Skeleton className="h-4 w-20" /></TableCell>
+      <TableCell className="w-[6%]" />
     </TableRow>
   )
 }
 
-// The workspace-wide list's Client filter: its own component so the Client
-// options are read only where it shows (not in a Client's or Prospect's list).
-function ClientFilter({ value, onChange }) {
+// The workspace-wide list's Client filter, behind the Filter button: its own
+// component so the Client options are read only where it shows (not in a
+// Client's or Prospect's list).
+function ClientFilters({ value, onChange }) {
   const { data: clientsData } = useClients()
   const realClients = clientsData?.realClients ?? []
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger
-        aria-label="Client"
-        className="w-[180px] bg-muted/20 border-border/40"
-      >
-        <SelectValue placeholder="All clients" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL_CLIENTS}>All clients</SelectItem>
-        <SelectItem value={PROSPECTS_ONLY}>Prospects</SelectItem>
-        {realClients.map((c) => (
-          <SelectItem key={c.id} value={c.id}>
-            <div className="flex items-center gap-2">
-              <ClientAvatar client={c} size="sm" />
-              <span className="truncate">{c.name}</span>
-            </div>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Filters
+      filters={[
+        {
+          id: 'client',
+          label: 'Client',
+          type: 'select',
+          value,
+          onChange,
+          allValue: ALL_CLIENTS,
+          options: [
+            { value: ALL_CLIENTS, label: 'All clients' },
+            { value: PROSPECTS_ONLY, label: 'Prospects' },
+            ...realClients.map((c) => ({
+              value: c.id,
+              label: c.name,
+              icon: <ClientAvatar client={c} size="sm" />,
+            })),
+          ],
+        },
+      ]}
+    />
   )
 }
 
@@ -208,34 +203,44 @@ export function ProposalTab({ clientId, prospect }) {
   }
 
   return (
-    <div className="space-y-4 py-4">
+    <div className="space-y-4">
       {/* ── Toolbar ── */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search proposals..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-muted/20 border-border/40"
-          />
-        </div>
+      <Toolbar>
+        <ToolbarSearch
+          placeholder="Search proposals"
+          value={search}
+          onChange={setSearch}
+        />
+        <StatusSelect
+          entity="proposal"
+          value={activeTab}
+          onValueChange={setActiveTab}
+          allValue="all"
+          allLabel="All statuses"
+          allCount={matching.filter((p) => inTab(p, 'all')).length}
+          statuses={DISPLAY_STATUSES.map((st) => ({
+            key: st,
+            label: proposalStatusLabel(st),
+            count: matching.filter((p) => inTab(p, st)).length,
+          }))}
+        />
         {unscoped && (
-          <ClientFilter value={clientFilter} onChange={setClientFilter} />
+          <ClientFilters value={clientFilter} onChange={setClientFilter} />
         )}
         {isFiltered && (
           <Button
             variant="ghost"
+            size="sm"
             onClick={() => {
               setSearch('')
               setClientFilter(ALL_CLIENTS)
             }}
-            className="text-muted-foreground h-9 px-3"
+            className="h-8 px-2.5 text-[13px] text-muted-foreground"
           >
             Reset
           </Button>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-3">
           {!limitLoading && proposalsLimit !== null && (
             <span className="text-xs text-muted-foreground tabular-nums">
               {activeCount} of {proposalsLimit} used
@@ -243,41 +248,19 @@ export function ProposalTab({ clientId, prospect }) {
           )}
           <Button
             size="sm"
-            className="gap-2 h-9"
+            className="gap-1.5"
             onClick={openUploadDialog}
             disabled={limitLoading}
           >
-            <Plus className="size-4" />
+            <Plus className="size-3.5" />
             New Proposal
           </Button>
         </div>
-      </div>
-
-      {/* ── Status tabs ── */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList variant="underline">
-          {STATUS_TABS.map((tab) => {
-            const count = matching.filter((p) => inTab(p, tab)).length
-            return (
-              <TabsTrigger key={tab} value={tab}>
-                {tab === 'all' ? 'All' : proposalStatusLabel(tab)}
-                {count > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="text-xs px-1.5 py-0 min-w-5 text-center"
-                  >
-                    {count}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-      </Tabs>
+      </Toolbar>
 
       {/* ── Content ── */}
       {isLoading ? (
-        <div className="rounded-xl border border-border/50 overflow-hidden bg-card">
+        <TableFrame>
           <Table className="table-fixed">
             <TableBody>
               {Array.from({ length: 3 }).map((_, i) => (
@@ -285,20 +268,20 @@ export function ProposalTab({ clientId, prospect }) {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       ) : error ? (
         <p className="py-16 text-center text-sm text-destructive">
           Couldn't load proposals: {error.message || 'something went wrong'}
         </p>
       ) : filtered.length === 0 ? (
-        <Empty className="py-16 border border-dashed rounded-2xl bg-muted/5">
+        <Empty>
           <EmptyContent>
-            <div className="text-4xl leading-none select-none mb-2">📋</div>
+            <EmptyMedia>📋</EmptyMedia>
             <EmptyHeader>
-              <EmptyTitle className="font-bold text-xl">
+              <EmptyTitle>
                 No Proposals
               </EmptyTitle>
-              <EmptyDescription className="font-normal">
+              <EmptyDescription>
                 {narrowed
                   ? 'No proposals match your filters.'
                   : prospectId
@@ -309,36 +292,36 @@ export function ProposalTab({ clientId, prospect }) {
               </EmptyDescription>
             </EmptyHeader>
             {!narrowed && (
-              <Button onClick={openUploadDialog} variant="outline" className="mt-2">
-                <Upload className="size-4 mr-2" />
+              <Button onClick={openUploadDialog} variant="outline" size="sm">
+                <Upload className="size-4" />
                 Upload a proposal
               </Button>
             )}
           </EmptyContent>
         </Empty>
       ) : (
-        <div className="rounded-xl border border-border/50 overflow-hidden bg-card">
+        <TableFrame>
           {/* Percentage widths + table-fixed: the Proposal column declares
               none, so it absorbs the remainder and truncates to fit. */}
           <Table className="table-fixed">
             <TableHeader>
-              <TableRow className="hover:bg-transparent bg-muted/30">
-                <TableHead className="px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+              <TableRow>
+                <TableHead>
                   Proposal
                 </TableHead>
-                <TableHead className="w-[12%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider text-right">
+                <TableHead className="w-[12%] text-right">
                   Total
                 </TableHead>
-                <TableHead className="w-[14%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <TableHead className="w-[14%]">
                   Status
                 </TableHead>
-                <TableHead className="w-[14%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <TableHead className="w-[14%]">
                   Valid Until
                 </TableHead>
-                <TableHead className="w-[14%] px-4 py-2.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <TableHead className="w-[14%]">
                   Created
                 </TableHead>
-                <TableHead className="w-[6%] px-4 py-2.5" />
+                <TableHead className="w-[6%]" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -349,7 +332,7 @@ export function ProposalTab({ clientId, prospect }) {
                   className="group cursor-pointer hover:bg-muted/40 transition-colors"
                 >
                   {/* Title: a real link, so the keyboard and new tabs work */}
-                  <TableCell className="px-4 py-3">
+                  <TableCell>
                     <Link
                       to={`/proposals/${proposal.id}`}
                       onClick={(e) => e.stopPropagation()}
@@ -359,7 +342,7 @@ export function ProposalTab({ clientId, prospect }) {
                     </Link>
                     {unscoped && (
                       <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {proposal.client_name || proposal.prospect_name || '—'}
+                        {proposal.client_name || proposal.prospect_name}
                         {!proposal.client_id && proposal.prospect_name && (
                           <span className="ml-1.5 text-[10px] opacity-60">
                             (prospect)
@@ -370,27 +353,27 @@ export function ProposalTab({ clientId, prospect }) {
                   </TableCell>
 
                   {/* Total */}
-                  <TableCell className="px-4 py-3 text-sm font-medium tabular-nums text-right">
+                  <TableCell className="font-medium tabular-nums text-right">
                     {formatCurrency(proposal.total_value ?? 0)}
                   </TableCell>
 
                   {/* Status */}
-                  <TableCell className="px-4 py-3">
+                  <TableCell>
                     <StatusBadge entity="proposal" status={proposal.status} />
                   </TableCell>
 
                   {/* Valid Until */}
-                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
-                    {proposal.valid_until ? formatDate(proposal.valid_until) : '—'}
+                  <TableCell>
+                    {proposal.valid_until ? formatDate(proposal.valid_until) : null}
                   </TableCell>
 
                   {/* Created */}
-                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                  <TableCell>
                     {formatDate(proposal.created_at)}
                   </TableCell>
 
                   {/* Actions */}
-                  <TableCell className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
@@ -439,7 +422,7 @@ export function ProposalTab({ clientId, prospect }) {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </TableFrame>
       )}
 
       {/* ── Dialogs ── */}

@@ -23,7 +23,6 @@ import {
   ExternalLink,
   ArrowUpRight,
   ArrowDownRight,
-  User,
   Image,
   CalendarDays,
   ListTodo,
@@ -90,7 +89,9 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
+import { ClientLogo } from '@/components/ClientLogo'
 export default function CampaignDetailPage() {
   const { campaignId } = useParams()
   const [searchParams] = useSearchParams()
@@ -259,7 +260,7 @@ export default function CampaignDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="px-8 pt-8 pb-20 space-y-8 max-w-[1400px] mx-auto animate-pulse">
+      <div className="px-6 pt-6 pb-16 space-y-8 max-w-[1400px] mx-auto animate-pulse">
         <div className="flex items-end justify-between">
           <div className="space-y-2">
             <Skeleton className="h-9 w-64 rounded-md" />
@@ -282,7 +283,7 @@ export default function CampaignDetailPage() {
 
   return (
     <div className="min-h-full bg-background selection:bg-primary/10">
-      <div className="px-8 pt-8 pb-20 space-y-4 max-w-[1400px] mx-auto">
+      <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-3 min-w-0">
@@ -296,17 +297,7 @@ export default function CampaignDetailPage() {
               <div className="flex items-center gap-4 mt-3 text-sm text-muted-foreground font-normal flex-wrap">
                 {campaign.clients?.name && (
                   <span className="flex items-center gap-1.5">
-                    {campaign.clients.logo_url ? (
-                      <img
-                        src={campaign.clients.logo_url}
-                        alt={campaign.clients.name}
-                        className="size-5 rounded-full object-cover shrink-0"
-                      />
-                    ) : (
-                      <div className="size-4 rounded bg-primary/10 flex items-center justify-center shrink-0">
-                        <User className="size-2.5 text-primary" />
-                      </div>
-                    )}
+                    <ClientLogo client={campaign.clients} size="size-5" />
                     <span className="truncate max-w-xs font-medium">
                       {campaign.clients.name}
                     </span>
@@ -479,17 +470,15 @@ export default function CampaignDetailPage() {
                       ))}
                     </div>
                   ) : !postsData?.length ? (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center py-16 gap-2">
-                      <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                        <Activity className="h-4 w-4 opacity-50" />
-                      </div>
-                      <p className="text-base font-normal text-foreground bricolage">
-                        No deliverables linked yet
-                      </p>
-                      <p className="text-xs text-muted-foreground/70">
-                        Use Link Deliverables or New Deliverable to get started
-                      </p>
-                    </div>
+                    <Empty size="sm">
+                      <EmptyMedia variant="icon">
+                        <Activity />
+                      </EmptyMedia>
+                      <EmptyHeader>
+                        <EmptyTitle>No deliverables linked yet</EmptyTitle>
+                        <EmptyDescription>Use Link Deliverables or New Deliverable to get started</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
                   ) : (
                     <div>
                       {postsData.map((post, idx) => {
@@ -613,14 +602,14 @@ export default function CampaignDetailPage() {
                 </CardHeader>
                 <CardContent className="pt-0">
                   {!analytics ? (
-                    <div className="flex flex-col items-center justify-center text-center py-10 gap-2">
-                      <div className="h-10 w-10 border border-dashed rounded-full flex items-center justify-center text-muted-foreground">
-                        <Activity className="h-4 w-4 opacity-50" />
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        No posts yet
-                      </p>
-                    </div>
+                    <Empty size="sm">
+                      <EmptyMedia variant="icon">
+                        <Activity />
+                      </EmptyMedia>
+                      <EmptyHeader>
+                        <EmptyTitle>No posts yet</EmptyTitle>
+                      </EmptyHeader>
+                    </Empty>
                   ) : (
                     <ChartContainer
                       config={PLATFORM_CHART_CONFIG}
@@ -793,12 +782,12 @@ export default function CampaignDetailPage() {
                         ))}
                       </div>
                     ) : campaignTransactions.filter((t) => t.type === 'EXPENSE').length === 0 ? (
-                      <div className="flex-1 flex flex-col items-center justify-center text-center py-16 gap-2">
-                        <p className="text-sm text-muted-foreground">No expenses logged yet</p>
-                        <p className="text-xs text-muted-foreground/70">
-                          Add an expense transaction to track internal costs
-                        </p>
-                      </div>
+                      <Empty size="sm">
+                        <EmptyHeader>
+                          <EmptyTitle>No expenses logged yet</EmptyTitle>
+                          <EmptyDescription>Add an expense transaction to track internal costs</EmptyDescription>
+                        </EmptyHeader>
+                      </Empty>
                     ) : (
                       <div className="px-6 py-2 space-y-1">
                         {campaignTransactions
@@ -959,12 +948,12 @@ export default function CampaignDetailPage() {
                         ))}
                       </div>
                     ) : invoices.length === 0 ? (
-                      <div className="flex-1 flex flex-col items-center justify-center text-center py-16 gap-2">
-                        <p className="text-sm text-muted-foreground">No invoices linked yet</p>
-                        <p className="text-xs text-muted-foreground/70">
-                          Create one to start tracking campaign revenue
-                        </p>
-                      </div>
+                      <Empty size="sm">
+                        <EmptyHeader>
+                          <EmptyTitle>No invoices linked yet</EmptyTitle>
+                          <EmptyDescription>Create one to start tracking campaign revenue</EmptyDescription>
+                        </EmptyHeader>
+                      </Empty>
                     ) : (
                       <div>
                         {invoices.map((inv, idx) => (
@@ -1160,7 +1149,7 @@ export default function CampaignDetailPage() {
                   className="gap-1.5 text-xs h-7 px-2 shrink-0"
                   onClick={() => {
                     setShareDialogOpen(false)
-                    navigate(`/clients/${campaign.client_id}`)
+                    navigate(`/clients/${campaign.client_id}/overview`)
                   }}
                 >
                   <ExternalLink className="size-3" />

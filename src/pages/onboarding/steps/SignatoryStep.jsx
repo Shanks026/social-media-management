@@ -40,17 +40,17 @@ export default function SignatoryStep({ form }) {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="space-y-1">
-        <h2 className="text-2xl font-normal bricolage">Who signs your invoices?</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Who signs your invoices?</h2>
         <p className="text-sm text-muted-foreground">
           This name, title and signature appear at the bottom of every invoice you
           send. All optional — you can set it up later in Settings.
         </p>
       </div>
 
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl">
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl">
           <div className="space-y-2">
             <Label>Full name</Label>
             <Input

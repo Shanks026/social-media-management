@@ -40,3 +40,11 @@ export function urgencyOf(nextPostAt, now = new Date()) {
     pulse: key === 'OVERDUE' || key === 'URGENT',
   }
 }
+
+// The Client's deliverable workflow (the `pipeline` counts from
+// get_clients_with_pipeline), in workflow order. The Clients list draws a bar
+// from these keys and totals them.
+export const WORKFLOW_KEYS = ['drafts', 'pending', 'revisions', 'approved', 'scheduled']
+
+/** Deliverables in the workflow, all stages together. */
+export const workflowTotal = (pipeline = {}) => WORKFLOW_KEYS.reduce((n, key) => n + (pipeline[key] || 0), 0)

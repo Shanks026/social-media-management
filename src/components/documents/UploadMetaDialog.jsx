@@ -33,7 +33,6 @@ import { Progress } from '@/components/ui/progress'
 import {
   Archive,
   ArrowLeft,
-  Building2,
   Check,
   File as FileIcon,
   FileSpreadsheet,
@@ -58,6 +57,7 @@ import { cn } from '@/lib/utils'
 import { useClients } from '@/api/clients'
 import { useProspects } from '@/api/prospects'
 import DocumentUploadZone from './DocumentUploadZone'
+import { ClientLogo } from '@/components/ClientLogo'
 
 // ── File type helpers ──────────────────────────────────────────────────────
 
@@ -351,11 +351,7 @@ export default function UploadMetaDialog({
                                     <SelectLabel>Workspace</SelectLabel>
                                     <SelectItem value={`client:${internalAccount.id}`}>
                                       <span className="flex items-center gap-2">
-                                        {internalAccount.logo_url ? (
-                                          <img src={internalAccount.logo_url} alt="" className="size-4 rounded-full object-cover" />
-                                        ) : (
-                                          <Building2 className="size-4 text-muted-foreground" />
-                                        )}
+                                        <ClientLogo client={internalAccount} size="size-4" />
                                         {internalAccount.name}
                                         <span className="text-muted-foreground">(You)</span>
                                       </span>
@@ -368,11 +364,7 @@ export default function UploadMetaDialog({
                                     {realClients.map((c) => (
                                       <SelectItem key={c.id} value={`client:${c.id}`}>
                                         <span className="flex items-center gap-2">
-                                          {c.logo_url ? (
-                                            <img src={c.logo_url} alt="" className="size-4 rounded-full object-cover" />
-                                          ) : (
-                                            <Building2 className="size-4 text-muted-foreground" />
-                                          )}
+                                          <ClientLogo client={c} size="size-4" />
                                           {c.name}
                                         </span>
                                       </SelectItem>

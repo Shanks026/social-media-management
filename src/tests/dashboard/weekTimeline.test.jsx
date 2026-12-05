@@ -112,7 +112,7 @@ describe('WeekTimeline for one Client', () => {
     expect(sb.filters('meetings')).toContainEqual(['client_id', 'c-acme'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Open calendar' }))
-    expect(screen.getByTestId('location')).toHaveTextContent('/clients/c-acme?tab=calendar')
+    expect(screen.getByTestId('location')).toHaveTextContent('/clients/c-acme/calendar')
   })
 })
 

@@ -17,13 +17,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import {
   Empty,
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 import MeetingRow from '@/components/MeetingRow'
 import { useMarkMeetingDone } from '@/hooks/useMarkMeetingDone'
@@ -108,9 +108,9 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
       <DialogContent className="w-[90vw] sm:max-w-none h-[90vh] p-0 overflow-hidden flex flex-col border-none shadow-2xl bg-background">
 
         {/* Title */}
-        <div className="pt-8 px-8 pb-0 shrink-0">
+        <div className="shrink-0 px-6 pt-6 pb-0">
           <DialogHeader className="p-0">
-            <DialogTitle className="text-3xl font-bold tracking-tight text-foreground">
+            <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">
               {format(date, 'EEEE, MMMM do')}
             </DialogTitle>
           </DialogHeader>
@@ -123,62 +123,58 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
           className="flex flex-col flex-1 overflow-hidden min-h-0"
         >
           {/* Tab bar + filter controls */}
-          <div className="px-8 pt-4 pb-0 shrink-0">
-            <div className="flex items-center justify-between gap-4 pb-4">
-              <TabsList className="h-9">
-                <TabsTrigger value="posts" className="gap-2 text-xs">
-                  Posts
-                  {regularPosts.length > 0 && (
-                    <Badge variant="secondary" className="h-4 min-w-4 px-1.5 text-[10px] font-bold">
-                      {regularPosts.length}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-                <TabsTrigger value="meetings" className="gap-2 text-xs">
-                  Meetings
-                  {meetings.length > 0 && (
-                    <Badge variant="secondary" className="h-4 min-w-4 px-1.5 text-[10px] font-bold">
-                      {meetings.length}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-              </TabsList>
+          <div className="shrink-0 px-6 pt-4 pb-0">
+            <TabsList variant="underline">
+              <TabsTrigger value="posts">
+                Deliverables
+                {regularPosts.length > 0 && (
+                  <span className="text-xs tabular-nums text-muted-foreground">{regularPosts.length}</span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="meetings">
+                Meetings
+                {meetings.length > 0 && (
+                  <span className="text-xs tabular-nums text-muted-foreground">{meetings.length}</span>
+                )}
+              </TabsTrigger>
+            </TabsList>
+            <div className="flex items-center justify-end gap-4 py-3">
 
               {activeTab === 'posts' && (
                 <div className="flex items-center gap-2">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <Input
-                      placeholder="Search posts..."
-                      className="pl-9 h-9 w-52"
+                      placeholder="Search deliverables"
+                      className="h-8 w-56 pl-9 text-[13px]"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
                   </div>
                   <Select value={clientFilter} onValueChange={setClientFilter}>
-                    <SelectTrigger className="w-36 h-9">
-                      <SelectValue placeholder="All Clients" />
+                    <SelectTrigger className="h-8 w-40 text-[13px]">
+                      <SelectValue placeholder="All clients" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Clients</SelectItem>
+                      <SelectItem value="all">All clients</SelectItem>
                       {uniqueClients.map((name) => (
                         <SelectItem key={name} value={name}>{name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-36 h-9">
-                      <SelectValue placeholder="All Statuses" />
+                    <SelectTrigger className="h-8 w-40 text-[13px]">
+                      <SelectValue placeholder="All statuses" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="all">All statuses</SelectItem>
                       {STATUS_STATS_CONFIG.map((s) => (
                         <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   {isFiltered && (
-                    <Button variant="ghost" size="sm" onClick={resetFilters} className="h-9 px-3 gap-2">
+                    <Button variant="ghost" size="sm" onClick={resetFilters} className="h-8 gap-1.5 px-2.5">
                       <X size={14} /> Reset
                     </Button>
                   )}
@@ -190,21 +186,21 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
           {/* Posts tab content */}
           <TabsContent
             value="posts"
-            className="flex-1 overflow-y-auto px-8 mt-0 custom-scrollbar"
+            className="custom-scrollbar mt-0 flex-1 overflow-y-auto px-6 pb-6"
           >
             {filteredPosts.length > 0 ? (
-              <div className="grid gap-6 grid-cols-[repeat(auto-fill,minmax(350px,1fr))]">
+              <div className="flex flex-col gap-2">
                 {filteredPosts.map((post) => (
                   <CalendarPostCard key={post.version_id} post={post} />
                 ))}
               </div>
             ) : (
               <div className="h-full flex items-center justify-center">
-                <Empty className="max-w-md border-none bg-transparent">
+                <Empty size="sm" className="max-w-md">
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">
+                    <EmptyMedia>
                       {isFiltered ? '🔍' : '📅'}
-                    </div>
+                    </EmptyMedia>
                     <EmptyTitle>
                       {regularPosts.length === 0 ? 'No posts scheduled' : 'No results found'}
                     </EmptyTitle>
@@ -214,7 +210,7 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
                         : "No posts match your current filters."}
                     </EmptyDescription>
                     {isFiltered && (
-                      <Button variant="outline" size="sm" onClick={resetFilters} className="mt-4">
+                      <Button variant="outline" size="sm" onClick={resetFilters}>
                         Clear filters
                       </Button>
                     )}
@@ -227,7 +223,7 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
           {/* Meetings tab content */}
           <TabsContent
             value="meetings"
-            className="flex-1 overflow-y-auto px-8 mt-0 custom-scrollbar"
+            className="custom-scrollbar mt-0 flex-1 overflow-y-auto px-6 pt-3 pb-6"
           >
             {meetings.length > 0 ? (
               <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
@@ -245,9 +241,9 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
               </div>
             ) : (
               <div className="h-full flex items-center justify-center">
-                <Empty className="max-w-md border-none bg-transparent">
+                <Empty size="sm" className="max-w-md">
                   <EmptyHeader>
-                    <div className="text-4xl leading-none select-none mb-2">🎥</div>
+                    <EmptyMedia>🎥</EmptyMedia>
                     <EmptyTitle>No meetings scheduled</EmptyTitle>
                     <EmptyDescription>No meetings are scheduled for this date.</EmptyDescription>
                   </EmptyHeader>
@@ -258,11 +254,11 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
         </Tabs>
 
         {/* Footer */}
-        <div className="px-10 py-4 border-t flex items-center justify-between shrink-0 bg-background">
+        <div className="flex shrink-0 items-center justify-between border-t bg-background px-6 py-3">
           {activeTab === 'posts' ? (
             <div className="flex items-center gap-8">
               <p className="text-xs text-muted-foreground border-r pr-8">
-                {regularPosts.length} {regularPosts.length === 1 ? 'Post' : 'Posts'}
+                {regularPosts.length} {regularPosts.length === 1 ? 'deliverable' : 'deliverables'}
               </p>
               <div className="flex items-center gap-6">
                 {STATUS_STATS_CONFIG.map((status) => {
@@ -282,7 +278,7 @@ export function DayDetailDialog({ date, posts = [], open, onOpenChange }) {
             </div>
           ) : (
             <p className="text-xs text-muted-foreground">
-              {meetings.length} {meetings.length === 1 ? 'Meeting' : 'Meetings'}
+              {meetings.length} {meetings.length === 1 ? 'meeting' : 'meetings'}
             </p>
           )}
         </div>

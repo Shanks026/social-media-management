@@ -9,7 +9,8 @@ import {
 } from '@tanstack/react-table'
 import {
   DndContext,
-  closestCenter,
+  DragOverlay,
+  pointerWithin,
   PointerSensor,
   useSensor,
   useSensors,
@@ -18,14 +19,11 @@ import {
 } from '@dnd-kit/core'
 import {
   Plus,
-  Filter,
-  Search,
   LayoutGrid,
   Columns3,
   List,
   ChevronDown,
-  ChevronRight,
-  User,
+  Check,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -43,9 +41,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFrame,
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -56,7 +54,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageTabs } from '@/components/ui/page-tabs'
+import { Filters } from '@/components/ui/filters'
+import { Toolbar, ToolbarSearch, TOOLBAR_CONTROL } from '@/components/ui/toolbar'
 
 import { useSearchParams, Navigate, useNavigate } from 'react-router-dom'
 import { useHeader } from '@/components/misc/header-context'
@@ -69,9 +70,11 @@ import { usePermissions } from '@/api/usePermissions'
 import TaskDialog from '@/components/tasks/TaskDialog'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 import TaskCard from '@/components/tasks/TaskCard'
+import { PriorityIcon } from '@/components/tasks/PriorityIcon'
+import StatusBadge from '@/components/StatusBadge'
 import { taskStatusCfg, taskPriorityCfg } from '@/components/tasks/taskPresentation'
 import { PRIORITIES, STATUSES as TASK_STATUSES } from '@/lib/domain/taskStatus'
-import AssigneeFilterPopover from '@/components/tasks/AssigneeFilterPopover'
+import { MemberAvatar } from '@/components/MemberAvatar'
 import { cn } from '@/lib/utils'
 import {
   Empty,
@@ -79,6 +82,7 @@ import {
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
+  EmptyMedia,
 } from '@/components/ui/empty'
 
 // --- Constants ---
@@ -109,117 +113,144 @@ function SortableColHeader({ column, label }) {
   )
 }
 
-// --- Kanban: Draggable Card Wrapper ---
+// --- Kanban ---
+//
+// Attio-style board: soft grey lanes with no border, a status tag and a
+// count in each header, flat cards. Micro-interactions, all motion-safe:
+// cards fade up as they arrive (staggered on first paint, and again when
+// dropped into a new lane), the dragged card lifts in an overlay (slight
+// tilt, shadow) while its slot stays as a dashed ghost, the lane under the
+// pointer tints and rings, and a lane's count pops when it changes.
 
-function DraggableCard({ id, children }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id })
+const LANES = [
+  { id: 'TODO' },
+  { id: 'IN_PROGRESS' },
+  { id: 'COMPLETED' },
+  { id: 'ARCHIVED', collapsible: true },
+]
 
-  const style = transform
-    ? {
-        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-        zIndex: 50,
-      }
-    : undefined
+function DraggableCard({ id, index, children }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id })
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...attributes}
       {...listeners}
+      style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
       className={cn(
-        'cursor-grab active:cursor-grabbing touch-none',
-        isDragging && 'opacity-40',
+        'relative cursor-grab touch-none rounded-lg active:cursor-grabbing',
+        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 motion-safe:fill-mode-both',
+        'transition-transform duration-150 motion-safe:hover:-translate-y-px',
       )}
     >
-      {children}
+      {/* While dragging, the card stays as a dashed ghost of its slot. */}
+      {/* Solid behind the card: its hover fill is translucent, and the lane is grey. */}
+      <div className={cn('rounded-lg bg-background transition-opacity duration-150', isDragging && 'opacity-0')}>{children}</div>
+      {isDragging && (
+        <div className="absolute inset-0 rounded-lg border border-dashed border-border bg-muted/60" />
+      )}
     </div>
   )
 }
 
-// --- Kanban: Column ---
-
-function KanbanColumn({
-  id,
-  title,
-  count,
-  accentClass,
-  children,
-  collapsible,
-}) {
+function KanbanColumn({ id, count, collapsible, children }) {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ?? false)
   const { setNodeRef, isOver } = useDroppable({ id })
+  const label = taskStatusCfg(id).label
 
   return (
     <div
       ref={setNodeRef}
       className={cn(
-        'flex flex-col rounded-xl border bg-muted/20 transition-colors min-h-75',
-        isOver && 'ring-2 ring-primary/40 bg-primary/5 border-primary/30',
+        'flex min-h-75 flex-col rounded-xl bg-muted/50 ring-1 ring-transparent transition-[background-color,box-shadow] duration-200',
+        isOver && 'bg-muted ring-foreground/15',
       )}
     >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-        <div className="flex items-center gap-2">
-          <span className={cn('size-2 rounded-full shrink-0', accentClass)} />
-          <span className="text-sm font-semibold text-foreground">{title}</span>
-          <span className="text-[11px] bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-medium min-w-5 text-center">
+      <div className="flex h-11 items-center justify-between gap-2 px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <StatusBadge entity="task" status={id} />
+          <span
+            key={count}
+            className="text-xs tabular-nums text-muted-foreground motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-200"
+          >
             {count}
           </span>
         </div>
         {collapsible && (
           <button
+            type="button"
             onClick={() => setIsCollapsed((v) => !v)}
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={isCollapsed ? `Show ${label}` : `Hide ${label}`}
+            aria-expanded={!isCollapsed}
+            className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
           >
-            {isCollapsed ? (
-              <ChevronRight size={16} />
-            ) : (
-              <ChevronDown size={16} />
-            )}
+            <ChevronDown className={cn('size-4 transition-transform duration-200', isCollapsed && '-rotate-90')} />
           </button>
         )}
       </div>
 
-      {!isCollapsed && (
-        <div className="flex-1 p-3 space-y-3">
+      {isCollapsed ? (
+        <p className="px-3 pb-3 text-xs text-muted-foreground">
+          {count} {count === 1 ? 'task' : 'tasks'} hidden. Drop here to archive.
+        </p>
+      ) : (
+        <div className="flex flex-1 flex-col gap-2 px-2 pb-2">
           {children}
           {count === 0 && (
-            <div className="flex items-center justify-center h-24 text-xs text-muted-foreground/50 italic">
+            <div
+              className={cn(
+                'flex h-24 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground transition-colors duration-200',
+                isOver ? 'border-foreground/25 bg-background/60 text-foreground' : 'border-border',
+              )}
+            >
               Drop tasks here
             </div>
           )}
-        </div>
-      )}
-
-      {isCollapsed && (
-        <div className="px-4 py-2 text-xs text-muted-foreground/40 italic">
-          {count} task{count !== 1 ? 's' : ''} · drop here to archive
         </div>
       )}
     </div>
   )
 }
 
-// --- Kanban View ---
-
 function KanbanTasksView({ tasks, clientMap, campaignMap, memberMap, currentUserId }) {
   const { mutate: updateStatus } = useUpdateTaskStatus()
+  const [activeId, setActiveId] = useState(null)
+  const [overId, setOverId] = useState(null)
+  // Moves made by a drop, applied at once so the card lands in its new lane
+  // on the same frame. The cache catches up a tick later (the hook's
+  // optimistic update awaits cancelQueries); each entry clears once the
+  // mutation settles, by which time the cache agrees or has rolled back.
+  const [moves, setMoves] = useState({})
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   )
 
-  const todoTasks      = tasks.filter((t) => t.status === 'TODO')
-  const inProgressTasks = tasks.filter((t) => t.status === 'IN_PROGRESS')
-  const completedTasks = tasks.filter((t) => t.status === 'COMPLETED')
-  const archivedTasks  = tasks.filter((t) => t.status === 'ARCHIVED')
+  const statusOf = (t) => moves[t.id] ?? t.status
+  const byStatus = (status) => tasks.filter((t) => statusOf(t) === status)
+  const activeTask = activeId ? tasks.find((t) => t.id === activeId) : null
+  // Dropping into another lane: no animation back to the old slot, the card
+  // simply lands where it was dropped. Dropping in place or outside a lane
+  // keeps the short settle animation.
+  const movingAcross = activeTask && overId && overId !== statusOf(activeTask)
+  const cardProps = { clientMap, campaignMap, memberMap, currentUserId }
 
   function handleDragEnd(event) {
+    setActiveId(null)
+    setOverId(null)
     const { active, over } = event
     if (!over) return
     const newStatus = over.id
     const task = tasks.find((t) => t.id === active.id)
-    if (!task || task.status === newStatus) return
+    if (!task || statusOf(task) === newStatus) return
+
+    setMoves((m) => ({ ...m, [task.id]: newStatus }))
+    const clearMove = () =>
+      setMoves((m) => {
+        const next = { ...m }
+        delete next[task.id]
+        return next
+      })
 
     // Optimistic: the hook moves the card in every cached list at once and
     // rolls back if the update fails.
@@ -228,6 +259,7 @@ function KanbanTasksView({ tasks, clientMap, campaignMap, memberMap, currentUser
       {
         onSuccess: () => toast.success(`Moved to ${taskStatusCfg(newStatus).label}`),
         onError: (err) => toast.error('Failed to update: ' + err.message),
+        onSettled: clearMove,
       },
     )
   }
@@ -235,63 +267,38 @@ function KanbanTasksView({ tasks, clientMap, campaignMap, memberMap, currentUser
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={pointerWithin}
+      onDragStart={({ active }) => setActiveId(active.id)}
+      onDragOver={({ over }) => setOverId(over?.id ?? null)}
+      onDragCancel={() => {
+        setActiveId(null)
+        setOverId(null)
+      }}
       onDragEnd={handleDragEnd}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
-        <KanbanColumn
-          id="TODO"
-          title="To Do"
-          count={todoTasks.length}
-          accentClass="bg-blue-500"
-        >
-          {todoTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
-
-        <KanbanColumn
-          id="IN_PROGRESS"
-          title="In Progress"
-          count={inProgressTasks.length}
-          accentClass="bg-amber-500"
-        >
-          {inProgressTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
-
-        <KanbanColumn
-          id="COMPLETED"
-          title="Completed"
-          count={completedTasks.length}
-          accentClass="bg-emerald-500"
-        >
-          {completedTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
-
-        <KanbanColumn
-          id="ARCHIVED"
-          title="Archived"
-          count={archivedTasks.length}
-          accentClass="bg-zinc-400"
-          collapsible
-        >
-          {archivedTasks.map((task) => (
-            <DraggableCard key={task.id} id={task.id}>
-              <TaskCard task={task} clientMap={clientMap} campaignMap={campaignMap} memberMap={memberMap} currentUserId={currentUserId} />
-            </DraggableCard>
-          ))}
-        </KanbanColumn>
+      <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {LANES.map((lane) => {
+          const laneTasks = byStatus(lane.id)
+          return (
+            <KanbanColumn key={lane.id} id={lane.id} count={laneTasks.length} collapsible={lane.collapsible}>
+              {laneTasks.map((task, i) => (
+                <DraggableCard key={task.id} id={task.id} index={i}>
+                  <TaskCard task={task} {...cardProps} />
+                </DraggableCard>
+              ))}
+            </KanbanColumn>
+          )
+        })}
       </div>
+
+      {/* The lifted card follows the pointer above everything else. */}
+      <DragOverlay dropAnimation={movingAcross ? null : { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
+        {activeTask ? (
+          <div className="cursor-grabbing rounded-lg bg-background shadow-xl ring-1 ring-black/5 motion-safe:rotate-[1.5deg] motion-safe:scale-[1.02] motion-safe:transition-transform">
+            <TaskCard task={activeTask} {...cardProps} />
+          </div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   )
 }
@@ -344,12 +351,8 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       header: ({ column }) => <SortableColHeader column={column} label="Status" />,
       cell: ({ getValue }) => {
         const status = getValue()
-        const cfg = taskStatusCfg(status)
         return (
-          <Badge variant="outline" className={cn('gap-1.5', cfg.className)}>
-            <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
-            {cfg.label}
-          </Badge>
+          <StatusBadge entity="task" status={status} />
         )
       },
     }),
@@ -361,8 +364,8 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
         const cfg = taskPriorityCfg(priority)
         if (!cfg) return null
         return (
-          <Badge variant="outline" className="gap-1.5">
-            <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
+          <Badge className="gap-1.5 px-2">
+            <PriorityIcon priority={priority} className="size-3" />
             {cfg.label}
           </Badge>
         )
@@ -375,7 +378,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       enableSorting: false,
       cell: ({ getValue }) => {
         const assignee = getValue() ? memberMap[getValue()] : null
-        if (!assignee) return <span className="text-xs text-muted-foreground">—</span>
+        if (!assignee) return null
         return (
           <div className={cn('flex items-center gap-2 min-w-0', assignee._removed && 'opacity-60')}>
             {assignee.avatar_url ? (
@@ -433,7 +436,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       enableSorting: false,
       cell: ({ getValue }) => {
         const campaign = getValue() ? campaignMap[String(getValue())] : null
-        if (!campaign) return <span className="text-xs text-muted-foreground">—</span>
+        if (!campaign) return null
         return (
           <div className="flex items-center gap-1.5 min-w-0">
             <Megaphone className="size-3.5 text-muted-foreground shrink-0" />
@@ -448,13 +451,22 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
       cell: ({ row }) => {
         const task = row.original
         const displayDate = task.status === 'COMPLETED' && task.completed_at ? task.completed_at : task.due_at
-        if (!displayDate) return <span className="text-xs text-muted-foreground">—</span>
+        if (!displayDate) return null
         const overdue =
           task.due_at &&
           new Date(task.due_at).getTime() < new Date().getTime() &&
           (task.status === 'TODO' || task.status === 'IN_PROGRESS')
         return (
-          <span className={cn('text-sm whitespace-nowrap', overdue ? 'text-destructive font-medium' : 'text-muted-foreground')}>
+          <span
+            className={cn(
+              'text-sm whitespace-nowrap',
+              overdue
+                ? 'text-destructive font-medium'
+                : task.status === 'COMPLETED'
+                  ? 'font-medium text-emerald-700 dark:text-emerald-400'
+                  : 'text-muted-foreground',
+            )}
+          >
             {task.status === 'COMPLETED'
               ? `Done ${format(new Date(displayDate), 'd MMM')}`
               : overdue
@@ -477,15 +489,14 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-card overflow-hidden mt-4">
+      <TableFrame>
         <Table className="table-fixed">
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
-              <TableRow key={hg.id} className="hover:bg-transparent">
+              <TableRow key={hg.id}>
                 {hg.headers.map((h) => (
                   <TableHead
                     key={h.id}
-                    className="py-3 px-4"
                     style={{ width: h.column.columnDef.meta?.width }}
                   >
                     {flexRender(h.column.columnDef.header, h.getContext())}
@@ -500,11 +511,11 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
               : table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
-                    className="cursor-pointer hover:bg-muted/40 transition-colors"
+                    className="cursor-pointer"
                     onClick={() => navigate(`/tasks/${row.original.id}`)}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-3 px-4">
+                      <TableCell key={cell.id}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
@@ -513,7 +524,7 @@ function TasksTableView({ tasks, isLoading, clientMap, campaignMap, memberMap, c
             }
           </TableBody>
         </Table>
-      </div>
+      </TableFrame>
     </>
   )
 }
@@ -689,187 +700,212 @@ export default function TasksAndReminders() {
 
   // -- Render --
 
+  // Secondary filters live behind the Filter button; status stays on the tabs.
+  const clientLabel =
+    selectedClient === 'general'
+      ? 'General (no client)'
+      : selectedClient === 'internal'
+        ? 'Internal'
+        : (clientMap[selectedClient]?.name ?? 'Client')
+
+  const filterDefs = [
+    {
+      id: 'client',
+      label: 'Client',
+      type: 'custom',
+      active: selectedClient !== 'all',
+      chip: `Client: ${clientLabel}`,
+      onClear: () => setParams({ client: '', mine: '' }),
+      render: () => (
+        <Select
+          value={selectedClient}
+          onValueChange={(val) => setParams({ client: val === 'all' ? '' : val, mine: '' })}
+        >
+          <SelectTrigger size="sm" aria-label="Client" className={cn(TOOLBAR_CONTROL, 'w-full font-normal')}>
+            <SelectValue placeholder="Client" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All clients</SelectItem>
+            <SelectItem value="general">General (no client)</SelectItem>
+            <SelectItem value="internal">Internal</SelectItem>
+            {clientsData?.realClients?.length > 0 && (
+              <>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel className="text-[11px]">Clients</SelectLabel>
+                  {clientsData.realClients.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      <div className="flex items-center gap-2">
+                        <ClientAvatar client={c} size="sm" />
+                        <span className="truncate">{c.name}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </>
+            )}
+          </SelectContent>
+        </Select>
+      ),
+    },
+    {
+      id: 'priority',
+      label: 'Priority',
+      type: 'select',
+      value: selectedPriority,
+      onChange: (val) => setParam('priority', val, 'all'),
+      options: [
+        { value: 'all', label: 'All priorities' },
+        ...PRIORITIES.map((key) => {
+          const cfg = taskPriorityCfg(key)
+          return {
+            value: key,
+            label: cfg.label,
+            icon: <PriorityIcon priority={key} />,
+          }
+        }),
+      ],
+    },
+    canAssignTasks && {
+      id: 'assignees',
+      label: 'Assignee',
+      type: 'custom',
+      active: selectedAssignees.length > 0,
+      chip:
+        selectedAssignees.length === 1
+          ? `Assignee: ${memberList.find((m) => m.id === selectedAssignees[0])?.name ?? '1 selected'}`
+          : `Assignees: ${selectedAssignees.length}`,
+      onClear: () => setParam('assignees', '', ''),
+      render: () =>
+        memberList.length === 0 ? (
+          <p className="px-2 py-2 text-xs text-muted-foreground">No team members</p>
+        ) : (
+          <div className="max-h-56 space-y-px overflow-y-auto">
+            {memberList.map((m) => {
+              const isSelected = selectedAssignees.includes(m.id)
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() =>
+                    setParam(
+                      'assignees',
+                      (isSelected
+                        ? selectedAssignees.filter((x) => x !== m.id)
+                        : [...selectedAssignees, m.id]
+                      ).join(','),
+                      '',
+                    )
+                  }
+                  className={cn(
+                    'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors',
+                    isSelected ? 'bg-muted' : 'hover:bg-muted/60',
+                  )}
+                >
+                  <MemberAvatar member={m} size="size-6" className="ring-1 ring-border" />
+                  <span className="flex-1 truncate">{m.name}</span>
+                  {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
+                </button>
+              )
+            })}
+          </div>
+        ),
+    },
+    !isOwner && {
+      id: 'mine',
+      label: 'Assigned to me',
+      type: 'toggle',
+      value: assignedToMe,
+      onChange: (on) => setParam('mine', on ? '1' : null, null),
+    },
+    {
+      id: 'creator',
+      label: 'Created by me',
+      type: 'toggle',
+      value: createdByMe,
+      onChange: (on) => setParam('creator', on ? '1' : null, null),
+    },
+  ].filter(Boolean)
+
+
   // After every hook, so the redirect never changes the hook order.
   if (deepLinkedTaskId) return <Navigate to={`/tasks/${deepLinkedTaskId}`} replace />
 
   return (
-    <div className="p-8 max-w-350 mx-auto space-y-6 animate-in fade-in duration-500">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-normal tracking-tight text-foreground bricolage">
-            Tasks & Todos{' '}
-            {filteredTasks.length > 0 && (
-              <span className="text-muted-foreground/50 ml-2 font-extralight">
-                {filteredTasks.length}
-              </span>
-            )}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            All tasks and to-dos across your organization
-          </p>
-        </div>
-
-        <TaskDialog
-          clientId={defaultClientId}
-        >
-          <Button className="gap-2 h-9">
-            <Plus size={16} />
+    <div className="px-6 pt-6 pb-16 space-y-4 max-w-[1400px] mx-auto animate-in fade-in duration-500">
+      <PageHeader
+        title="Tasks & Todos"
+        count={filteredTasks.length}
+        subtitle="All tasks and to-dos across your organization"
+      >
+        <TaskDialog clientId={defaultClientId}>
+          <Button size="sm">
+            <Plus className="size-3.5" />
             New Task
           </Button>
         </TaskDialog>
-      </div>
+      </PageHeader>
 
-      <Tabs value={statusTab} onValueChange={(v) => setParam('tab', v, 'ALL')}>
-        {/* â"€â"€ Status Tabs â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
-        <TabsList variant="underline">
-          {STATUS_TABS.map((tab) => (
-            <TabsTrigger key={tab.key} value={tab.key}>
-              {tab.label}
-              {counts[tab.key] > 0 && (
-                <span className="tabular-nums text-xs text-muted-foreground">{counts[tab.key]}</span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <PageTabs
+        value={statusTab}
+        onValueChange={(v) => setParam('tab', v, 'ALL')}
+        tabs={STATUS_TABS.map((tab) => ({
+          value: tab.key,
+          label: tab.label,
+          count: counts[tab.key] ?? 0,
+        }))}
+      />
 
-        {/* Controls Row */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-5">
-          <div className="relative w-full lg:max-w-sm group shrink-0">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-            <Input
-              placeholder="Search tasks..."
-              className="pl-9 h-9 bg-background border-border/60 shadow-none focus-visible:ring-1 w-full"
-              value={search}
-              onChange={(e) => setParam('q', e.target.value, '')}
-            />
-          </div>
+      <Toolbar>
+        <ToolbarSearch
+          value={search}
+          onChange={(v) => setParam('q', v, '')}
+          placeholder="Search tasks"
+        />
 
-          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            {!isOwner && (
-              <Button
-                variant={assignedToMe ? 'default' : 'outline'}
-                onClick={() => setParam('mine', assignedToMe ? null : '1', null)}
-                className="gap-2 shadow-none font-normal h-9 shrink-0"
-              >
-                <User className="size-3.5" />
-                Assigned to me
-              </Button>
+        <Filters filters={filterDefs} />
+
+        {/* View toggle, pushed to the end */}
+        <div className="ml-auto flex items-center rounded-md border bg-background overflow-hidden shrink-0">
+          <button
+            onClick={() => setView('grid')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
             )}
-
-            <Button
-              variant={createdByMe ? 'default' : 'outline'}
-              onClick={() => setParam('creator', createdByMe ? null : '1', null)}
-              className="gap-2 shadow-none font-normal h-9 shrink-0"
-            >
-              <User className="size-3.5" />
-              Created by me
-            </Button>
-
-            {canAssignTasks && (
-              <AssigneeFilterPopover
-                members={memberList}
-                selected={selectedAssignees}
-                onChange={(ids) => setParam('assignees', ids.join(','), '')}
-              />
+            title="Grid view"
+          >
+            <LayoutGrid className="size-3.5" />
+          </button>
+          <button
+            onClick={() => setView('kanban')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'kanban' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
             )}
-
-            <Select
-              value={selectedClient}
-              onValueChange={(val) => setParams({ client: val === 'all' ? '' : val, mine: '' })}
-            >
-              <SelectTrigger className="w-40 h-9 shadow-none bg-background font-normal shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Filter size={14} className="shrink-0 opacity-50" />
-                  <span className="truncate"><SelectValue placeholder="Client" /></span>
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Clients</SelectItem>
-                <SelectItem value="general">General (no client)</SelectItem>
-                <SelectItem value="internal">Internal</SelectItem>
-                {clientsData?.realClients?.length > 0 && (
-                  <>
-                    <SelectSeparator />
-                    <SelectGroup>
-                      <SelectLabel className="text-[11px]">Clients</SelectLabel>
-                      {clientsData.realClients.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          <div className="flex items-center gap-2">
-                            <ClientAvatar client={c} size="sm" />
-                            <span className="truncate">{c.name}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </>
-                )}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={selectedPriority}
-              onValueChange={(val) => setParam('priority', val, 'all')}
-            >
-              <SelectTrigger className="w-36 h-9 shadow-none bg-background font-normal shrink-0">
-                <SelectValue placeholder="Priority" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Priorities</SelectItem>
-                <SelectSeparator />
-                {PRIORITIES.map((key) => ({ key, cfg: taskPriorityCfg(key) })).map(({ key, cfg }) => (
-                  <SelectItem key={key} value={key}>
-                    <div className="flex items-center gap-2">
-                      <span className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
-                      {cfg.label}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* View toggle — pushed to end */}
-            <div className="flex items-center rounded-md border bg-background shadow-sm overflow-hidden shrink-0">
-              <button
-                onClick={() => setView('grid')}
-                className={cn(
-                  'h-9 w-9 flex items-center justify-center transition-colors',
-                  view === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
-                )}
-                title="Grid view"
-              >
-                <LayoutGrid size={15} />
-              </button>
-              <button
-                onClick={() => setView('kanban')}
-                className={cn(
-                  'h-9 w-9 flex items-center justify-center transition-colors',
-                  view === 'kanban' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
-                )}
-                title="Kanban view"
-              >
-                <Columns3 size={15} />
-              </button>
-              <button
-                onClick={() => setView('table')}
-                className={cn(
-                  'h-9 w-9 flex items-center justify-center transition-colors',
-                  view === 'table' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
-                )}
-                title="Table view"
-              >
-                <List size={15} />
-              </button>
-            </div>
-          </div>
+            title="Kanban view"
+          >
+            <Columns3 className="size-3.5" />
+          </button>
+          <button
+            onClick={() => setView('table')}
+            className={cn(
+              'h-8 w-8 flex items-center justify-center transition-colors',
+              view === 'table' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/40',
+            )}
+            title="Table view"
+          >
+            <List className="size-3.5" />
+          </button>
         </div>
+      </Toolbar>
 
         {/* Tasks content */}
         {isLoadingTasks || isLoadingClients ? (
           view === 'table' ? (
             <TasksTableView tasks={[]} isLoading clientMap={{}} memberMap={{}} currentUserId={currentUserId} />
           ) : (
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))] pt-4">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))]">
               {[...Array(8)].map((_, i) => (
                 <div key={i} className="rounded-xl border bg-card shadow-sm overflow-hidden">
                   <div className="p-4 space-y-3">
@@ -890,18 +926,18 @@ export default function TasksAndReminders() {
             </div>
           )
         ) : filteredTasks.length === 0 ? (
-          <Empty className="py-20 border border-dashed rounded-2xl bg-muted/5 mt-6">
+          <Empty>
             <EmptyContent>
-              <div className="text-4xl leading-none select-none mb-2">
+              <EmptyMedia>
                 {search.trim() || statusTab !== 'ALL' || selectedClient !== 'all' || selectedPriority !== 'all' || selectedAssignees.length > 0 || assignedToMe || createdByMe ? '🔍' : '✅'}
-              </div>
+              </EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle className="font-bold text-xl">
+                <EmptyTitle>
                   {search.trim() || statusTab !== 'ALL' || selectedClient !== 'all' || selectedPriority !== 'all' || selectedAssignees.length > 0 || assignedToMe || createdByMe
                     ? 'No tasks found'
                     : 'No tasks yet'}
                 </EmptyTitle>
-                <EmptyDescription className="font-normal">
+                <EmptyDescription>
                   {search.trim() || statusTab !== 'ALL' || selectedClient !== 'all' || selectedPriority !== 'all' || selectedAssignees.length > 0 || assignedToMe || createdByMe
                     ? 'No tasks match your current filters. Try adjusting your search.'
                     : 'Capture action items, reminders, and team to-dos here.'}
@@ -945,7 +981,7 @@ export default function TasksAndReminders() {
             currentUserId={currentUserId}
           />
         ) : (
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))] pt-4">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))]">
             {displayTasks.map((task) => (
               <TaskCard
                 key={task.id}
@@ -958,7 +994,6 @@ export default function TasksAndReminders() {
             ))}
           </div>
         )}
-      </Tabs>
     </div>
   )
 }

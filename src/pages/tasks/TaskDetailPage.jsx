@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Pencil, Archive, RotateCcw, Trash2, PencilRuler } from 'lucide-react'
+import { Pencil, Archive, RotateCcw, Trash2, PencilRuler, Link2, MoreHorizontal, MessageSquare, History } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
@@ -18,14 +18,19 @@ import { usePermissions } from '@/api/usePermissions'
 import { useHeader } from '@/components/misc/header-context'
 import { useTaskLookups } from '@/components/tasks/useTaskLookups'
 import { DeliverablePreviewRow } from '@/components/tasks/TaskCard'
-import { taskStatusCfg, taskPriorityCfg } from '@/components/tasks/taskPresentation'
 import TaskDialog from '@/components/tasks/TaskDialog'
 import { CommentThread } from '@/components/comments/CommentThread'
 import { useCommentCount } from '@/api/comments'
 import TaskMetaRail from './TaskMetaRail'
 import TaskActivityFeed from './TaskActivityFeed'
 
-import { Badge } from '@/components/ui/badge'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -162,11 +167,9 @@ export default function TaskDetailPage() {
     return (
       <div className="p-6">
         <Empty>
-          <EmptyMedia>
-            <span className="text-5xl">{existsElsewhere ? '🔒' : '🗑️'}</span>
-          </EmptyMedia>
+          <EmptyMedia>{existsElsewhere ? '🔒' : '🗑️'}</EmptyMedia>
           <EmptyHeader>
-            <EmptyTitle className="font-bold text-xl">
+            <EmptyTitle>
               {existsElsewhere ? "You don't have access to this task" : 'Task not found'}
             </EmptyTitle>
             <EmptyDescription>
@@ -175,7 +178,7 @@ export default function TaskDetailPage() {
                 : 'This task may have been deleted. It is no longer in your workspace.'}
             </EmptyDescription>
           </EmptyHeader>
-          <Button variant="outline" onClick={() => navigate('/tasks')}>
+          <Button variant="outline" size="sm" onClick={() => navigate('/tasks')}>
             Back to tasks
           </Button>
         </Empty>
@@ -206,166 +209,165 @@ export default function TaskDetailPage() {
   const canReassign = canEdit || isAssignee || wasPastAssignee
 
   const isBusy = isSettingStatus || isReassigning || isDeleting
-  const statusCfg = taskStatusCfg(task.status)
-  const priorityCfg = taskPriorityCfg(task.priority)
+  const copyLink = () =>
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => toast.success('Link copied'))
+      .catch(() => toast.error('Could not copy the link'))
+  const tabCount = (n) =>
+    n > 0 ? <span className="text-xs tabular-nums text-muted-foreground">{n}</span> : null
 
+  // Attio's record page: the record on the left (icon, name, tabs), its
+  // attributes in a full-height sidebar on the right, split by one border.
   return (
-    <div className="flex flex-col gap-6 p-6">
-      {/* Title block + record-level actions */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className={cn('gap-1.5 select-none', statusCfg.className)}>
-              <span className={cn('size-2 shrink-0 rounded-full', statusCfg.dot)} />
-              {statusCfg.label}
-            </Badge>
-            {priorityCfg && (
-              <Badge variant="outline" className="gap-1.5">
-                <span className={cn('size-2 shrink-0 rounded-full', priorityCfg.dot)} />
-                {priorityCfg.label}
-              </Badge>
+    <div className="flex flex-col lg:min-h-[calc(100svh-3rem)] lg:flex-row">
+      <div className="min-w-0 flex-1 px-4 pt-6 pb-20 md:px-6">
+        {/* Record header: title with an inline edit pencil, what it is under
+            it, and small icon actions at the right (copy link, more). */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h1
+                className={cn(
+                  'truncate text-xl font-semibold leading-8 tracking-tight text-foreground',
+                  task.status === 'COMPLETED' && 'text-muted-foreground line-through',
+                )}
+              >
+                {task.title}
+              </h1>
+              {canEdit && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+                  onClick={() => setEditOpen(true)}
+                  disabled={isBusy}
+                  aria-label="Edit task"
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+              )}
+            </div>
+            <p className="text-[13px] text-muted-foreground">
+              {client ? `Task for ${client.name}` : 'General task'}
+              {campaign && ` · ${campaign.name}`}
+            </p>
+            {task.description && (
+              <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                {task.description}
+              </p>
             )}
           </div>
-          <h1
-            className={cn(
-              'text-2xl font-bold leading-snug',
-              task.status === 'COMPLETED' && 'text-muted-foreground line-through',
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Button variant="outline" size="icon" className="size-8" onClick={copyLink} aria-label="Copy link">
+              <Link2 className="size-4" />
+            </Button>
+            {canEdit && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" className="size-8" disabled={isBusy} aria-label="More actions">
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  {task.status !== 'ARCHIVED' ? (
+                    <DropdownMenuItem onClick={() => setStatus('ARCHIVED')}>
+                      <Archive className="size-3.5" /> Archive
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem onClick={() => setStatus('TODO')}>
+                      <RotateCcw className="size-3.5" /> Restore
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
+                    <Trash2 className="size-3.5" /> Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
-          >
-            {task.title}
-          </h1>
+          </div>
         </div>
 
-        {canEdit && (
-          <div className="flex shrink-0 items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} disabled={isBusy}>
-              <Pencil className="mr-1.5 size-3.5" /> Edit
-            </Button>
-            {task.status !== 'ARCHIVED' ? (
-              <Button variant="outline" size="sm" onClick={() => setStatus('ARCHIVED')} disabled={isBusy}>
-                <Archive className="mr-1.5 size-3.5" /> Archive
-              </Button>
+        <Tabs defaultValue="deliverables" className="mt-8">
+          <TabsList variant="underline">
+            <TabsTrigger value="deliverables">
+              <PencilRuler className="size-3.5" /> Deliverables{tabCount(linkedPosts.length)}
+            </TabsTrigger>
+            <TabsTrigger value="comments">
+              <MessageSquare className="size-3.5" /> Comments{tabCount(commentCount)}
+            </TabsTrigger>
+            <TabsTrigger value="activity">
+              <History className="size-3.5" /> Activity
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="deliverables" className="pt-5">
+            {isLoadingPosts ? (
+              <div className="flex flex-col gap-2">
+                {[0, 1].map((i) => (
+                  <Skeleton key={i} className="h-18 rounded-lg" />
+                ))}
+              </div>
+            ) : linkedPosts.length === 0 ? (
+              <Empty>
+                <EmptyMedia>📦</EmptyMedia>
+                <EmptyHeader>
+                  <EmptyTitle>No deliverables linked</EmptyTitle>
+                  <EmptyDescription>
+                    {canEdit
+                      ? 'Link deliverables from Edit to keep this task and the work it covers together.'
+                      : 'Nothing has been linked to this task yet.'}
+                  </EmptyDescription>
+                </EmptyHeader>
+                {canEdit && (
+                  <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+                    <PencilRuler className="size-3.5" /> Link deliverables
+                  </Button>
+                )}
+              </Empty>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => setStatus('TODO')} disabled={isBusy}>
-                <RotateCcw className="mr-1.5 size-3.5" /> Restore
-              </Button>
+              <div className="flex flex-col gap-2">
+                {linkedPosts.map((post) => (
+                  <DeliverablePreviewRow
+                    key={post.id}
+                    post={post}
+                    // A General (clientless) task can link work across any
+                    // client, so those rows need labelling.
+                    client={!task.client_id ? clientMap?.[String(post.client_id)] : undefined}
+                  />
+                ))}
+              </div>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={() => setDeleteOpen(true)}
-              disabled={isBusy}
-            >
-              <Trash2 className="mr-1.5 size-3.5" /> Delete
-            </Button>
-          </div>
-        )}
+          </TabsContent>
+
+          {/* composerPosition="top": composer first, newest comment right
+              under it, scrolling with the page like every other tab. */}
+          <TabsContent value="comments" className="pt-5">
+            <CommentThread
+              entityType="task"
+              entityId={task.id}
+              composerPosition="top"
+              mentionAccessIds={mentionAccessIds}
+            />
+          </TabsContent>
+
+          <TabsContent value="activity" className="pt-5">
+            <TaskActivityFeed
+              activity={activity}
+              isLoading={isLoadingActivity}
+              memberMap={memberMap}
+              currentUserId={currentUserId}
+            />
+          </TabsContent>
+        </Tabs>
       </div>
 
-      {/* Body split: description + tabs on the left, meta rail on the right.
-          The rail is narrower than the deliverable detail page's — a task's
-          meta is a handful of short rows (status, assignee, due date),
-          nowhere near the deliverable page's platform badges and publish
-          plan, so it doesn't need a third of the page. */}
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-        <div className="min-w-0 space-y-6 lg:w-[70%]">
-          {task.description && (
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{task.description}</p>
-          )}
-
-          <Tabs defaultValue="deliverables">
-            <TabsList>
-              <TabsTrigger value="deliverables">
-                Deliverables
-                {linkedPosts.length > 0 && (
-                  <span className="ml-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
-                    {linkedPosts.length}
-                  </span>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="comments">
-                Comments
-                {commentCount > 0 && (
-                  <span className="ml-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
-                    {commentCount}
-                  </span>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="activity">Activity</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="deliverables" className="pt-4">
-              {isLoadingPosts ? (
-                <div className="flex flex-col gap-2">
-                  {[0, 1].map((i) => (
-                    <Skeleton key={i} className="h-18 rounded-lg" />
-                  ))}
-                </div>
-              ) : linkedPosts.length === 0 ? (
-                <Empty>
-                  <EmptyMedia>
-                    <span className="text-5xl">📦</span>
-                  </EmptyMedia>
-                  <EmptyHeader>
-                    <EmptyTitle className="font-bold text-xl">No deliverables linked</EmptyTitle>
-                    <EmptyDescription>
-                      {canEdit
-                        ? 'Link deliverables from Edit to keep this task and the work it covers together.'
-                        : 'Nothing has been linked to this task yet.'}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  {canEdit && (
-                    <Button variant="outline" onClick={() => setEditOpen(true)}>
-                      <PencilRuler className="mr-1.5 size-3.5" /> Link deliverables
-                    </Button>
-                  )}
-                </Empty>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {linkedPosts.map((post) => (
-                    <DeliverablePreviewRow
-                      key={post.id}
-                      post={post}
-                      // A General (clientless) task can link work across any
-                      // client, so those rows need labelling.
-                      client={!task.client_id ? clientMap?.[String(post.client_id)] : undefined}
-                    />
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-
-            {/* composerPosition="top": the YouTube/Jira layout — composer
-                first, newest comment right under it, no fixed-height box at
-                all, the tab's own content area just scrolls with the page
-                like every other tab here. The composer itself is the same
-                InputGroup field posts/campaigns use — a from-scratch
-                minimal single-row field was tried and reverted. Two boxed/
-                height-managed attempts (a flat 600px box, then a viewport-
-                measured sticky-bottom composer) were tried and dropped too
-                — natural page flow needed none of it. Trial on tasks first,
-                before touching posts/campaigns. */}
-            <TabsContent value="comments" className="pt-4">
-              <CommentThread
-                entityType="task"
-                entityId={task.id}
-                composerPosition="top"
-                mentionAccessIds={mentionAccessIds}
-              />
-            </TabsContent>
-
-            <TabsContent value="activity" className="pt-4">
-              <TaskActivityFeed
-                activity={activity}
-                isLoading={isLoadingActivity}
-                memberMap={memberMap}
-                currentUserId={currentUserId}
-              />
-            </TabsContent>
-          </Tabs>
-        </div>
-
+      {/* The aside stretches so its border runs the page's full height; the
+          rail inside stays in view while the main column scrolls. */}
+      <aside className="w-full shrink-0 border-t lg:w-[360px] lg:border-t-0 lg:border-l">
+        <div className="px-4 py-6 md:px-6 lg:sticky lg:top-12">
         <TaskMetaRail
           task={{ ...task, assigner_id: assignerId }}
           client={client}
@@ -379,7 +381,8 @@ export default function TaskDetailPage() {
           onReassign={reassign}
           isBusy={isBusy}
         />
-      </div>
+        </div>
+      </aside>
 
       <TaskDialog task={task} open={editOpen} onOpenChange={setEditOpen} />
 
