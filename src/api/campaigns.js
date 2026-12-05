@@ -272,12 +272,10 @@ export function useUpdateCampaign(options) {
   return useApiMutation(updateCampaign, refresh(campaignKeys.all), options)
 }
 
-export function useDeleteCampaign() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: deleteCampaign,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: campaignKeys.all }),
-  })
+// A Member's Campaign write is refused with not_allowed (#277); useApiMutation
+// rethrows it as the sentence to show.
+export function useDeleteCampaign(options) {
+  return useApiMutation(deleteCampaign, refresh(campaignKeys.all), options)
 }
 
 function invalidateCampaignPostLinks(queryClient) {
