@@ -88,6 +88,8 @@ INSERT INTO allowed (fn, who, reason) VALUES
   ('get_proposals_with_totals(uuid)',          'authenticated', 'Owner/Admin of the caller''s workspace only (get_my_agency_user_id), as RLS'),
   ('get_campaign_analytics(uuid)',             'authenticated', 'only a campaign in the caller''s workspace (#179: had no check)'),
   ('generate_invoice_from_template(uuid)',     'authenticated', 'signed in, finance access, and a template of the caller''s workspace (#181)'),
+  ('get_campaign_review_link(uuid)',          'authenticated', 'Owner/Admin, a Campaign of the caller''s workspace only (assert_campaign_admin, #280)'),
+  ('create_campaign_review_link(uuid)',       'authenticated', 'Owner/Admin, a Campaign of the caller''s workspace only (assert_campaign_admin, #280)'),
   ('generate_proposal_token(uuid)',            'authenticated', 'only a proposal in the caller''s workspace'),
 
   -- Team.
