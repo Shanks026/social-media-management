@@ -1,4 +1,5 @@
-import { formatDate, formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { formatDate } from '@/lib/format'
 import { useState, useMemo, useEffect } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, Cell } from 'recharts'
@@ -93,6 +94,7 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/
 
 import { ClientLogo } from '@/components/ClientLogo'
 export default function CampaignDetailPage() {
+  const { formatCurrency } = useWorkspaceMoney()
   const { campaignId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()

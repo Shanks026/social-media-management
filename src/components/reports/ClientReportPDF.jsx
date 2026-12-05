@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '@/lib/format'
+import { DEFAULT_MONEY, formatCurrency, formatDate } from '@/lib/format'
 import {
   Document,
   Page,
@@ -165,15 +165,15 @@ export default function ClientReportPDF({
             <Text style={s.kpiLabel}>Deliverables</Text>
           </View>
           <View style={s.kpiCell}>
-            <Text style={s.kpiValue}>{formatCurrency(finance.billed)}</Text>
+            <Text style={s.kpiValue}>{formatCurrency(finance.billed, DEFAULT_MONEY)}</Text>
             <Text style={s.kpiLabel}>Billed</Text>
           </View>
           <View style={s.kpiCell}>
-            <Text style={s.kpiValue}>{formatCurrency(finance.collected)}</Text>
+            <Text style={s.kpiValue}>{formatCurrency(finance.collected, DEFAULT_MONEY)}</Text>
             <Text style={s.kpiLabel}>Collected</Text>
           </View>
           <View style={s.kpiCell}>
-            <Text style={s.kpiValue}>{formatCurrency(finance.outstanding)}</Text>
+            <Text style={s.kpiValue}>{formatCurrency(finance.outstanding, DEFAULT_MONEY)}</Text>
             <Text style={s.kpiLabel}>Outstanding</Text>
           </View>
         </View>
@@ -204,7 +204,7 @@ export default function ClientReportPDF({
             </View>
             <View style={s.kv}>
               <Text style={s.kvLabel}>Campaign budget</Text>
-              <Text style={s.kvValue}>{formatCurrency(campaigns.budget_allocated)}</Text>
+              <Text style={s.kvValue}>{formatCurrency(campaigns.budget_allocated, DEFAULT_MONEY)}</Text>
             </View>
             <View style={s.kv}>
               <Text style={s.kvLabel}>Proposals sent</Text>
@@ -216,7 +216,7 @@ export default function ClientReportPDF({
             </View>
             <View style={s.kv}>
               <Text style={s.kvLabel}>Overdue</Text>
-              <Text style={s.kvValue}>{formatCurrency(finance.overdue)}</Text>
+              <Text style={s.kvValue}>{formatCurrency(finance.overdue, DEFAULT_MONEY)}</Text>
             </View>
             <View style={s.kv}>
               <Text style={s.kvLabel}>Documents</Text>

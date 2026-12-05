@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { PencilRuler, Megaphone, ListTodo, CircleDollarSign, Percent } from 'lucide-react'
 
 // A zero is dimmed rather than hidden: the row is a fixed set of three, so
@@ -25,6 +25,7 @@ const TotalStatItem = ({ icon: Icon, count, label, valueClassName = 'text-foregr
  * (Deliverables/Tasks/Campaigns), so repeating them here would be redundant.
  */
 export default function ClientMetricsRow({ client, section = 'all', className = 'pt-4' }) {
+  const { formatCurrency } = useWorkspaceMoney()
   const showFinancials = !client.is_internal
   const margin = client.profit_margin ?? 0
   const marginColorClass =

@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useEffect, useMemo } from 'react'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -113,6 +113,7 @@ export function ProposalDialog({
   onSuccess,
   onUpgradeNeeded,
 }) {
+  const { formatCurrency, money } = useWorkspaceMoney()
   const isEditing = !!proposalId
   const isProspectMode = !!prospectId
 
@@ -665,7 +666,7 @@ export function ProposalDialog({
               </div>
               <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center custom-scrollbar">
                 <div className="w-full max-w-160 shrink-0">
-                  <ProposalPreview proposal={previewData} agency={agencyData} />
+                  <ProposalPreview proposal={previewData} agency={agencyData} money={money} />
                 </div>
               </div>
             </div>

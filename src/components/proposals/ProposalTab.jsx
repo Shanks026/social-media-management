@@ -1,4 +1,5 @@
-import { formatDate, formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { formatDate } from '@/lib/format'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -116,6 +117,7 @@ function ClientFilters({ value, onChange }) {
  * `prospect` record), or neither; giving both is a programming error.
  */
 export function ProposalTab({ clientId, prospect }) {
+  const { formatCurrency } = useWorkspaceMoney()
   if (clientId && prospect) {
     throw new Error('ProposalTab is scoped to a Client or a Prospect, not both')
   }
