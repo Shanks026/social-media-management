@@ -20,7 +20,7 @@ INSERT INTO cols (tbl, col) SELECT 'agency_profile', unnest(ARRAY[
   'agency_name', 'logo_url', 'logo_horizontal_url', 'primary_color', 'social_links', 'industry',
   'platforms', 'email', 'mobile_number', 'description', 'address', 'website',
   'signatory_name', 'signatory_designation', 'signature_url',
-  'onboarding_completed_at', 'onboarding_skipped_steps']);
+  'onboarding_completed_at', 'onboarding_skipped_steps', 'currency', 'locale']);
 INSERT INTO cols (tbl, col) SELECT 'agency_plan', unnest(ARRAY[
   'plan_name', 'is_active', 'billing_cycle', 'trial_ends_at', 'subscription_ends_at',
   'scheduled_for_deletion_at', 'max_clients', 'max_storage_bytes', 'max_team_members',
@@ -318,7 +318,8 @@ BEGIN
   detail := admin.admin_get_client_detail(w);
   IF detail->>'agency_name' <> 'Northwind Social' OR detail->>'plan_name' <> 'velocity'
      OR detail->'current_storage_used' IS NULL OR NOT detail ? 'next_invoice_number'
-     OR (SELECT count(*) FROM jsonb_object_keys(detail)) <> 44 THEN
+     -- 46: agency_profile gained currency and locale (#294).
+     OR (SELECT count(*) FROM jsonb_object_keys(detail)) <> 46 THEN
     RAISE EXCEPTION 'FAIL: admin_get_client_detail lost the row shape: %', detail;
   END IF;
 

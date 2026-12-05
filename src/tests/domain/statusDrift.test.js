@@ -17,6 +17,7 @@ import * as prospect from '@/lib/domain/prospectStatus'
 import * as proposal from '@/lib/domain/proposalStatus'
 import * as campaign from '@/lib/domain/campaignStatus'
 import * as document from '@/lib/domain/documentStatus'
+import * as workspaceCurrency from '@/lib/domain/workspaceCurrency'
 
 // Vitest runs from the project root (jsdom's import.meta.url isn't a file URL).
 const MIGRATIONS_DIR = resolve('supabase/migrations')
@@ -65,6 +66,9 @@ const MIRRORS = [
   ['proposals_status_check', proposal.STATUSES],
   ['campaigns_status_check', campaign.STATUSES],
   ['client_documents_status_check', document.STATUSES],
+  // Not statuses, but fixed lists mirrored the same way (ADR 0013).
+  ['agency_profile_currency_check', workspaceCurrency.CURRENCIES],
+  ['agency_profile_locale_check', workspaceCurrency.LOCALES],
 ]
 
 describe('status lists match the database CHECKs (ADR 0006)', () => {
