@@ -37,7 +37,7 @@ const chartConfig = {
 }
 
 export default function FinancialSnapshot() {
-  const { formatAxisCurrency } = useWorkspaceMoney()
+  const { formatCurrency, formatAxisCurrency } = useWorkspaceMoney()
   const navigate = useNavigate()
   const [chartRange, setChartRange] = useState('3M')
   const { data: transactions = [], isLoading: loadingTx } = useTransactions()
@@ -163,7 +163,7 @@ export default function FinancialSnapshot() {
               />
               <ChartTooltip
                 cursor={false}
-                content={<ChartTooltipContent indicator="dashed" />}
+                content={<ChartTooltipContent indicator="dashed" valueFormatter={formatCurrency} />}
               />
               <ChartLegend
                 content={<ChartLegendContent />}

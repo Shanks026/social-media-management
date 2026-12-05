@@ -94,6 +94,9 @@ function ChartTooltipContent({
   labelFormatter,
   labelClassName,
   formatter,
+  // Formats only the value, keeping the indicator and name; money charts pass
+  // the workspace formatter (useWorkspaceMoney). Without it, toLocaleString().
+  valueFormatter,
   color,
   nameKey,
   labelKey
@@ -201,7 +204,7 @@ function ChartTooltipContent({
                       </div>
                       {item.value && (
                         <span className="text-foreground font-mono font-medium tabular-nums">
-                          {item.value.toLocaleString()}
+                          {valueFormatter ? valueFormatter(item.value) : item.value.toLocaleString()}
                         </span>
                       )}
                     </div>
