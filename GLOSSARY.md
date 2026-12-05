@@ -45,7 +45,7 @@ A workspace whose trial or subscription has ended. Its Members can still see and
 _Avoid_: Expired workspace, suspended, frozen
 
 **Agency profile**:
-What a workspace says about its agency: name, logos, contact details and the invoice signatory. The Owner edits it; Admins, Members and a Superadmin do not.
+What a workspace says about its agency: name, logos, contact details, the invoice signatory, its Workspace currency and Workspace locale. The Owner edits it; Admins, Members and a Superadmin do not.
 _Avoid_: Agency settings, branding (as a record), subscription
 
 ## Clients & sales
@@ -153,8 +153,12 @@ _Avoid_: Messages, inbox, comments
 ## Money
 
 **Workspace currency**:
-The one currency all of a workspace's money is recorded and shown in. Changing it relabels amounts; it never converts them.
+The one currency all of a workspace's money is recorded and shown in. The Owner chooses it; changing it relabels amounts, it never converts them. Tercero's own prices to the agency are not in it.
 _Avoid_: Default currency, base currency
+
+**Workspace locale**:
+How a workspace's numbers and money are written (digit grouping, decimal mark, compact forms such as lakh and crore). Dates are unaffected. Shown as "Number format".
+_Avoid_: Region, language
 
 **Invoice**:
 A request for payment sent to a Client.
