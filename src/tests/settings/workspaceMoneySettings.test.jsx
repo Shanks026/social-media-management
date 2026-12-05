@@ -96,8 +96,10 @@ describe('Workspace currency settings, as the Owner', () => {
   })
 })
 
-describe('Workspace currency settings, as an Admin or Member', () => {
-  it.each(['admin', 'member'])('a %s sees both values read-only', (role) => {
+// Only the Owner may write agency_profile (refuse_writes_unless_owner), so
+// every other role, superadmin included, reads the values.
+describe('Workspace currency settings, as anyone but the Owner', () => {
+  it.each(['admin', 'member', 'superadmin'])('a %s sees both values read-only', (role) => {
     Object.assign(auth, { user: { id: `${role}-uid` }, userRole: role })
     renderSettings()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()

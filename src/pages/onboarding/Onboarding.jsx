@@ -7,12 +7,8 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
-import {
-  CURRENCIES,
-  DEFAULT_CURRENCY,
-  DEFAULT_LOCALE,
-  LOCALES,
-} from '@/lib/domain/workspaceCurrency'
+import { CURRENCIES, LOCALES } from '@/lib/domain/workspaceCurrency'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import {
   useCompleteAgencyOnboarding,
   useMarkOnboardingComplete,
@@ -30,7 +26,7 @@ const AGENCY_STEPS = [
   {
     key: 'identity',
     label: 'Identity',
-    description: 'Name, logo & currency',
+    description: 'Name, logo, industry & currency',
     Component: IdentityStep,
   },
   {
@@ -125,6 +121,10 @@ export default function OnboardingPage({
   includeActivation = true,
 }) {
   const { mutateAsync: markOnboardingComplete } = useMarkOnboardingComplete()
+  // Start from the workspace's own currency and locale, so reopening the wizard
+  // from Settings (Reconfigure) keeps the Owner's choice instead of resetting
+  // it to INR / en-IN on finish.
+  const savedMoney = useWorkspaceMoney()
   const [step, setStep] = useState(0)
   const [agencySaved, setAgencySaved] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
@@ -142,8 +142,8 @@ export default function OnboardingPage({
       industry: '',
       logo_url: '',
       logo_horizontal_url: '',
-      currency: DEFAULT_CURRENCY,
-      locale: DEFAULT_LOCALE,
+      currency: savedMoney.currency,
+      locale: savedMoney.locale,
       email: user?.email || '',
       mobile_number: '',
       website: '',
@@ -159,6 +159,14 @@ export default function OnboardingPage({
   })
 
   const selectedPlatforms = form.watch('platforms')
+
+  // The profile can load after the wizard opens; take up the saved values
+  // until the Owner touches the pickers.
+  useEffect(() => {
+    if (form.getFieldState('currency').isDirty || form.getFieldState('locale').isDirty) return
+    form.setValue('currency', savedMoney.currency)
+    form.setValue('locale', savedMoney.locale)
+  }, [savedMoney.currency, savedMoney.locale, form])
 
   // Keep social_links keys in lockstep with the selected platforms, so the
   // schema never demands a handle for a deselected platform (and no stale

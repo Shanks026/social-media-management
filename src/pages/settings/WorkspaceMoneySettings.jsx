@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { usePermissions } from '@/api/usePermissions'
 import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useSaveWorkspaceMoney } from '@/api/agency'
-import { currencyLabel, localeLabel } from '@/lib/domain/workspaceCurrency'
+import { CURRENCIES, LOCALES, currencyLabel, localeLabel } from '@/lib/domain/workspaceCurrency'
 import WorkspaceMoneyFields from '@/components/WorkspaceMoneyFields'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,33 +22,50 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
+const schema = z.object({
+  currency: z.enum(CURRENCIES),
+  locale: z.enum(LOCALES),
+})
+
 /**
  * Settings → Agency: the Workspace currency and Number format (ADR 0013,
- * #297). The Owner edits both; Admins and Members read them. Changing the
+ * #297). Only the Owner edits them, as the database does (anyone else gets
+ * `not_allowed`); Admins, Members and superadmins read them. Changing the
  * currency relabels every amount without converting it, so it asks first.
  */
 export default function WorkspaceMoneySettings() {
-  const { canEditWorkspace } = usePermissions()
+  const { isOwner } = usePermissions()
   const saved = useWorkspaceMoney()
-  // null until the Owner touches a picker; then the unsaved choice.
-  const [draft, setDraft] = useState(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
+  // The saved values are the form's baseline; it follows them when they change.
+  const savedValues = useMemo(
+    () => ({ currency: saved.currency, locale: saved.locale }),
+    [saved.currency, saved.locale],
+  )
+  const form = useForm({ resolver: zodResolver(schema), values: savedValues })
+  const value = form.watch()
+
   const save = useSaveWorkspaceMoney({
-    onSuccess: () => {
-      setDraft(null)
+    onSuccess: (_data, submitted) => {
+      form.reset(submitted)
       toast.success('Currency settings saved')
     },
     onError: (err) => toast.error(err.message || 'Could not save the currency settings'),
   })
 
-  const value = draft ?? { currency: saved.currency, locale: saved.locale }
   const currencyChanged = value.currency !== saved.currency
   const dirty = currencyChanged || value.locale !== saved.locale
 
-  const handleSave = () => {
-    if (currencyChanged) setConfirmOpen(true)
-    else save.mutate(value)
+  // A currency change relabels every amount, so it asks first.
+  const handleSave = form.handleSubmit((values) => {
+    if (values.currency !== saved.currency) setConfirmOpen(true)
+    else save.mutate(values)
+  })
+
+  const handlePick = (next) => {
+    form.setValue('currency', next.currency, { shouldDirty: true, shouldValidate: true })
+    form.setValue('locale', next.locale, { shouldDirty: true, shouldValidate: true })
   }
 
   return (
@@ -57,26 +77,35 @@ export default function WorkspaceMoneySettings() {
         </p>
       </div>
 
-      {canEditWorkspace ? (
-        <div className="space-y-4">
+      {isOwner ? (
+        <form className="space-y-4" onSubmit={handleSave} noValidate>
           <WorkspaceMoneyFields
             idPrefix="settings-money"
             value={value}
-            onChange={setDraft}
+            onChange={handlePick}
             disabled={save.isPending}
           />
+          {(form.formState.errors.currency || form.formState.errors.locale) && (
+            <p className="text-sm text-destructive">Pick a supported currency and number format.</p>
+          )}
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={handleSave} disabled={!dirty || save.isPending}>
+            <Button type="submit" size="sm" disabled={!dirty || save.isPending}>
               {save.isPending && <Loader2 className="size-3.5 animate-spin" />}
               Save
             </Button>
             {dirty && (
-              <Button size="sm" variant="ghost" onClick={() => setDraft(null)} disabled={save.isPending}>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => form.reset(savedValues)}
+                disabled={save.isPending}
+              >
                 Discard
               </Button>
             )}
           </div>
-        </div>
+        </form>
       ) : (
         <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <ReadOnlyValue label="Currency" value={currencyLabel(saved.currency)} />
@@ -96,7 +125,9 @@ export default function WorkspaceMoneySettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => save.mutate(value)}>Change currency</AlertDialogAction>
+            <AlertDialogAction onClick={() => save.mutate(form.getValues())}>
+              Change currency
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
