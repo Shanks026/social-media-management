@@ -84,7 +84,7 @@ const STATUS_OPTIONS = [
 ]
 
 export default function InvoicesTab() {
-  const { formatCurrency } = useWorkspaceMoney()
+  const { formatCurrency, money } = useWorkspaceMoney()
   const [activeTab, setActiveTab] = useState('one-off')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editInvoiceId, setEditInvoiceId] = useState(null)
@@ -173,7 +173,7 @@ export default function InvoicesTab() {
   const handleDownloadPDF = async (invoice) => {
     try {
       const fullInvoice = { ...invoice, items: await fetchInvoiceItems(invoice.id) }
-      await downloadInvoicePDF(fullInvoice, subscription || {})
+      await downloadInvoicePDF(fullInvoice, subscription || {}, money)
       toast.success('Invoice PDF downloaded')
     } catch (err) {
       console.error('PDF generation error:', err)
@@ -196,7 +196,7 @@ export default function InvoicesTab() {
     const toastId = toast.loading('Generating & sending invoice…')
     try {
       const fullInvoice = { ...invoice, items: await fetchInvoiceItems(invoice.id) }
-      await emailInvoicePDF(fullInvoice, subscription || {}, {
+      await emailInvoicePDF(fullInvoice, subscription || {}, money, {
         recipientEmail,
         recipientName: invoice.client?.name,
         agencyUserId: workspaceUserId,

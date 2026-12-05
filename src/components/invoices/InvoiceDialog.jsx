@@ -154,7 +154,7 @@ export function InvoiceDialog({
   onSuccess,
   disableClientSelect = false,
 }) {
-  const { formatCurrency } = useWorkspaceMoney()
+  const { formatCurrency, money } = useWorkspaceMoney()
   const isEdit = !!invoiceId
   const navigate = useNavigate()
   const { data: invoice, isLoading: invoiceLoading } = useInvoice(invoiceId)
@@ -347,7 +347,7 @@ export function InvoiceDialog({
               </div>
               <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center custom-scrollbar">
                 <div className="w-full max-w-[700px] shrink-0">
-                  <HTMLInvoicePreview invoice={previewInvoice} agency={agency} />
+                  <HTMLInvoicePreview invoice={previewInvoice} agency={agency} money={money} />
                 </div>
               </div>
             </div>
