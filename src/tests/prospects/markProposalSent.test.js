@@ -1,87 +1,53 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// #143 seam: sending a Proposal advances an early-stage Prospect to
-// PROPOSAL_SENT and logs the stage change, and leaves later stages alone.
+// #281: sending a Proposal is one database function. mark_proposal_sent sets
+// the status and advances an early-stage Prospect in the same transaction;
+// the browser writes neither table. (The Prospect rules are tested in
+// supabase/tests/proposal_lifecycle.test.sql.)
 
-let prospectStatus
-let prospectUpdateError = null
-const writes = []
-
-// Minimal chainable stand-in for the supabase-js query builder: records each
-// write and answers the two reads markProposalSent makes.
-function query(table) {
-  const q = { table, op: 'select', payload: null }
-  const chain = {
-    select: () => chain,
-    eq: () => chain,
-    in: () => chain,
-    update: (payload) => { q.op = 'update'; q.payload = payload; return chain },
-    insert: (payload) => { q.op = 'insert'; q.payload = payload; return chain },
-    maybeSingle: () => chain,
-    single: () => chain,
-    then: (resolve) => {
-      if (q.op !== 'select') writes.push({ table, op: q.op, payload: q.payload })
-      if (table === 'proposals') return resolve({ data: { prospect_id: 'p1' }, error: null })
-      if (table === 'prospects' && q.op === 'select') return resolve({ data: { status: prospectStatus }, error: null })
-      if (table === 'prospects' && q.op === 'update') return resolve({ data: null, error: prospectUpdateError })
-      return resolve({ data: null, error: null })
-    },
-  }
-  return chain
-}
-
-vi.mock('@/lib/supabase', () => ({ supabase: { from: (t) => query(t) } }))
+vi.mock('@/lib/supabase', async () => {
+  const { createSupabaseStub } = await import('@/tests/api/supabaseStub')
+  const sb = createSupabaseStub()
+  return { supabase: sb.client, __stub: sb }
+})
 vi.mock('@/lib/workspace', () => ({
   resolveWorkspace: async () => ({ workspaceUserId: 'ws1' }),
 }))
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ workspaceUserId: 'ws1' }) }))
 
-import { markProposalSent } from '@/api/proposals'
-
-const prospectWrites = () => writes.filter((w) => w.table === 'prospects')
-const activityWrites = () => writes.filter((w) => w.table === 'prospect_activities')
+import { __stub as sb } from '@/lib/supabase'
+import { renderMutation } from '@/tests/api/mutationHarness'
+import { markProposalSent, useMarkProposalSent } from '@/api/proposals'
+import { proposalKeys, prospectKeys, prospectActivityKeys } from '@/api/queryKeys'
 
 describe('markProposalSent', () => {
-  beforeEach(() => {
-    writes.length = 0
-    prospectUpdateError = null
+  beforeEach(() => sb.reset())
+
+  it('calls mark_proposal_sent and writes no table itself', async () => {
+    sb.answer('rpc.mark_proposal_sent', { data: { prospect_id: 'p1', advanced: true }, error: null })
+    await expect(markProposalSent('prop1')).resolves.toEqual({ prospectId: 'p1', advanced: true })
+    expect(sb.rpcs('mark_proposal_sent').map((c) => c.args)).toEqual([{ p_proposal_id: 'prop1' }])
+    expect(sb.writes('proposals', 'update')).toEqual([])
+    expect(sb.writes('prospects', 'update')).toEqual([])
+    expect(sb.writes('prospect_activities', 'insert')).toEqual([])
   })
 
-  it('throws, and logs no stage change, when the Prospect update fails', async () => {
-    prospectStatus = 'CONTACTED'
-    prospectUpdateError = new Error('permission denied')
-
-    await expect(markProposalSent('prop1')).rejects.toThrow('permission denied')
-    expect(activityWrites()).toEqual([])
+  it('reports a Proposal with no Prospect as not advanced', async () => {
+    sb.answer('rpc.mark_proposal_sent', { data: { prospect_id: null, advanced: false }, error: null })
+    await expect(markProposalSent('prop1')).resolves.toEqual({ prospectId: null, advanced: false })
   })
 
-  it('advances a Prospect in Discovery call to Proposal sent and logs it', async () => {
-    prospectStatus = 'DISCOVERY_CALL'
-
-    const result = await markProposalSent('prop1')
-
-    expect(result).toEqual({ prospectId: 'p1', advanced: true })
-    expect(prospectWrites()).toEqual([
-      expect.objectContaining({ op: 'update', payload: expect.objectContaining({ status: 'PROPOSAL_SENT' }) }),
-    ])
-    expect(activityWrites()[0].payload).toEqual(expect.objectContaining({
-      type: 'status_change',
-      body: 'Status changed from Discovery Call to Proposal Sent',
-      metadata: { from_status: 'DISCOVERY_CALL', to_status: 'PROPOSAL_SENT' },
-    }))
+  it('throws the database refusal', async () => {
+    sb.answer('rpc.mark_proposal_sent', { data: null, error: new Error('not_allowed') })
+    await expect(markProposalSent('prop1')).rejects.toThrow('not_allowed')
   })
 
-  it('advances a Prospect that asked for changes, on resend', async () => {
-    prospectStatus = 'CHANGES_REQUESTED'
-    expect((await markProposalSent('prop1')).advanced).toBe(true)
-  })
-
-  it('leaves a Prospect that is already further along', async () => {
-    for (const later of ['PROPOSAL_SENT', 'PROPOSAL_ACCEPTED', 'CONTRACT_SENT', 'WON', 'LOST']) {
-      writes.length = 0
-      prospectStatus = later
-      expect((await markProposalSent('prop1')).advanced).toBe(false)
-      expect(prospectWrites()).toEqual([])
-      expect(activityWrites()).toEqual([])
-    }
+  it('refreshes Proposals, and the Prospect when it moved', async () => {
+    sb.answer('rpc.mark_proposal_sent', { data: { prospect_id: 'p1', advanced: true }, error: null })
+    const { result, invalidated } = renderMutation(useMarkProposalSent)
+    await result.current.mutateAsync('prop1')
+    expect(invalidated()).toEqual(
+      expect.arrayContaining([proposalKeys.all, prospectKeys.all, prospectActivityKeys.list('p1')]),
+    )
   })
 })
