@@ -110,10 +110,11 @@ describe('proposal plain functions', () => {
     ])
   })
 
-  it('deleteProposal archives anything past draft instead of deleting it', async () => {
+  it('deleteProposal archives anything past draft through archive_proposal (#281)', async () => {
     await deleteProposal({ id: 'pr1', status: 'SENT' })
     expect(writes('proposals', 'delete')).toEqual([])
-    expect(writes('proposals', 'update')[0].args[0].status).toBe('ARCHIVED')
+    expect(writes('proposals', 'update')).toEqual([])
+    expect(calls.filter((c) => c.rpc === 'archive_proposal').map((c) => c.args)).toEqual([{ p_proposal_id: 'pr1' }])
   })
 })
 
