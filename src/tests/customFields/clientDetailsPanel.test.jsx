@@ -36,12 +36,25 @@ const FIELDS = [
   field('brand_kit', 'Brand kit received', 'checkbox', 3),
   field('guidelines', 'Brand guidelines', 'url', 4),
   field('old_id', 'Old id', 'text', 5, { is_archived: true }),
+  field('brand_voice', 'Brand voice', 'single_select', 6, {
+    options: [
+      { id: 'o1', key: 'warm', label: 'Warm', color: 'amber', position: 0, is_archived: false },
+      { id: 'o2', key: 'bold', label: 'Bold', color: 'orange', position: 1, is_archived: false },
+      { id: 'o3', key: 'shy', label: 'Shy', color: 'slate', position: 2, is_archived: true },
+    ],
+  }),
+  field('channels', 'Channels', 'multi_select', 7, {
+    options: [
+      { id: 'o4', key: 'organic', label: 'Organic', color: 'green', position: 0, is_archived: false },
+      { id: 'o5', key: 'paid', label: 'Paid ads', color: 'blue', position: 1, is_archived: false },
+    ],
+  }),
 ]
 
 const CLIENT = {
   id: 'c1', name: 'Acme Coffee', industry: 'food', tier: 'pro', contact_name: 'Ravi', email: 'ravi@acme.test',
   website: 'https://acme.test', is_internal: false,
-  custom_fields: { contract_value: 1250000, renewal_date: '2027-03-31', old_id: 'CRM-42' },
+  custom_fields: { contract_value: 1250000, renewal_date: '2027-03-31', old_id: 'CRM-42', brand_voice: 'shy', channels: ['organic'] },
 }
 
 beforeAll(shimRadix)
@@ -75,7 +88,7 @@ describe("a Client's Details panel", () => {
     expect(within(await rowOf('Contract value')).getByText('₹12,50,000')).toBeInTheDocument()
     expect(within(await rowOf('Renewal date')).getByText('31 Mar 2027')).toBeInTheDocument()
     const labels = screen.getAllByTestId('custom-field-label').map((el) => el.textContent)
-    expect(labels).toEqual(['Contract value', 'Renewal date', 'Posts per month', 'Brand kit received', 'Brand guidelines'])
+    expect(labels).toEqual(['Contract value', 'Renewal date', 'Posts per month', 'Brand kit received', 'Brand guidelines', 'Brand voice', 'Channels'])
     expect(screen.queryByText('Old id')).toBeNull()
   })
 
@@ -113,6 +126,28 @@ describe("a Client's Details panel", () => {
     await userEvent.clear(input)
     await userEvent.keyboard('{Enter}')
     expect(setCalls()).toEqual([{ p_record_type: 'client', p_record_id: 'c1', p_key: 'contract_value', p_value: null }])
+  })
+
+  it('shows select values as their option badges, an archived option included (#321)', async () => {
+    renderPanel()
+    expect(within(await rowOf('Brand voice')).getByText('Shy')).toBeInTheDocument()
+    expect(within(await rowOf('Channels')).getByText('Organic')).toBeInTheDocument()
+  })
+
+  it('picks a single select option from the active ones (#321)', async () => {
+    renderPanel()
+    await userEvent.click(within(await rowOf('Brand voice')).getByRole('combobox', { name: 'Brand voice' }))
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
+    expect(options).toEqual(['None', 'Warm', 'Bold', 'Shy'])
+    await userEvent.click(screen.getByRole('option', { name: 'Bold' }))
+    expect(setCalls()).toEqual([{ p_record_type: 'client', p_record_id: 'c1', p_key: 'brand_voice', p_value: 'bold' }])
+  })
+
+  it('toggles multi select options one at a time (#321)', async () => {
+    renderPanel()
+    await userEvent.click(within(await rowOf('Channels')).getByRole('button', { name: 'Edit Channels' }))
+    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Paid ads' }))
+    expect(setCalls()).toEqual([{ p_record_type: 'client', p_record_id: 'c1', p_key: 'channels', p_value: ['organic', 'paid'] }])
   })
 
   it('adds a field from the record', async () => {

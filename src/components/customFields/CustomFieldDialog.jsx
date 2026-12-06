@@ -1,11 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 
-import { useCreateCustomField, useUpdateCustomField } from '@/api/customFields'
-import { CUSTOM_FIELD_TYPES, fieldType, recordTypeMeta } from '@/lib/domain/customFields'
+import { useCreateCustomField, useCustomFields, useUpdateCustomField } from '@/api/customFields'
+import { CUSTOM_FIELD_TYPES, fieldType, isSelectType, recordTypeMeta } from '@/lib/domain/customFields'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FieldTypeIcon } from './FieldTypeIcon'
+import { CustomFieldOptionsEditor } from './CustomFieldOptionsEditor'
 
 const schema = z.object({
   label: z.string().trim().min(1, 'Enter a name.').max(80, 'Keep it under 80 characters.'),
@@ -26,11 +27,18 @@ const showError = (err) => toast.error(err.message || 'Something went wrong')
 
 /**
  * Creates a Custom field of `recordType`, or edits `field` (name and
- * description; its type never changes). Used by Settings → Fields and by
- * "+ Add field" on a record.
+ * description; its type never changes; a select field's options). Used by
+ * Settings → Fields and by "+ Add field" on a record. A new select field goes
+ * straight on to its options.
  */
 export function CustomFieldDialog({ open, onOpenChange, recordType, field, onSaved }) {
-  const editing = !!field
+  // A select field just created stays open here for its options.
+  const [created, setCreated] = useState(null)
+  const target = field ?? created
+  const editing = !!target
+  // The live field, so its options follow each change.
+  const { data: fields = [] } = useCustomFields(target?.record_type ?? recordType)
+  const current = (target && fields.find((f) => f.id === target.id)) ?? target
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: { label: '', type: 'text', description: '' },
@@ -42,23 +50,33 @@ export function CustomFieldDialog({ open, onOpenChange, recordType, field, onSav
     }
   }, [open, field, form])
 
+  const changeOpen = (next) => {
+    if (!next) setCreated(null)
+    onOpenChange(next)
+  }
   const done = (saved) => {
-    onOpenChange(false)
+    changeOpen(false)
     onSaved?.(saved)
   }
-  const create = useCreateCustomField({ onSuccess: done, onError: showError })
-  const update = useUpdateCustomField({ onSuccess: () => done(field), onError: showError })
+  const create = useCreateCustomField({
+    onSuccess: (saved) => {
+      if (isSelectType(saved.type)) setCreated(saved)
+      else done(saved)
+    },
+    onError: showError,
+  })
+  const update = useUpdateCustomField({ onSuccess: () => done(target), onError: showError })
   const pending = create.isPending || update.isPending
 
   const submit = form.handleSubmit(({ label, type, description }) => {
-    if (editing) update.mutate({ id: field.id, label, description })
+    if (editing) update.mutate({ id: target.id, label, description })
     else create.mutate({ recordType, label, type, description })
   })
 
-  const noun = recordTypeMeta(field?.record_type ?? recordType).noun
+  const noun = recordTypeMeta(target?.record_type ?? recordType).noun
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editing ? 'Edit field' : `New ${noun} field`}</DialogTitle>
@@ -84,7 +102,7 @@ export function CustomFieldDialog({ open, onOpenChange, recordType, field, onSav
               <div className="space-y-1">
                 <p className="text-sm font-medium">Type</p>
                 <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <FieldTypeIcon type={field.type} /> {fieldType(field.type).label}
+                  <FieldTypeIcon type={target.type} /> {fieldType(target.type).label}
                 </p>
               </div>
             ) : (
@@ -130,8 +148,10 @@ export function CustomFieldDialog({ open, onOpenChange, recordType, field, onSav
               )}
             />
 
+            {editing && isSelectType(target.type) && <CustomFieldOptionsEditor field={current} />}
+
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => changeOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={pending}>{editing ? 'Save' : 'Create field'}</Button>
             </DialogFooter>
           </form>

@@ -36,6 +36,8 @@ export async function fetchVocabularyValues(workspaceUserId) {
     .from('vocabulary_values')
     .select(COLUMNS)
     .eq('user_id', workspaceUserId)
+    // Custom field options come with their field (src/api/customFields.js).
+    .neq('vocabulary', 'custom_field_option')
     .order('vocabulary')
     .order('position')
   if (error) throw error

@@ -95,6 +95,7 @@ INSERT INTO allowed (fn, who, reason) VALUES
   ('generate_proposal_token(uuid)',            'authenticated', 'only a proposal in the caller''s workspace'),
   ('get_vocabulary_usage()',                   'authenticated', 'which Vocabulary Keys the caller''s workspace''s records use (get_my_agency_user_id); DEFINER so hidden records count (#303)'),
   ('get_custom_field_usage()',                 'authenticated', 'how many records hold each Custom field of the caller''s workspace (get_my_agency_user_id); DEFINER so hidden records count (#320)'),
+  ('get_custom_field_option_usage()',          'authenticated', 'which select options of the caller''s workspace''s Custom fields records hold (get_my_agency_user_id); DEFINER so hidden records count (#321)'),
 
   -- Team.
   ('update_member_access(uuid,text,jsonb,text)', 'authenticated', 'Owner only, on a member of the caller''s workspace'),

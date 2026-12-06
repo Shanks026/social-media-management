@@ -5,11 +5,15 @@ import { toast } from 'sonner'
 import { useSetCustomFieldValue } from '@/api/customFields'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { CustomFieldDialog } from './CustomFieldDialog'
 import { CustomFieldInput } from './CustomFieldInput'
-import { CustomFieldValue } from './CustomFieldValue'
+import { CustomFieldValue, OptionBadge } from './CustomFieldValue'
 import { isEmptyValue } from '@/lib/domain/customFields'
 import { FieldTypeIcon } from './FieldTypeIcon'
 
@@ -50,6 +54,9 @@ export function AttributeRow({ label, icon, hint, labelWidth = 124, children, la
 export function InlineCustomFieldValue({ field, value, recordType, recordId, writable, emptyHint = 'Set a value…', className }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
+  // A multi select's picks while its menu is open, so quick toggles build on
+  // each other before the saved value comes back.
+  const [picked, setPicked] = useState(null)
   const closed = useRef(false)
   const save = useSetCustomFieldValue({ onError: showError })
 
@@ -77,6 +84,68 @@ export function InlineCustomFieldValue({ field, value, recordType, recordId, wri
 
   if (!writable) {
     return <CustomFieldValue field={field} value={value} className={className} />
+  }
+
+  // Pickers offer the active options, plus an archived one the record holds.
+  const offered = (held) => (field.options ?? []).filter((o) => !o.is_archived || held.includes(o.key))
+
+  if (field.type === 'single_select') {
+    return (
+      <Select
+        value={value ?? '__none'}
+        onValueChange={(next) => save.mutate({ recordType, recordId, key: field.key, value: next === '__none' ? null : next })}
+      >
+        <SelectTrigger
+          aria-label={field.label}
+          onClick={(e) => e.stopPropagation()}
+          className="-mx-1.5 h-7 w-auto max-w-full gap-1 border-0 bg-transparent px-1.5 text-[13px] shadow-none hover:bg-muted/70 [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-60"
+        >
+          <SelectValue placeholder={<span className="text-muted-foreground/70">{emptyHint}</span>} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__none"><span className="text-muted-foreground">None</span></SelectItem>
+          {offered(value ? [value] : []).map((o) => (
+            <SelectItem key={o.key} value={o.key}><OptionBadge field={field} optionKey={o.key} /></SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    )
+  }
+
+  if (field.type === 'multi_select') {
+    const held = picked ?? (Array.isArray(value) ? value : [])
+    const toggle = (key, on) => {
+      const next = on ? [...held, key] : held.filter((k) => k !== key)
+      setPicked(next)
+      save.mutate({ recordType, recordId, key: field.key, value: next })
+    }
+    return (
+      <DropdownMenu onOpenChange={(open) => !open && setPicked(null)}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Edit ${field.label}`}
+            onClick={(e) => e.stopPropagation()}
+            className={cn('-mx-1.5 flex min-h-7 w-[calc(100%+0.75rem)] min-w-0 items-center rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/70', className)}
+          >
+            <CustomFieldValue field={field} value={held} empty={<span className="text-muted-foreground/70">{emptyHint}</span>} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
+          {offered(held).map((o) => (
+            <DropdownMenuCheckboxItem
+              key={o.key}
+              checked={held.includes(o.key)}
+              onCheckedChange={(on) => toggle(o.key, on)}
+              onSelect={(e) => e.preventDefault()}
+            >
+              {o.label}
+            </DropdownMenuCheckboxItem>
+          ))}
+          {offered(held).length === 0 && <p className="px-2 py-1.5 text-[13px] text-muted-foreground">No options yet.</p>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
   }
 
   if (editing) {

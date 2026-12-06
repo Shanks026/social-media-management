@@ -36,6 +36,15 @@ import {
   useCustomFieldUsage,
   setCustomFieldValue,
   useSetCustomFieldValue,
+  addCustomFieldOption,
+  renameCustomFieldOption,
+  setCustomFieldOptionColor,
+  archiveCustomFieldOption,
+  restoreCustomFieldOption,
+  deleteCustomFieldOption,
+  reorderCustomFieldOptions,
+  useAddCustomFieldOption,
+  useCustomFieldOptionUsage,
 } from '@/api/customFields'
 import { customFieldKeys, clientKeys } from '@/api/queryKeys'
 
@@ -151,5 +160,69 @@ describe('values', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data.count('f1')).toBe(3)
     expect(result.current.data.count('f2')).toBe(0)
+  })
+})
+
+describe('select options (#321)', () => {
+  it("reads each field's options in order with the field", async () => {
+    sb.answer('custom_field_definitions', 'select', {
+      data: [field('client', 'voice', 'Voice', {
+        type: 'single_select',
+        options: [
+          { id: 'o2', key: 'bold', label: 'Bold', color: 'orange', position: 1, is_archived: false },
+          { id: 'o1', key: 'warm', label: 'Warm', color: 'amber', position: 0, is_archived: false },
+        ],
+      })],
+      error: null,
+    })
+    const { result } = renderHook(() => useCustomFields('client'), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data[0].options.map((o) => o.key)).toEqual(['warm', 'bold'])
+  })
+
+  it('gives fields without options an empty list', async () => {
+    sb.answer('custom_field_definitions', 'select', { data: [field('client', 'notes', 'Notes')], error: null })
+    const { result } = renderHook(() => useCustomFields('client'), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data[0].options).toEqual([])
+  })
+
+  it('adds an option to a field as a Vocabulary value; the database makes its Key', async () => {
+    await addCustomFieldOption({ fieldId: 'f1', label: ' Warm ', color: 'amber' })
+    expect(sb.writes('vocabulary_values', 'insert')[0].args[0]).toEqual({
+      user_id: 'owner-1', vocabulary: 'custom_field_option', custom_field_id: 'f1', label: 'Warm', color: 'amber',
+    })
+  })
+
+  it.each([
+    ['renames', () => renameCustomFieldOption({ id: 'o1', label: ' Cosy ' }), { label: 'Cosy' }],
+    ['recolours', () => setCustomFieldOptionColor({ id: 'o1', color: 'rose' }), { color: 'rose' }],
+    ['archives', () => archiveCustomFieldOption('o1'), { is_archived: true }],
+    ['restores', () => restoreCustomFieldOption('o1'), { is_archived: false }],
+  ])('%s an option', async (_, change, patch) => {
+    await change()
+    expect(sb.writes('vocabulary_values', 'update')[0].args[0]).toEqual(patch)
+    expect(sb.filters('vocabulary_values')).toContainEqual(['id', 'o1'])
+  })
+
+  it('deletes an option and reorders options in one call', async () => {
+    await deleteCustomFieldOption('o1')
+    expect(sb.writes('vocabulary_values', 'delete')).toHaveLength(1)
+    await reorderCustomFieldOptions(['o2', 'o1'])
+    expect(sb.rpcs('reorder_vocabulary_values')[0].args).toEqual({ p_ids: ['o2', 'o1'] })
+  })
+
+  it('refreshes the Custom fields after an option change', async () => {
+    const { result, invalidated } = renderMutation(useAddCustomFieldOption)
+    await result.current.mutateAsync({ fieldId: 'f1', label: 'X' })
+    expect(invalidated()).toContainEqual(customFieldKeys.all)
+  })
+
+  it('reads which options records hold', async () => {
+    sb.answer('rpc.get_custom_field_option_usage', { data: [{ field_id: 'f1', key: 'warm' }], error: null })
+    const { result } = renderHook(() => useCustomFieldOptionUsage(), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data.inUse('f1', 'warm')).toBe(true)
+    expect(result.current.data.inUse('f1', 'bold')).toBe(false)
   })
 })

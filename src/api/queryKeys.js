@@ -283,4 +283,5 @@ export const customFieldKeys = {
   all: ['customFields'],
   list: (workspaceId) => ['customFields', 'list', workspaceId],
   usage: (workspaceId) => ['customFields', 'usage', workspaceId],
+  optionUsage: (workspaceId) => ['customFields', 'optionUsage', workspaceId],
 }

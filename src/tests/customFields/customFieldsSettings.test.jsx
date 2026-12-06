@@ -37,6 +37,15 @@ const ROWS = [
   field('client', 'renewal_date', 'Renewal date', { type: 'date', position: 1 }),
   field('client', 'old_id', 'Old id', { position: 2, is_archived: true }),
   field('prospect', 'budget', 'Budget', { type: 'money' }),
+  field('client', 'brand_voice', 'Brand voice', {
+    type: 'single_select',
+    position: 3,
+    options: [
+      { id: 'o-warm', key: 'warm', label: 'Warm', color: 'amber', position: 0, is_archived: false },
+      { id: 'o-bold', key: 'bold', label: 'Bold', color: 'orange', position: 1, is_archived: false },
+      { id: 'o-shy', key: 'shy', label: 'Shy', color: 'slate', position: 2, is_archived: true },
+    ],
+  }),
 ]
 
 beforeAll(shimRadix)
@@ -46,6 +55,7 @@ beforeEach(() => {
   plan.custom_fields = true
   sb.answer('custom_field_definitions', 'select', { data: ROWS, error: null })
   sb.answer('rpc.get_custom_field_usage', { data: [{ field_id: 'client:contract_value', records: 2 }], error: null })
+  sb.answer('rpc.get_custom_field_option_usage', { data: [{ field_id: 'client:brand_voice', key: 'warm' }], error: null })
 })
 
 function renderFields() {
@@ -60,7 +70,7 @@ const updates = () => sb.writes('custom_field_definitions', 'update').map((w) =>
 describe('Settings → Fields, as the Owner', () => {
   it("shows one record type's fields at a time, with their type, active ones counted", async () => {
     renderFields()
-    expect(await screen.findByRole('tab', { name: /Clients\s*2/ })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('tab', { name: /Clients\s*3/ })).toHaveAttribute('aria-selected', 'true')
     expect(within(await rowOf('Contract value')).getByText('Money')).toBeInTheDocument()
     expect(within(await rowOf('Renewal date')).getByText('Date')).toBeInTheDocument()
     expect(screen.queryByText('Budget')).toBeNull()
@@ -118,7 +128,7 @@ describe('Settings → Fields, as the Owner', () => {
   it('moves a field down in one reorder call', async () => {
     renderFields()
     await userEvent.click(within(await rowOf('Contract value')).getByRole('button', { name: 'Move Contract value down' }))
-    expect(sb.rpcs('reorder_custom_fields')[0].args).toEqual({ p_ids: ['client:renewal_date', 'client:contract_value'] })
+    expect(sb.rpcs('reorder_custom_fields')[0].args).toEqual({ p_ids: ['client:renewal_date', 'client:contract_value', 'client:brand_voice'] })
   })
 
   it('says how many records hold each field, and offers only archive for a held one (#320)', async () => {
@@ -139,6 +149,68 @@ describe('Settings → Fields, as the Owner', () => {
     await userEvent.click(within(await rowOf('Renewal date')).getByRole('button', { name: 'Renewal date actions' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
     expect(sb.writes('custom_field_definitions', 'delete')).toHaveLength(1)
+  })
+})
+
+describe('select options (#321)', () => {
+  const optionWrites = (op) => sb.writes('vocabulary_values', op).map((w) => w.args[0])
+  const openBrandVoice = async () => {
+    renderFields()
+    await userEvent.click(within(await rowOf('Brand voice')).getByRole('button', { name: 'Brand voice' }))
+    return screen.findByRole('dialog')
+  }
+
+  it("lists a select field's options in order, archived ones marked", async () => {
+    const dialog = await openBrandVoice()
+    const names = within(dialog).getAllByRole('textbox', { name: /^Option / }).map((i) => i.value)
+    expect(names).toEqual(['Warm', 'Bold', 'Shy'])
+    expect(within(dialog).getByRole('button', { name: 'Restore Shy' })).toBeInTheDocument()
+  })
+
+  it('adds an option', async () => {
+    const dialog = await openBrandVoice()
+    await userEvent.type(within(dialog).getByLabelText('New option'), 'Playful{Enter}')
+    expect(optionWrites('insert')).toEqual([{
+      user_id: 'owner-uid', vocabulary: 'custom_field_option', custom_field_id: 'client:brand_voice', label: 'Playful',
+    }])
+  })
+
+  it('renames an option when its name loses focus', async () => {
+    const dialog = await openBrandVoice()
+    const bold = within(dialog).getByRole('textbox', { name: 'Option Bold' })
+    await userEvent.clear(bold)
+    await userEvent.type(bold, 'Loud')
+    await userEvent.tab()
+    expect(optionWrites('update')).toEqual([{ label: 'Loud' }])
+  })
+
+  it('archives any option, and deletes only one no record holds', async () => {
+    const dialog = await openBrandVoice()
+    expect(within(dialog).queryByRole('button', { name: 'Delete Warm' })).toBeNull()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Archive Warm' }))
+    expect(optionWrites('update')).toEqual([{ is_archived: true }])
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete Bold' }))
+    expect(sb.writes('vocabulary_values', 'delete')).toHaveLength(1)
+  })
+
+  it('moves an option down in one reorder call', async () => {
+    const dialog = await openBrandVoice()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move Warm down' }))
+    expect(sb.rpcs('reorder_vocabulary_values')[0].args).toEqual({ p_ids: ['o-bold', 'o-warm'] })
+  })
+
+  it('goes on to the options right after creating a select field', async () => {
+    sb.answer('custom_field_definitions', 'insert', {
+      data: field('client', 'tone', 'Tone', { id: 'client:tone', type: 'multi_select', options: [] }),
+      error: null,
+    })
+    renderFields()
+    await userEvent.click(await screen.findByRole('button', { name: 'New field' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'Tone')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Multi select' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create field' }))
+    expect(await screen.findByLabelText('New option')).toBeInTheDocument()
   })
 })
 

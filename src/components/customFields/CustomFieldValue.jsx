@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 
 import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/format'
 import { isEmptyValue } from '@/lib/domain/customFields'
 import { cn } from '@/lib/utils'
@@ -45,9 +46,27 @@ export function CustomFieldValue({ field, value, empty = null, className }) {
           {String(value).replace(/^https?:\/\//, '')}
         </a>
       )
+    case 'single_select':
+      return <OptionBadge field={field} optionKey={value} className={className} />
+    case 'multi_select':
+      return (
+        <span className={cn('flex min-w-0 flex-wrap gap-1', className)}>
+          {[].concat(value).map((k) => <OptionBadge key={k} field={field} optionKey={k} />)}
+        </span>
+      )
     case 'long_text':
       return <span className={cn('whitespace-pre-wrap break-words', className)}>{value}</span>
     default:
       return <span className={cn('break-words', className)}>{String(value)}</span>
   }
+}
+
+/** A select option as its coloured badge; a Key the field doesn't know shows as is. */
+export function OptionBadge({ field, optionKey, className }) {
+  const option = field.options?.find((o) => o.key === optionKey)
+  return (
+    <Badge size="sm" tone={option?.color || 'slate'} dot className={className}>
+      {option?.label ?? optionKey}
+    </Badge>
+  )
 }
