@@ -8,9 +8,9 @@ The category lists agencies differ on become Vocabularies each workspace edits, 
 - **Keys are lowercase snake_case and never change** (`ad_spend`, `monthly_retainer`). Today's stored display strings are rewritten once by migration. Labels are renamed freely.
 - **Archive, never delete, a value in use.** An archived value leaves the pickers but still shows on old records. An unused value can be deleted. A System value (one Tercero depends on, such as the Internal industry, the Other finance category or a system Stage) can't be archived; the Internal industry and tier can't be renamed either.
 - **Anchors keep behaviour predictable.** The database CHECK stays on the Anchor column, not on the Key:
-  - Deliverable types: social or non-social, which picks the approval path (Scheduled → Published, or Approved → Delivered). Fixed while any Deliverable uses the type.
   - Finance categories: income or expense, in one Vocabulary; invoices pick from income.
   - Stages: open, proposal, won or lost, for reporting and convert-to-client.
+- **Deliverable types carry no Anchor.** Whether a Deliverable is social, and so which approval path it takes (Scheduled → Published, or Approved → Delivered), is decided by whether it has platforms, as `schedule_deliverable` and `approve_deliverable` already check. The type is a label. (Corrected 2026-12-06 while writing the Vocabularies spec: the grilling assumed the type decided the path.)
 - **Prospect Stages keep five system Stages** — Proposal sent, Changes requested, Proposal accepted, Won, Lost — because Proposal functions move a Prospect to each of them. They can be renamed, not archived, and keep their relative order; an agency's own Stages sit around them and take their Anchor from where they sit. "Never move a Prospect backwards" compares the workspace's own positions.
 - **Owner and Admin edit Vocabularies and define Custom fields;** Members read them. Vocabularies are on every Plan; Custom fields are a Velocity-and-up plan flag enforced in the database.
 - **Defaults are seeded at signup** and backfilled for existing workspaces.

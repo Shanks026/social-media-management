@@ -203,7 +203,7 @@ The name a workspace shows for a Vocabulary value; renaming it changes nothing s
 _Avoid_: Display name, title
 
 **Anchor**:
-The fixed meaning Tercero gives a Vocabulary value so its behaviour stays predictable, such as a Deliverable type being social or non-social, or a finance category being income or expense.
+The fixed meaning Tercero gives a Vocabulary value so its behaviour stays predictable, such as a finance category being income or expense, or a Stage counting as won.
 _Avoid_: Kind (when meaning the anchor), category, base type
 
 **System value**:
