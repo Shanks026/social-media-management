@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 
 // API
 import { useInternalClient } from '@/api/clients'
+import { useVocabularies } from '@/api/vocabularies'
 import {
   useActivateInternalWorkspace,
   useSaveAgencyLogo,
@@ -89,6 +90,7 @@ export default function AgencySettings() {
   const [isCropOpen, setIsCropOpen] = useState(false) // controls crop dialog visibility
 
   const { data: internalClient, isLoading: isClientLoading } = useInternalClient()
+  const { data: vocabularies } = useVocabularies()
 
   // ── Handlers ──
 
@@ -417,7 +419,7 @@ export default function AgencySettings() {
                 {internalClient.name}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {internalClient.industry || 'Internal'}
+                {vocabularies?.label('industry', internalClient.industry) || 'Internal'}
               </p>
             </div>
 
@@ -442,7 +444,7 @@ export default function AgencySettings() {
                 label="Account Tier"
                 value={
                   <span className="font-medium text-primary">
-                    {internalClient.tier || 'INTERNAL'}
+                    {vocabularies?.label('client_tier', internalClient.tier) || 'Internal'}
                   </span>
                 }
               />

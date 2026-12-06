@@ -16,7 +16,6 @@ import {
 
 import { PROSPECT_STATUSES } from '@/api/prospects'
 import { useVocabularies } from '@/api/vocabularies'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 
@@ -44,7 +43,7 @@ function InfoRow({ icon: Icon, label, value }) {
 export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
   const { data: vocabularies } = useVocabularies()
   const industryLabel = prospect.industry
-    ? (INDUSTRY_OPTIONS.find((o) => o.value === prospect.industry)?.label ?? prospect.industry)
+    ? (vocabularies?.label('industry', prospect.industry) ?? prospect.industry)
     : null
 
   const statusLabel = PROSPECT_STATUSES.find((s) => s.value === prospect.status)?.label ?? prospect.status

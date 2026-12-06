@@ -6,7 +6,6 @@ import { toast } from 'sonner'
 
 import { useUpdateProspect, PROSPECT_STATUSES } from '@/api/prospects'
 import VocabularyPicker from '@/components/VocabularyPicker'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -251,16 +250,15 @@ export default function EditProspectDialog({ prospect, open, onOpenChange }) {
                   <FormField control={form.control} name="industry" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Industry</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Select industry" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {INDUSTRY_OPTIONS.filter((o) => o.value !== 'Internal').map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <VocabularyPicker
+                          vocabulary="industry"
+                          exclude={['internal']}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Select industry"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />

@@ -18,6 +18,8 @@ import {
  *   <VocabularyPicker vocabulary="finance_category" anchor="expense"
  *     value={field.value} onValueChange={field.onChange} />
  *
+ * `exclude` lists Keys never offered (the Internal industry and tier on a
+ * real Client); a record already holding one still shows it.
  * `noneLabel` adds a first choice for "no value" (an optional field); picking
  * it reports ''.
  *
@@ -29,6 +31,7 @@ const NONE = '__none__'
 export default function VocabularyPicker({
   vocabulary,
   anchor,
+  exclude,
   value,
   onValueChange,
   placeholder = 'Select…',
@@ -39,7 +42,9 @@ export default function VocabularyPicker({
   ...triggerProps
 }) {
   const { data: vocabularies, isLoading } = useVocabularies()
-  const options = vocabularies?.active(vocabulary, anchor) ?? []
+  const options = (vocabularies?.active(vocabulary, anchor) ?? []).filter(
+    (o) => !exclude?.includes(o.key),
+  )
 
   const current = value ? vocabularies?.find(vocabulary, value) : null
   const keepCurrent = !!value && !!vocabularies && !options.some((o) => o.key === value)

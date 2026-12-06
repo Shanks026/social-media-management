@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
+import { useVocabularies } from '@/api/vocabularies'
 import { StatBar, StatCell } from '@/components/ui/stat-bar'
 import { clientStatusCounts } from '@/lib/domain/deliverableStatus'
 import {
@@ -48,6 +48,7 @@ export default function ReportsPage() {
   const [clientId, setClientId] = useState('')
   const [generating, setGenerating] = useState(false)
   const { data: report, isFetching } = useClientReportData(clientId)
+  const { data: vocabularies } = useVocabularies()
 
   useEffect(() => {
     setHeader({
@@ -79,7 +80,9 @@ export default function ReportsPage() {
     if (!report) return
     setGenerating(true)
     try {
-      await downloadClientReportPDF(report, agencyData, money)
+      // The PDF shows the industry's Label, not its Key (#307).
+      const industry = vocabularies?.label('industry', report.client?.industry) || null
+      await downloadClientReportPDF({ ...report, client: { ...report.client, industry } }, agencyData, money)
       toast.success('Report generated')
     } catch (err) {
       console.error(err)
@@ -202,7 +205,7 @@ export default function ReportsPage() {
                   {selectedClient?.name}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {INDUSTRY_OPTIONS.find((i) => i.value === selectedClient?.industry)?.label || '—'}
+                  {vocabularies?.label('industry', selectedClient?.industry) || '—'}
                   {report?.pipeline?.next_deliverable_at
                     ? ` · Next deliverable ${formatDate(report.pipeline.next_deliverable_at)}`
                     : <span className="text-muted-foreground/60"> · No upcoming deliverable</span>}
