@@ -154,11 +154,10 @@ describe('changing values', () => {
     expect(sb.filters('vocabulary_values')).toContainEqual(['id', 'v1'])
   })
 
-  it('reorders values by giving each its place in the list', async () => {
+  it('reorders values in one call, which the database checks as a whole (#313)', async () => {
     await reorderVocabularyValues(['c', 'a', 'b'])
-    const updates = sb.writes('vocabulary_values', 'update').map((w) => w.args[0].position)
-    expect(updates).toEqual([0, 1, 2])
-    expect(sb.filters('vocabulary_values')).toEqual([['id', 'c'], ['id', 'a'], ['id', 'b']])
+    expect(sb.rpcs('reorder_vocabulary_values')).toEqual([{ rpc: 'reorder_vocabulary_values', args: { p_ids: ['c', 'a', 'b'] } }])
+    expect(sb.writes('vocabulary_values', 'update')).toEqual([])
   })
 
   it('deletes a value', async () => {

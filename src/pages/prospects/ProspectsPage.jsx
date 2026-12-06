@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
+  FileText,
   CalendarClock,
   LayoutGrid,
   TableProperties,
@@ -18,8 +19,11 @@ import {
 import { toast } from 'sonner'
 
 import { useHeader } from '@/components/misc/header-context'
-import { useProspects, useDeleteProspect, PROSPECT_STATUSES } from '@/api/prospects'
-import StatusBadge from '@/components/StatusBadge'
+import { useProspects, useDeleteProspect } from '@/api/prospects'
+import { useVocabularies } from '@/api/vocabularies'
+import { ANCHOR_LABELS } from '@/lib/domain/vocabularies'
+import { countByAnchor, stageFilters } from '@/lib/domain/prospectStages'
+import ProspectStageBadge from '@/components/prospects/ProspectStageBadge'
 import { ProspectSourceBadge } from '@/components/prospects/ProspectSourceBadge'
 import { ProspectCard } from '@/components/prospects/ProspectCard'
 import { AddProspectDialog } from '@/components/prospects/AddProspectDialog'
@@ -143,9 +147,12 @@ export default function ProspectsPage() {
 
   const { data: prospects = [], isLoading } = useProspects({ search })
   const deleteProspect = useDeleteProspect()
+  const { data: vocabularies } = useVocabularies()
+  const stageOptions = stageFilters(vocabularies, prospects)
+  const byAnchor = countByAnchor(prospects, vocabularies)
 
   const filtered = prospects.filter((p) => {
-    if (activeTab !== 'all' && p.status !== activeTab) return false
+    if (activeTab !== 'all' && p.stage !== activeTab) return false
     return true
   })
 
@@ -201,20 +208,20 @@ export default function ProspectsPage() {
             iconBg="bg-blue-100 dark:bg-blue-950"
           />
           <StatCell
-            label="Contacted"
-            value={prospects.filter((p) => p.status === 'CONTACTED').length}
+            label={ANCHOR_LABELS.open}
+            value={byAnchor.open}
             icon={<TrendingUp className="h-3 w-3 text-amber-500" />}
             iconBg="bg-amber-100 dark:bg-amber-950"
           />
           <StatCell
-            label="Discovery Call"
-            value={prospects.filter((p) => p.status === 'DISCOVERY_CALL').length}
-            icon={<CalendarClock className="h-3 w-3 text-violet-500" />}
+            label={ANCHOR_LABELS.proposal}
+            value={byAnchor.proposal}
+            icon={<FileText className="h-3 w-3 text-violet-500" />}
             iconBg="bg-violet-100 dark:bg-violet-950"
           />
           <StatCell
-            label="Won"
-            value={prospects.filter((p) => p.status === 'WON').length}
+            label={ANCHOR_LABELS.won}
+            value={byAnchor.won}
             valueClass="text-emerald-600 dark:text-emerald-400"
             icon={<Trophy className="h-3 w-3 text-emerald-500" />}
             iconBg="bg-emerald-100 dark:bg-emerald-950"
@@ -229,16 +236,16 @@ export default function ProspectsPage() {
             onChange={setSearch}
           />
           <StatusSelect
-            entity="prospect"
             value={activeTab}
             onValueChange={setActiveTab}
             allValue="all"
             allLabel="All stages"
             allCount={prospects.length}
-            statuses={PROSPECT_STATUSES.map((st) => ({
-              key: st.value,
-              label: st.label,
-              count: prospects.filter((p) => p.status === st.value).length,
+            statuses={stageOptions.map((st) => ({
+              key: st.key,
+              label: st.is_archived ? `${st.label} (archived)` : st.label,
+              tone: st.color || 'slate',
+              count: st.count,
             }))}
           />
 
@@ -347,7 +354,7 @@ export default function ProspectsPage() {
                 Location
               </span>
               <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider w-28">
-                Status
+                Stage
               </span>
               <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider w-20">
                 Source
@@ -383,7 +390,7 @@ export default function ProspectsPage() {
                   </span>
 
                   <div className="w-28 flex items-center gap-1.5">
-                    <StatusBadge entity="prospect" status={prospect.status} />
+                    <ProspectStageBadge stage={prospect.stage} />
                     {prospect.converted_client_id && (
                       <span
                         onClick={(e) => { e.stopPropagation(); navigate(`/clients/${prospect.converted_client_id}/overview`) }}

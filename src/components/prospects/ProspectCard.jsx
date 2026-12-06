@@ -1,41 +1,24 @@
 import { formatDate } from '@/lib/format'
 import { useState } from 'react'
-import { MapPin, MoreHorizontal, Pencil, Trash2, Check, ArrowRight } from 'lucide-react'
-import { toast } from 'sonner'
+import { MapPin, MoreHorizontal, Pencil, Trash2, ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import StatusBadge from '@/components/StatusBadge'
-import { statusTone } from '@/lib/statusTone'
-import { statusLabel as prospectStatusLabel } from '@/lib/domain/prospectStatus'
+import ProspectStageBadge from './ProspectStageBadge'
+import { ProspectStageMenuItems } from './ProspectStageMenu'
+import { useMoveProspectStage } from './useMoveProspectStage'
 import { ProspectSourceBadge } from './ProspectSourceBadge'
-import { useUpdateProspect, PROSPECT_STATUSES } from '@/api/prospects'
 
 
 export function ProspectCard({ prospect, onClick, onEdit, onDelete }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const updateProspect = useUpdateProspect()
-
-  async function handleStatusChange(newStatus) {
-    if (newStatus === prospect.status) return
-    try {
-      await updateProspect.mutateAsync({
-        id: prospect.id,
-        status: newStatus,
-        _prevStatus: prospect.status,
-      })
-      toast.success(`Status updated to ${prospectStatusLabel(newStatus)}`)
-    } catch (err) {
-      toast.error(err.message || 'Failed to update status')
-    }
-  }
+  const moveStage = useMoveProspectStage(prospect)
 
   return (
     <Card
@@ -44,9 +27,9 @@ export function ProspectCard({ prospect, onClick, onEdit, onDelete }) {
     >
       <CardContent className="p-6 flex flex-col gap-4">
 
-        {/* Top: status badge + source badge + actions menu */}
+        {/* Top: Stage badge + source badge + actions menu */}
         <div className="flex items-center gap-2">
-          <StatusBadge entity="prospect" status={prospect.status} />
+          <ProspectStageBadge stage={prospect.stage} />
           <ProspectSourceBadge source={prospect.source} />
 
           {/* Actions menu — pushed to far right */}
@@ -70,28 +53,7 @@ export function ProspectCard({ prospect, onClick, onEdit, onDelete }) {
 
               <DropdownMenuContent align="end" className="w-48" onClick={(e) => e.stopPropagation()}>
 
-                {/* Status options */}
-                <DropdownMenuLabel className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider px-2 py-1">
-                  Set Status
-                </DropdownMenuLabel>
-                {PROSPECT_STATUSES.map((s) => (
-                  <DropdownMenuItem
-                    key={s.value}
-                    onClick={() => handleStatusChange(s.value)}
-                    className="gap-2.5"
-                  >
-                    <span
-                      className={cn(
-                        'size-3 rounded-[3px] shrink-0',
-                        statusTone('prospect', s.value).dot
-                      )}
-                    />
-                    <span className="flex-1">{s.label}</span>
-                    {prospect.status === s.value && (
-                      <Check className="size-3 text-muted-foreground shrink-0" />
-                    )}
-                  </DropdownMenuItem>
-                ))}
+                <ProspectStageMenuItems current={prospect.stage} onPick={moveStage} />
 
                 <DropdownMenuSeparator />
 

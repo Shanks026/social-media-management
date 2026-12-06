@@ -1,4 +1,4 @@
-// Workspace Vocabularies (ADR 0014; terms in GLOSSARY.md): the six lists each
+// Workspace Vocabularies (ADR 0014; terms in GLOSSARY.md): the seven lists each
 // workspace edits, and pure helpers over a workspace's values. No JSX
 // (ADR 0006). The Vocabulary names mirror the vocabulary_values_vocabulary_check
 // CHECK; the Anchors mirror vocabulary_values_anchor_check.
@@ -6,6 +6,9 @@
 // colors: whether the list shows as coloured badges.
 // anchors: the fixed meanings a value must take, in display order.
 // confidential: whether values carry the confidential-by-default setting.
+// addTo: the Anchors workspaces may add values to (default: all of them).
+// lockSystem: System values keep their place (no drag), as Prospect stages'
+//   do; the database refuses an order that breaks the sections (#313).
 export const VOCABULARIES = [
   { name: 'finance_category', label: 'Finance categories', anchors: ['income', 'expense'], colors: false, confidential: false },
   { name: 'document_category', label: 'Document categories', anchors: [], colors: false, confidential: true },
@@ -13,11 +16,27 @@ export const VOCABULARIES = [
   { name: 'industry', label: 'Industries', anchors: [], colors: true, confidential: false },
   { name: 'client_tier', label: 'Client tiers', anchors: [], colors: true, confidential: false },
   { name: 'prospect_source', label: 'Prospect sources', anchors: [], colors: false, confidential: false },
+  {
+    name: 'prospect_stage',
+    label: 'Prospect stages',
+    anchors: ['open', 'proposal', 'won', 'lost'],
+    colors: true,
+    confidential: false,
+    addTo: ['open', 'proposal'],
+    lockSystem: true,
+  },
 ]
 
 export const VOCABULARY_NAMES = VOCABULARIES.map((v) => v.name)
 
-export const ANCHOR_LABELS = { income: 'Income', expense: 'Expense' }
+export const ANCHOR_LABELS = {
+  income: 'Income',
+  expense: 'Expense',
+  open: 'Open',
+  proposal: 'In proposal',
+  won: 'Won',
+  lost: 'Lost',
+}
 
 // Badge tone families (src/lib/statusTone.js); mirrors vocabulary_values_color_check.
 export const VOCABULARY_COLORS = [
@@ -53,6 +72,16 @@ export function buildVocabularies(rows = []) {
     find,
     label: (name, key) => (key == null || key === '' ? '' : find(name, key)?.label ?? String(key)),
   }
+}
+
+/** Whether a workspace may add values to this Anchor of the Vocabulary. */
+export function canAddTo(meta, anchor) {
+  return !meta?.addTo || meta.addTo.includes(anchor)
+}
+
+/** Whether a value can be dragged to another place in its section. */
+export function canMoveValue(meta, value) {
+  return !(meta?.lockSystem && value?.is_system)
 }
 
 /** The Internal industry and tier keep their Label (the database refuses a rename). */

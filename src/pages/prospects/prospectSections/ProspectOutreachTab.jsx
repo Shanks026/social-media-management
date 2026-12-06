@@ -24,7 +24,7 @@ import {
   useDeleteActivity,
   ACTIVITY_TYPES,
 } from '@/api/prospectActivities'
-import StatusBadge from '@/components/StatusBadge'
+import ProspectStageBadge from '@/components/prospects/ProspectStageBadge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -294,11 +294,11 @@ function OutreachEntry({ activity, onDelete }) {
   )
 }
 
-// ── Status activity entry ─────────────────────────────────────────────────────
+// ── Stage change entry ─────────────────────────────────────────────────────
 
-function StatusEntry({ activity }) {
-  const fromStatus = activity.metadata?.from_status
-  const toStatus = activity.metadata?.to_status
+function StageEntry({ activity }) {
+  const fromStage = activity.metadata?.from_status
+  const toStage = activity.metadata?.to_status
 
   const d = new Date(activity.occurred_at)
   const dateStr = format(d, 'MMM d, yyyy · h:mm a')
@@ -311,9 +311,9 @@ function StatusEntry({ activity }) {
       <div className="flex-1 min-w-0 rounded-xl border border-border/70 bg-card p-3.5 mb-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {fromStatus && <StatusBadge entity="prospect" status={fromStatus} />}
+            {fromStage && <ProspectStageBadge stage={fromStage} />}
             <ArrowRight className="size-3 text-muted-foreground shrink-0" />
-            {toStatus && <StatusBadge entity="prospect" status={toStatus} />}
+            {toStage && <ProspectStageBadge stage={toStage} />}
           </div>
           <span className="text-[11px] text-muted-foreground shrink-0">{timeAgo}</span>
         </div>
@@ -437,7 +437,7 @@ export default function ProspectOutreachTab({ prospectId }) {
         ) : (
           <div>
             {statusChanges.map((activity) => (
-              <StatusEntry key={activity.id} activity={activity} />
+              <StageEntry key={activity.id} activity={activity} />
             ))}
           </div>
         )}

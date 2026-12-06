@@ -79,11 +79,11 @@ export const GUIDES = [
     sections: [
       {
         heading: 'Adding Prospects',
-        body: 'You can add prospects individually using the Add Prospect button, which opens a form to capture their name, contact details, source, and initial status. If you are importing from a tool like Apollo or Google Maps, use the CSV Import option to bulk-add prospects in one go.',
+        body: 'You can add prospects individually using the Add Prospect button, which opens a form to capture their name, contact details, and source; it starts in your first open stage. If you are importing from a tool like Apollo or Google Maps, use the CSV Import option to bulk-add prospects in one go.',
       },
       {
         heading: 'Tracking Status',
-        body: 'Each prospect moves through a set of statuses: New, Contacted, Follow-Up, Discovery Call, Proposal Sent, Proposal Accepted, Contract Sent, Won, and Lost. You update the status from the prospect detail page using the dropdown at the top. The main prospects list has tabs that filter by status so you can focus on the right stage of your pipeline.',
+        body: 'Each prospect moves through your pipeline stages. Every workspace starts with New, Contacted, Follow-up, Discovery call, Proposal sent, Changes requested, Proposal accepted, Contract sent, Won and Lost; Owners and Admins rename, recolour, add and reorder them in Settings → Lists. You move a prospect from the stage dropdown at the top of its page, and sending a proposal moves it along for you. The main prospects list filters by stage so you can focus on one step of your pipeline.',
       },
       {
         heading: 'Scheduling Follow-Ups',

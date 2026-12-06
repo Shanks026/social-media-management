@@ -33,6 +33,8 @@ import {
   ANCHOR_LABELS,
   vocabularyMeta,
   canRenameValue,
+  canAddTo,
+  canMoveValue,
   moveId,
 } from '@/lib/domain/vocabularies'
 import { toneClasses } from '@/lib/statusTone'
@@ -166,13 +168,20 @@ function ValueGroup({ title, vocabulary, anchor, values, meta, canEdit, usage })
       <GroupFrame
         title={title}
         id={`${vocabulary}-${anchor ?? 'all'}`}
-        footer={canEdit && <AddValueForm vocabulary={vocabulary} anchor={anchor} title={title} />}
+        footer={canEdit && canAddTo(meta, anchor) && <AddValueForm vocabulary={vocabulary} anchor={anchor} title={title} />}
       >
         {values.length === 0 && (
           <li className="px-3 py-2 text-sm text-muted-foreground">No values yet.</li>
         )}
-        {values.map((value) => (
-          <SortableValueRow key={value.id} value={value} meta={meta} canEdit={canEdit} usage={usage} />
+        {values.map((value, index) => (
+          <SortableValueRow
+            key={value.id}
+            value={value}
+            meta={meta}
+            canEdit={canEdit}
+            usage={usage}
+            acceptsDrop={!leadsLocked(values, index, meta)}
+          />
         ))}
       </GroupFrame>
     </DndContext>
@@ -214,11 +223,22 @@ function AddValueForm({ vocabulary, anchor, title }) {
   )
 }
 
+// Locked values at the top of a section (Proposal sent) stay first: nothing
+// can be dropped onto them.
+function leadsLocked(values, index, meta) {
+  return values.slice(0, index + 1).every((v) => !canMoveValue(meta, v))
+}
+
 // A row inside a group's DndContext: drag by its handle, drop on another row.
-function SortableValueRow({ value, canEdit, ...props }) {
-  const drag = useDraggable({ id: value.id, disabled: !canEdit })
-  const drop = useDroppable({ id: value.id })
-  return <ValueRow value={value} canEdit={canEdit} drag={drag} drop={drop} {...props} />
+// A locked System value (Prospect stages) has no handle; one leading its
+// section takes no drops either.
+function SortableValueRow({ value, canEdit, meta, acceptsDrop = true, ...props }) {
+  const movable = canMoveValue(meta, value)
+  const drag = useDraggable({ id: value.id, disabled: !canEdit || !movable })
+  const drop = useDroppable({ id: value.id, disabled: !acceptsDrop })
+  return (
+    <ValueRow value={value} canEdit={canEdit} meta={meta} drag={movable ? drag : undefined} drop={drop} {...props} />
+  )
 }
 
 function ValueRow({ value, meta, canEdit, usage, drag, drop }) {
