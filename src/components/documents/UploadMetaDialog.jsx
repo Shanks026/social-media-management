@@ -1,9 +1,8 @@
 import { formatFileSize } from '@/lib/format'
-import { useEffect, useMemo } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { CONFIDENTIAL_DEFAULT_CATEGORIES } from '@/lib/permissions'
 import {
   Dialog,
   DialogContent,
@@ -56,6 +55,8 @@ import {
 import { cn } from '@/lib/utils'
 import { useClients } from '@/api/clients'
 import { useProspects } from '@/api/prospects'
+import { useVocabularies } from '@/api/vocabularies'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import DocumentUploadZone from './DocumentUploadZone'
 import { ClientLogo } from '@/components/ClientLogo'
 
@@ -141,28 +142,13 @@ function StepDot({ number, label, state }) {
   )
 }
 
-// ── Exports ────────────────────────────────────────────────────────────────
-
-export const DOCUMENT_CATEGORIES = [
-  'Contract',
-  'NDA',
-  'Brand Guidelines',
-  'Creative Brief',
-  'Brand Assets',
-  'Meeting Notes',
-  'Invoice / Finance',
-  'SOP',
-  'Other',
-]
-
-export const PROSPECT_DOCUMENT_CATEGORIES = [
-  'Pitch Deck',
-  'Case Study',
-  'NDA',
-  'Discovery Notes',
-  'Contract',
-  'Other',
-]
+// A new document starts in Other while the workspace keeps it, else in its
+// first category (#305). The picker offers the workspace's document
+// categories, one list for Clients and Prospects.
+function startingCategory(vocabularies) {
+  const active = vocabularies?.active('document_category') ?? []
+  return (active.find((v) => v.key === 'other') ?? active[0]) ?? null
+}
 
 /**
  * Props:
@@ -171,6 +157,7 @@ export const PROSPECT_DOCUMENT_CATEGORIES = [
  *   file               — File object or null (null = step 1)
  *   onFileSelected     — (file: File | null) => void — null clears back to step 1
  *   onConfirm          — async ({ displayName, category, clientId, notes }) => void
+ *                        (category is a document_category Key)
  *   uploadProgress     — 0–100 or null
  *   showClientSelector — shows client/prospect dropdown (global documents page)
  *   defaultClientId    — pre-selected value e.g. "client:uuid"
@@ -184,7 +171,6 @@ export default function UploadMetaDialog({
   uploadProgress,
   showClientSelector = false,
   defaultClientId,
-  categories = DOCUMENT_CATEGORIES,
 }) {
   const isUploading = uploadProgress !== null && uploadProgress !== undefined
   const step = file ? 2 : 1
@@ -194,6 +180,13 @@ export default function UploadMetaDialog({
   const realClients = clientsData?.realClients ?? []
   const { data: prospectsData } = useProspects()
   const prospects = prospectsData ?? []
+  const { data: vocabularies } = useVocabularies()
+  // A category confidential by default pre-ticks Confidential; it stays changeable.
+  const confidentialByDefault = (key) =>
+    !!vocabularies?.find('document_category', key)?.confidential_by_default
+  const start = startingCategory(vocabularies)
+  const startKey = start?.key ?? ''
+  const startConfidential = !!start?.confidential_by_default
 
   const defaultLinkTarget = defaultClientId ?? ''
 
@@ -211,49 +204,30 @@ export default function UploadMetaDialog({
     resolver: zodResolver(schema),
     defaultValues: {
       displayName: '',
-      category: DOCUMENT_CATEGORIES.at(-1) ?? 'Other',
+      category: startKey,
       notes: '',
-      isConfidential: false,
+      isConfidential: startConfidential,
       ...(showClientSelector ? { linkTarget: defaultLinkTarget } : {}),
     },
   })
 
-  const linkTarget = useWatch({ control: form.control, name: 'linkTarget' })
-  const watchedCategory = useWatch({ control: form.control, name: 'category' })
-
-  // Auto-check confidential when category is a sensitive type
-  useEffect(() => {
-    if (CONFIDENTIAL_DEFAULT_CATEGORIES.includes(watchedCategory)) {
-      form.setValue('isConfidential', true)
-    }
-  }, [watchedCategory, form])
-
-  const activeCategories = useMemo(() => {
-    if (!showClientSelector) return categories
-    return linkTarget?.startsWith('prospect:')
-      ? PROSPECT_DOCUMENT_CATEGORIES
-      : DOCUMENT_CATEGORIES
-  }, [showClientSelector, linkTarget, categories])
-
-  useEffect(() => {
-    if (showClientSelector && linkTarget) {
-      form.setValue('category', activeCategories.at(-1) ?? 'Other')
-    }
-  }, [linkTarget, activeCategories, showClientSelector, form])
-
   useEffect(() => {
     if (file) {
       const nameWithoutExt = file.name.replace(/\.[^/.]+$/, '')
-      const defaultCat = activeCategories.at(-1) ?? 'Other'
       form.reset({
         displayName: nameWithoutExt,
-        category: defaultCat,
+        category: startKey,
         notes: '',
-        isConfidential: CONFIDENTIAL_DEFAULT_CATEGORIES.includes(defaultCat),
+        isConfidential: startConfidential,
         ...(showClientSelector ? { linkTarget: defaultLinkTarget } : {}),
       })
     }
-  }, [file, defaultLinkTarget, showClientSelector, form, activeCategories])
+  }, [file, defaultLinkTarget, showClientSelector, form, startKey, startConfidential])
+
+  function pickCategory(key, onChange) {
+    onChange(key)
+    if (confidentialByDefault(key)) form.setValue('isConfidential', true)
+  }
 
   async function handleSubmit({ linkTarget: lt, isConfidential, ...rest }) {
     let clientId, prospectId
@@ -416,22 +390,15 @@ export default function UploadMetaDialog({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Category</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                            disabled={isUploading}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select category" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {activeCategories.map((cat) => (
-                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormControl>
+                            <VocabularyPicker
+                              vocabulary="document_category"
+                              value={field.value}
+                              onValueChange={(key) => pickCategory(key, field.onChange)}
+                              placeholder="Select category"
+                              disabled={isUploading}
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}

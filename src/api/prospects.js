@@ -17,17 +17,9 @@ export { prospectKeys }
 // Select/tab options for Prospect stages, from the domain module (ADR 0006).
 export const PROSPECT_STATUSES = STATUSES.map((value) => ({ value, label: statusLabel(value) }))
 
-export const PROSPECT_SOURCES = [
-  { value: 'manual',         label: 'Manual Entry' },
-  { value: 'apollo',         label: 'Apollo' },
-  { value: 'apify',          label: 'Apify' },
-  { value: 'google_maps',    label: 'Google Maps' },
-  { value: 'referral',       label: 'Referral' },
-  { value: 'cold_outreach',  label: 'Cold Outreach' },
-  { value: 'instagram',      label: 'Instagram' },
-  { value: 'linkedin',       label: 'LinkedIn' },
-  { value: 'other',          label: 'Other' },
-]
+// Sources are the workspace's prospect_source Vocabulary (#308): read them
+// with useVocabularies() and pick with VocabularyPicker. The database refuses
+// a source outside the workspace's active values (not_allowed).
 
 // ─── Read ──────────────────────────────────────────────────────────────────────
 
