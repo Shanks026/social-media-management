@@ -68,6 +68,16 @@ describe('readRefusal', () => {
     )
   })
 
+  // #305: a record may only hold a Key its workspace's Vocabulary offers.
+  it('reads a Key the workspace’s Vocabulary does not offer', () => {
+    const r = readRefusal(refused('invalid_vocabulary_value', 'This document category is archived. Pick another one.'))
+    expect(r.key).toBe('invalid_vocabulary_value')
+    expect(r.message).toBe('This document category is archived. Pick another one.')
+    expect(readRefusal(refused('invalid_vocabulary_value')).message).toBe(
+      "That choice isn't in this workspace's list. Pick another one.",
+    )
+  })
+
   it('falls back to a plain message when a key comes without text', () => {
     expect(readRefusal(refused('invalid_transition')).message).toBe("This can't change from its current status.")
     expect(readRefusal(refused('not_allowed')).message).toBe("You don't have permission to do that.")
