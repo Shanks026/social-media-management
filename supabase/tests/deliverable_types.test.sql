@@ -124,13 +124,12 @@ SELECT pg_temp.expect_key(
        p_media_urls => '{}', p_platform => '{instagram}', p_deliverable_type => 'not_a_type')$q$,
   'vocabulary_value_invalid', 'a new Deliverable took an unknown type');
 DO $$
-DECLARE v_post uuid;
+DECLARE v_version uuid;
 BEGIN
-  v_post := public.create_post_draft_v3(
+  v_version := public.create_post_draft_v3(
     p_client_id => 'c1111111-1111-4111-8111-111111111111', p_title => 'T', p_content => 'C',
     p_media_urls => '{}', p_platform => '{instagram}', p_deliverable_type => 'carousel');
-  IF (SELECT pv.deliverable_type FROM posts p JOIN post_versions pv ON pv.id = p.current_version_id
-      WHERE p.id = v_post) IS DISTINCT FROM 'carousel' THEN
+  IF pg_temp.type_of(v_version) IS DISTINCT FROM 'carousel' THEN
     RAISE EXCEPTION 'FAIL: a new Deliverable did not keep its type';
   END IF;
 END $$;
