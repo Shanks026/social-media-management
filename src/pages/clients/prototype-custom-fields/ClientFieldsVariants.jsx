@@ -12,17 +12,15 @@ import { useVocabularyLabel } from '@/api/vocabularies'
 import TierBadge from '@/components/TierBadge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import OverviewTab from '../clientSections/OverviewTab'
 import { FieldDisplay, FieldInput, FieldTypeIcon, isEmpty } from './FieldValue'
+import { InlineValue, QuickAddField } from './CustomFieldsShared'
 import {
-  FIELD_TYPES, activeFields, addField, canDefine, canWrite, setRole, setValue, setValues, useProtoStore,
+  activeFields, canDefine, canWrite, ensureValues, setRole, setValues, useProtoStore,
 } from './store'
 
 export const CLIENT_VARIANTS = [
@@ -43,84 +41,10 @@ function useBuiltIns(client) {
   ]
 }
 
-/** Inline-edit cell: click to edit, commit on blur / Enter / pick. */
-function InlineValue({ field, value, recordId, writable, className }) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(value)
-  if (field.type === 'checkbox') {
-    return writable
-      ? <FieldInput field={field} value={value} onChange={() => {}} onCommit={(v) => setValue(recordId, field.key, v)} />
-      : <FieldDisplay field={field} value={value} />
-  }
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        disabled={!writable}
-        onClick={() => { setDraft(value); setEditing(true) }}
-        className={cn('w-full text-left rounded-md px-1.5 -mx-1.5 py-1 min-h-7 flex items-center', writable && 'hover:bg-muted/70 cursor-text', className)}
-      >
-        <FieldDisplay field={field} value={value} emptyLabel={writable ? 'Set a value…' : 'Empty'} />
-      </button>
-    )
-  }
-  const done = (v) => { setValue(recordId, field.key, v); setEditing(false) }
-  if (field.type === 'multi_select') {
-    return (
-      <div className="space-y-1.5 py-1">
-        <FieldInput field={field} value={draft} onChange={setDraft} />
-        <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => done(draft)}>Done</Button>
-      </div>
-    )
-  }
-  return <FieldInput field={field} value={draft} onChange={setDraft} onCommit={done} autoFocus className={className} />
-}
-
-/** "+ Add field" from the record: define a field without leaving the page. */
-function QuickAddField({ recordType, trigger }) {
-  const [open, setOpen] = useState(false)
-  const [label, setLabel] = useState('')
-  const [type, setType] = useState('text')
-  const [options, setOptions] = useState('')
-  const isSelect = type === 'single_select' || type === 'multi_select'
-  const submit = () => {
-    if (!label.trim()) return
-    addField({
-      record_type: recordType, label, type,
-      options: isSelect ? options.split(',').map((s) => s.trim()).filter(Boolean).map((l) => ({ label: l })) : [],
-    })
-    setLabel(''); setOptions(''); setType('text'); setOpen(false)
-  }
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="start" className="w-72 space-y-3">
-        <p className="text-sm font-medium">New Client field</p>
-        <Input autoFocus placeholder="Field name" value={label} onChange={(e) => setLabel(e.target.value)} className="h-8" />
-        <Select value={type} onValueChange={setType}>
-          <SelectTrigger className="h-8 w-full"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {FIELD_TYPES.map((t) => (
-              <SelectItem key={t.value} value={t.value}>
-                <FieldTypeIcon type={t.value} /> {t.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {isSelect && (
-          <Input placeholder="Options, comma separated" value={options} onChange={(e) => setOptions(e.target.value)} className="h-8" />
-        )}
-        <p className="text-xs text-muted-foreground">Every Client gets this field. Manage all fields in Settings → Fields.</p>
-        <div className="flex justify-end"><Button size="sm" onClick={submit}>Create field</Button></div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 // ─── A: Attio attribute panel ───────────────────────────────────────────────
 function VariantA({ client }) {
   const s = useProtoStore(client.id)
-  const values = s.values[String(client.id)] ?? {}
+  const values = ensureValues(s, 'client', client.id)
   const writable = canWrite(s)
   const builtIns = useBuiltIns(client)
   const fields = activeFields(s, 'client')
@@ -173,7 +97,7 @@ function VariantA({ client }) {
 // ─── B: About card + sheet form ─────────────────────────────────────────────
 function VariantB({ client }) {
   const s = useProtoStore(client.id)
-  const values = s.values[String(client.id)] ?? {}
+  const values = ensureValues(s, 'client', client.id)
   const writable = canWrite(s)
   const fields = activeFields(s, 'client')
   const [open, setOpen] = useState(false)
@@ -245,7 +169,7 @@ function VariantB({ client }) {
 // ─── C: pinned header strip + full details table ────────────────────────────
 function VariantC({ client }) {
   const s = useProtoStore(client.id)
-  const values = s.values[String(client.id)] ?? {}
+  const values = ensureValues(s, 'client', client.id)
   const writable = canWrite(s)
   const builtIns = useBuiltIns(client)
   const fields = activeFields(s, 'client')

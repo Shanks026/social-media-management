@@ -8,6 +8,9 @@ import { engagementText } from '@/lib/domain/clientEngagement'
 import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { ClientAvatar, NextPost, PipelineSummary, WorkflowBar } from './clientDisplay'
 import { workflowTotal } from '@/lib/domain/clientStatus'
+// PROTOTYPE (throwaway, branch prototype/custom-fields)
+import { useCustomFieldColumns } from './prototype-custom-fields/CustomFieldsShared'
+import { TablePrototypeChrome, useTableVariant } from './prototype-custom-fields/TablePrototypes'
 
 // Six columns, each answering one question about the Client: who, what is
 // moving, when the next post goes out, what field, what kind of deal,
@@ -73,8 +76,13 @@ const columnsFor = (money) => [
 /** The Clients list: one row per Client, opening its realm on click. */
 export default function ClientsTable({ clients, isLoading, onOpen }) {
   const { money } = useWorkspaceMoney()
-  const columns = useMemo(() => columnsFor(money), [money])
+  const base = useMemo(() => columnsFor(money), [money])
+  const variant = useTableVariant()
+  const extra = useCustomFieldColumns('client', variant)
+  const columns = import.meta.env.PROD ? base : [...base, ...extra]
   return (
+    <>
+    {!import.meta.env.PROD && <TablePrototypeChrome />}
     <CustomTable
       columns={columns}
       data={clients}
@@ -82,5 +90,6 @@ export default function ClientsTable({ clients, isLoading, onOpen }) {
       onRowClick={onOpen}
       emptyMessage="No clients match these filters."
     />
+    </>
   )
 }

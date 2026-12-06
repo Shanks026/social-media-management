@@ -73,6 +73,9 @@ import { useCommentCount } from '@/api/comments'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 
 import { ClientLogo } from '@/components/ClientLogo'
+// PROTOTYPE (throwaway, branch prototype/custom-fields)
+import { CustomFieldsList } from '@/pages/clients/prototype-custom-fields/CustomFieldsShared'
+import { ProtoStatePanel } from '@/pages/clients/prototype-custom-fields/ClientFieldsVariants'
 /**
  * Utility: Media Type Check
  */
@@ -930,6 +933,9 @@ export default function PostContent({
               )}
             </dl>
           </section>
+
+          {/* PROTOTYPE (throwaway, branch prototype/custom-fields) */}
+          {!import.meta.env.PROD && <><CustomFieldsList recordType="deliverable" recordId={post.actual_post_id} className="border-t pt-4" /><ProtoStatePanel /></>}
 
           <PostLinkedTasks postId={post.actual_post_id} className="border-t pt-4" />
 

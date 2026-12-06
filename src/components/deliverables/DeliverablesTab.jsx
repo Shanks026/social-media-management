@@ -41,6 +41,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+// PROTOTYPE (throwaway, branch prototype/custom-fields)
+import { useCustomFieldColumns } from '@/pages/clients/prototype-custom-fields/CustomFieldsShared'
+import { TablePrototypeChrome, useTableVariant } from '@/pages/clients/prototype-custom-fields/TablePrototypes'
 
 import { CustomTable } from '@/components/CustomTable'
 import { CalendarPostCard } from '@/pages/calendar/CalendarPostCard'
@@ -116,6 +119,8 @@ export function DeliverablesTab({ clientId = null }) {
 
   // View mode
   const [viewMode, setViewMode] = useState('card') // 'card' | 'table'
+  const protoVariant = useTableVariant()
+  const protoColumns = useCustomFieldColumns('deliverable', protoVariant)
 
   // Create post modal state
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false)
@@ -295,7 +300,9 @@ export function DeliverablesTab({ clientId = null }) {
     },
   ]
 
-  const tableColumns = scoped ? allColumns.filter((c) => c.header !== 'Client') : allColumns
+  const baseColumns = scoped ? allColumns.filter((c) => c.header !== 'Client') : allColumns
+  // PROTOTYPE (throwaway, branch prototype/custom-fields)
+  const tableColumns = import.meta.env.PROD ? baseColumns : [...baseColumns.slice(0, -1), ...protoColumns.slice(0, -1), baseColumns.at(-1), protoColumns.at(-1)]
 
   const handleRowClick = (item) => {
     navigate(`/clients/${item.client_id}/deliverables/${item.version_id}`)
@@ -490,12 +497,15 @@ export function DeliverablesTab({ clientId = null }) {
 
       {/* ── Content Area ─────────────── */}
       {viewMode === 'table' ? (
+        <>
+        {!import.meta.env.PROD && <TablePrototypeChrome />}
         <CustomTable
           columns={tableColumns}
           data={filteredPosts}
           isLoading={isLoading}
           onRowClick={handleRowClick}
         />
+        </>
       ) : (
         <>
           {isLoading ? (

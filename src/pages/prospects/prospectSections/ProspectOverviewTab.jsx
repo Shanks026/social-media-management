@@ -17,6 +17,9 @@ import {
 import { useVocabularies } from '@/api/vocabularies'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+// PROTOTYPE (throwaway, branch prototype/custom-fields)
+import { CustomFieldsList } from '@/pages/clients/prototype-custom-fields/CustomFieldsShared'
+import { ProtoStatePanel } from '@/pages/clients/prototype-custom-fields/ClientFieldsVariants'
 
 // ── InfoRow ───────────────────────────────────────────────────────────────────
 
@@ -195,6 +198,21 @@ export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
           />
         </div>
       </section>
+
+      {/* PROTOTYPE (throwaway, branch prototype/custom-fields) */}
+      {!import.meta.env.PROD && (
+        <>
+          <Separator className="opacity-50" />
+          <section className="space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-2xl font-normal tracking-tight bricolage">Details</h2>
+              <p className="text-sm text-muted-foreground font-normal">Fields your agency tracks for every Prospect.</p>
+            </div>
+            <CustomFieldsList recordType="prospect" recordId={prospect.id} title="" labelWidth={180} className="max-w-xl" />
+          </section>
+          <ProtoStatePanel />
+        </>
+      )}
 
       {/* ── Notes ────────────────────────────────────────────────────────── */}
       {prospect.notes && (

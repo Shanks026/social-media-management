@@ -61,6 +61,8 @@ import {
 } from '@/components/ui/empty'
 import { StatBar, StatCell } from '@/components/ui/stat-bar'
 import { cn } from '@/lib/utils'
+// PROTOTYPE (throwaway, branch prototype/custom-fields)
+import { ProspectsTablePrototype } from '@/pages/clients/prototype-custom-fields/TablePrototypes'
 
 const VIEW_KEY = 'prospects_view'
 
@@ -341,6 +343,8 @@ export default function ProspectsPage() {
             ))}
           </div>
 
+        ) : !import.meta.env.PROD ? (
+          <ProspectsTablePrototype prospects={filtered} />
         ) : (
 
           /* ── Table view ────────────────────────────────────────────── */
