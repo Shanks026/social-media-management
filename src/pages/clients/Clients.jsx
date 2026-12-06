@@ -32,6 +32,7 @@ import {
 import ClientCard from './ClientCard'
 import { ClientCardSkeleton } from './ClientCardSkeleton'
 import ClientsTable from './ClientsTable'
+import { AddColumnButton } from './prototype-custom-fields/CustomFieldsShared'
 import {
   SearchBar,
   UrgencyFilter,
@@ -226,7 +227,9 @@ export default function Clients() {
               },
             ]}
           />
-          <div className="ml-auto flex items-center overflow-hidden rounded-md border bg-background">
+          {/* PROTOTYPE (throwaway, branch prototype/custom-fields) */}
+          {!import.meta.env.PROD && view === 'table' && <div className="ml-auto"><AddColumnButton recordType="client" /></div>}
+          <div className={cn('flex items-center overflow-hidden rounded-md border bg-background', (import.meta.env.PROD || view !== 'table') && 'ml-auto')}>
             <Button
               variant="ghost"
               size="icon"

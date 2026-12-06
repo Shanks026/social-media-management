@@ -42,7 +42,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 // PROTOTYPE (throwaway, branch prototype/custom-fields)
-import { useCustomFieldColumns } from '@/pages/clients/prototype-custom-fields/CustomFieldsShared'
+import { AddColumnButton, useCustomFieldColumns } from '@/pages/clients/prototype-custom-fields/CustomFieldsShared'
 import { TablePrototypeChrome, useTableVariant } from '@/pages/clients/prototype-custom-fields/TablePrototypes'
 
 import { CustomTable } from '@/components/CustomTable'
@@ -302,7 +302,7 @@ export function DeliverablesTab({ clientId = null }) {
 
   const baseColumns = scoped ? allColumns.filter((c) => c.header !== 'Client') : allColumns
   // PROTOTYPE (throwaway, branch prototype/custom-fields)
-  const tableColumns = import.meta.env.PROD ? baseColumns : [...baseColumns.slice(0, -1), ...protoColumns.slice(0, -1), baseColumns.at(-1), protoColumns.at(-1)]
+  const tableColumns = import.meta.env.PROD ? baseColumns : [...baseColumns.slice(0, -1), ...protoColumns, baseColumns.at(-1)]
 
   const handleRowClick = (item) => {
     navigate(`/clients/${item.client_id}/deliverables/${item.version_id}`)
@@ -473,6 +473,7 @@ export function DeliverablesTab({ clientId = null }) {
           </SelectContent>
         </Select>
 
+        {!import.meta.env.PROD && viewMode === 'table' && <AddColumnButton recordType="deliverable" />}
         <div className="flex items-center overflow-hidden rounded-md border bg-background">
           <Button
             variant="ghost"

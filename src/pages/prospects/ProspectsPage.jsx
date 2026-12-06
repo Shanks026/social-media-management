@@ -63,6 +63,7 @@ import { StatBar, StatCell } from '@/components/ui/stat-bar'
 import { cn } from '@/lib/utils'
 // PROTOTYPE (throwaway, branch prototype/custom-fields)
 import { ProspectsTablePrototype } from '@/pages/clients/prototype-custom-fields/TablePrototypes'
+import { AddColumnButton } from '@/pages/clients/prototype-custom-fields/CustomFieldsShared'
 
 const VIEW_KEY = 'prospects_view'
 
@@ -263,7 +264,8 @@ export default function ProspectsPage() {
           )}
 
           {/* View toggle */}
-          <div className="ml-auto flex items-center border rounded-md overflow-hidden bg-background">
+          {!import.meta.env.PROD && view === 'table' && <div className="ml-auto"><AddColumnButton recordType="prospect" /></div>}
+          <div className={cn('flex items-center border rounded-md overflow-hidden bg-background', (import.meta.env.PROD || view !== 'table') && 'ml-auto')}>
             <Button
               variant="ghost"
               size="icon"
