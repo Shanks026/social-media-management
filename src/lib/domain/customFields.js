@@ -29,5 +29,9 @@ export const recordTypeMeta = (recordType) =>
 
 export const isSelectType = (type) => type === 'single_select' || type === 'multi_select'
 
+/** An empty value is never stored: null, '', false or []. */
+export const isEmptyValue = (value) =>
+  value == null || value === '' || value === false || (Array.isArray(value) && value.length === 0)
+
 /** A record type's active fields, in order. */
 export const activeFields = (fields = []) => fields.filter((f) => !f.is_archived)

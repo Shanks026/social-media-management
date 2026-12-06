@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Lock, MoreHorizontal, Plus, Tag, Trash2, Type } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Database, Lock, MoreHorizontal, Plus, Tag, Trash2, Type } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { usePermissions } from '@/api/usePermissions'
 import { useSubscription } from '@/api/useSubscription'
 import {
   useCustomFields,
+  useCustomFieldUsage,
   useArchiveCustomField,
   useRestoreCustomField,
   useDeleteCustomField,
@@ -54,6 +55,8 @@ export default function CustomFieldsSettings() {
   const [editing, setEditing] = useState(null)
 
   const { data: fields = [], isLoading, error } = useCustomFields(recordType)
+  const { data: usage } = useCustomFieldUsage()
+  const filledOn = (f) => usage?.count(f.id) ?? 0
   const archive = useArchiveCustomField({ onError: showError })
   const restore = useRestoreCustomField({ onError: showError })
   const remove = useDeleteCustomField({ onSuccess: () => toast.success('Field deleted'), onError: showError })
@@ -102,6 +105,13 @@ export default function CustomFieldsSettings() {
         </span>
       ),
     },
+    {
+      header: 'Filled on',
+      icon: Database,
+      width: '110px',
+      align: 'right',
+      render: (f) => (filledOn(f) > 0 ? filledOn(f) : null),
+    },
     ...(canEdit
       ? [{
           header: '',
@@ -131,10 +141,15 @@ export default function CustomFieldsSettings() {
                     <DropdownMenuItem onClick={() => archive.mutate(f.id)}>
                       <Archive className="mr-2 size-4" /> Archive
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => remove.mutate(f.id)} className="text-destructive focus:text-destructive">
-                      <Trash2 className="mr-2 size-4" /> Delete
-                    </DropdownMenuItem>
+                    {/* A field records hold is archived, not deleted (custom_field_in_use). */}
+                    {filledOn(f) === 0 && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => remove.mutate(f.id)} className="text-destructive focus:text-destructive">
+                          <Trash2 className="mr-2 size-4" /> Delete
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

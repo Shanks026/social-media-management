@@ -282,4 +282,5 @@ export const vocabularyKeys = {
 export const customFieldKeys = {
   all: ['customFields'],
   list: (workspaceId) => ['customFields', 'list', workspaceId],
+  usage: (workspaceId) => ['customFields', 'usage', workspaceId],
 }

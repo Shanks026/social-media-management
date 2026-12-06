@@ -8,7 +8,8 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { useApiMutation, refresh } from '@/api/mutation'
-import { customFieldKeys } from '@/api/queryKeys'
+import { customFieldKeys, clientKeys, prospectKeys, postKeys } from '@/api/queryKeys'
+import { isEmptyValue } from '@/lib/domain/customFields'
 
 export { customFieldKeys }
 
@@ -39,6 +40,24 @@ export function useCustomFields(recordType) {
     select: (rows) =>
       rows.filter((f) => f.record_type === recordType).sort((a, b) => a.position - b.position),
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** How many records hold each field: `data.count(fieldId)`. Settings offers delete only at 0. */
+export function useCustomFieldUsage({ enabled = true } = {}) {
+  const { workspaceUserId } = useAuth()
+  return useQuery({
+    queryKey: customFieldKeys.usage(workspaceUserId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_custom_field_usage')
+      if (error) throw error
+      return data ?? []
+    },
+    enabled: enabled && !!workspaceUserId,
+    select: (rows) => {
+      const counts = new Map(rows.map((r) => [r.field_id, Number(r.records)]))
+      return { count: (fieldId) => counts.get(fieldId) ?? 0 }
+    },
   })
 }
 
@@ -84,6 +103,22 @@ export async function deleteCustomField(id) {
   if (error) throw error
 }
 
+/**
+ * Sets one Custom field value of a record (an empty value clears it). The
+ * database checks the value and the record's own write rule (ADR 0009).
+ */
+export async function setCustomFieldValue({ recordType, recordId, key, value }) {
+  const { error } = await supabase.rpc('set_custom_field', {
+    p_record_type: recordType,
+    p_record_id: recordId,
+    p_key: key,
+    p_value: isEmptyValue(value) ? null : value,
+  })
+  if (error) throw error
+}
+
+const RECORD_KEYS = { client: clientKeys, prospect: prospectKeys, deliverable: postKeys }
+
 // ─── Mutation hooks ───────────────────────────────────────────────────────────
 
 const refreshFields = refresh(customFieldKeys.all)
@@ -95,3 +130,14 @@ export const useReorderCustomFields = (options) =>
 export const useArchiveCustomField = (options) => useApiMutation(archiveCustomField, refreshFields, options)
 export const useRestoreCustomField = (options) => useApiMutation(restoreCustomField, refreshFields, options)
 export const useDeleteCustomField = (options) => useApiMutation(deleteCustomField, refreshFields, options)
+
+/** Refreshes the record's domain (its lists and detail) and the field usage. */
+export const useSetCustomFieldValue = (options) =>
+  useApiMutation(
+    setCustomFieldValue,
+    (queryClient, _data, { recordType }) => {
+      queryClient.invalidateQueries({ queryKey: RECORD_KEYS[recordType].all })
+      queryClient.invalidateQueries({ queryKey: customFieldKeys.all })
+    },
+    options,
+  )

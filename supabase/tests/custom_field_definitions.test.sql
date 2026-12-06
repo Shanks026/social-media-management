@@ -38,6 +38,9 @@ BEGIN
 END $$;
 GRANT EXECUTE ON FUNCTION pg_temp.expect_key(text, text, text) TO authenticated;
 
+-- Start from no fields (a developer may have made some locally).
+DELETE FROM custom_field_definitions WHERE user_id = '11111111-1111-4111-8111-111111111111';
+
 CREATE FUNCTION pg_temp.field(p_type text, p_key text) RETURNS public.custom_field_definitions
 LANGUAGE sql AS $$
   SELECT * FROM public.custom_field_definitions

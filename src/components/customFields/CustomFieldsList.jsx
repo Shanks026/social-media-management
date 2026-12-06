@@ -1,0 +1,157 @@
+import { useRef, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
+
+import { useSetCustomFieldValue } from '@/api/customFields'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
+import { CustomFieldDialog } from './CustomFieldDialog'
+import { CustomFieldInput } from './CustomFieldInput'
+import { CustomFieldValue } from './CustomFieldValue'
+import { isEmptyValue } from '@/lib/domain/customFields'
+import { FieldTypeIcon } from './FieldTypeIcon'
+
+const showError = (err) => toast.error(err.message || 'Something went wrong')
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+/**
+ * One label-and-value row of a record's attributes, Attio style. The value
+ * column holds anything; Custom field rows pass an editable value.
+ */
+export function AttributeRow({ label, icon, hint, labelWidth = 124, children, labelTestId }) {
+  const text = <span className="truncate" data-testid={labelTestId}>{label}</span>
+  return (
+    <div
+      data-slot="attribute-row"
+      className="grid min-h-8 items-start gap-x-2 py-0.5"
+      style={{ gridTemplateColumns: `${labelWidth}px minmax(0, 1fr)` }}
+    >
+      <dt className="flex h-8 min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+        {icon}
+        {hint ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{text}</TooltipTrigger>
+            <TooltipContent>{hint}</TooltipContent>
+          </Tooltip>
+        ) : text}
+      </dt>
+      <dd className="flex min-h-8 min-w-0 items-center text-[13px] text-foreground">{children}</dd>
+    </div>
+  )
+}
+
+/**
+ * A Custom field value edited in place: click, change, Enter or click away
+ * to save that one value; Escape cancels. Checkboxes save on click. Read-only
+ * when `writable` is false.
+ */
+export function InlineCustomFieldValue({ field, value, recordType, recordId, writable, emptyHint = 'Set a value…', className }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(value)
+  const closed = useRef(false)
+  const save = useSetCustomFieldValue({ onError: showError })
+
+  const commit = (next) => {
+    if (closed.current) return
+    closed.current = true
+    setEditing(false)
+    if (!same(next, value) && !(isEmptyValue(next) && isEmptyValue(value))) {
+      save.mutate({ recordType, recordId, key: field.key, value: next })
+    }
+  }
+
+  if (field.type === 'checkbox') {
+    return writable ? (
+      <Checkbox
+        aria-label={field.label}
+        checked={!!value}
+        onClick={(e) => e.stopPropagation()}
+        onCheckedChange={(checked) => save.mutate({ recordType, recordId, key: field.key, value: checked === true })}
+      />
+    ) : (
+      <CustomFieldValue field={field} value={value} />
+    )
+  }
+
+  if (!writable) {
+    return <CustomFieldValue field={field} value={value} className={className} />
+  }
+
+  if (editing) {
+    return (
+      <CustomFieldInput
+        autoFocus
+        aria-label={field.label}
+        field={field}
+        value={draft}
+        onChange={setDraft}
+        onCommit={commit}
+        onCancel={() => {
+          closed.current = true
+          setEditing(false)
+        }}
+        onClick={(e) => e.stopPropagation()}
+        className="py-0.5"
+      />
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={`Edit ${field.label}`}
+      onClick={(e) => {
+        e.stopPropagation()
+        closed.current = false
+        setDraft(value)
+        setEditing(true)
+      }}
+      className={cn('-mx-1.5 flex min-h-7 w-[calc(100%+0.75rem)] min-w-0 items-center rounded-md px-1.5 text-left transition-colors hover:bg-muted/70', className)}
+    >
+      <CustomFieldValue field={field} value={value} empty={<span className="text-muted-foreground/70">{emptyHint}</span>} />
+    </button>
+  )
+}
+
+/**
+ * A record's active Custom fields as attribute rows, edited in place where
+ * the caller may write the record, with "+ Add field" for those who may
+ * define fields. `values` is the record's custom_fields object.
+ */
+export function CustomFieldsList({ recordType, recordId, fields, values = {}, writable, canDefine, labelWidth }) {
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <dl>
+        {fields.map((f) => (
+          <AttributeRow
+            key={f.id}
+            label={f.label}
+            labelTestId="custom-field-label"
+            hint={f.description}
+            icon={<FieldTypeIcon type={f.type} />}
+            labelWidth={labelWidth}
+          >
+            <InlineCustomFieldValue
+              field={f}
+              value={values?.[f.key]}
+              recordType={recordType}
+              recordId={recordId}
+              writable={writable}
+            />
+          </AttributeRow>
+        ))}
+      </dl>
+      {canDefine && (
+        <>
+          <Button variant="ghost" size="sm" className="-mx-2 mt-1 h-7 px-2 text-muted-foreground" onClick={() => setAdding(true)}>
+            <Plus className="size-3.5" /> Add field
+          </Button>
+          <CustomFieldDialog open={adding} onOpenChange={setAdding} recordType={recordType} />
+        </>
+      )}
+    </>
+  )
+}

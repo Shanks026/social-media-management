@@ -45,6 +45,7 @@ beforeEach(() => {
   Object.assign(auth, { user: { id: 'owner-uid' }, userRole: 'owner' })
   plan.custom_fields = true
   sb.answer('custom_field_definitions', 'select', { data: ROWS, error: null })
+  sb.answer('rpc.get_custom_field_usage', { data: [{ field_id: 'client:contract_value', records: 2 }], error: null })
 })
 
 function renderFields() {
@@ -118,6 +119,15 @@ describe('Settings → Fields, as the Owner', () => {
     renderFields()
     await userEvent.click(within(await rowOf('Contract value')).getByRole('button', { name: 'Move Contract value down' }))
     expect(sb.rpcs('reorder_custom_fields')[0].args).toEqual({ p_ids: ['client:renewal_date', 'client:contract_value'] })
+  })
+
+  it('says how many records hold each field, and offers only archive for a held one (#320)', async () => {
+    renderFields()
+    const held = await rowOf('Contract value')
+    expect(await within(held).findByText('2')).toBeInTheDocument()
+    await userEvent.click(within(held).getByRole('button', { name: 'Contract value actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Archive' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull()
   })
 
   it('archives and deletes a field from its menu', async () => {

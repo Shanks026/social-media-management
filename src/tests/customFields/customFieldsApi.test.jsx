@@ -33,8 +33,11 @@ import {
   useArchiveCustomField,
   useRestoreCustomField,
   useDeleteCustomField,
+  useCustomFieldUsage,
+  setCustomFieldValue,
+  useSetCustomFieldValue,
 } from '@/api/customFields'
-import { customFieldKeys } from '@/api/queryKeys'
+import { customFieldKeys, clientKeys } from '@/api/queryKeys'
 
 const field = (record_type, key, label, extra = {}) => ({
   id: `${record_type}:${key}`, record_type, key, label, type: 'text', description: null,
@@ -119,5 +122,34 @@ describe('what each change refreshes', () => {
     const { result, invalidated } = renderMutation(useHook)
     await result.current.mutateAsync(variables)
     expect(invalidated()).toContainEqual(customFieldKeys.all)
+  })
+})
+
+describe('values', () => {
+  it('sets one value of a record through set_custom_field', async () => {
+    await setCustomFieldValue({ recordType: 'client', recordId: 'c1', key: 'renewal_date', value: '2027-03-31' })
+    expect(sb.rpcs('set_custom_field')).toEqual([{
+      rpc: 'set_custom_field',
+      args: { p_record_type: 'client', p_record_id: 'c1', p_key: 'renewal_date', p_value: '2027-03-31' },
+    }])
+  })
+
+  it('sends null to clear a value', async () => {
+    await setCustomFieldValue({ recordType: 'client', recordId: 'c1', key: 'notes', value: '' })
+    expect(sb.rpcs('set_custom_field')[0].args.p_value).toBeNull()
+  })
+
+  it("refreshes the record's domain and the field usage", async () => {
+    const { result, invalidated } = renderMutation(useSetCustomFieldValue)
+    await result.current.mutateAsync({ recordType: 'client', recordId: 'c1', key: 'x', value: 1 })
+    expect(invalidated()).toEqual(expect.arrayContaining([clientKeys.all, customFieldKeys.all]))
+  })
+
+  it('reads how many records hold each field', async () => {
+    sb.answer('rpc.get_custom_field_usage', { data: [{ field_id: 'f1', records: 3 }], error: null })
+    const { result } = renderHook(() => useCustomFieldUsage(), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data.count('f1')).toBe(3)
+    expect(result.current.data.count('f2')).toBe(0)
   })
 })
