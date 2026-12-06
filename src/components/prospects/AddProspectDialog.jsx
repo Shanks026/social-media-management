@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 
-import { useCreateProspect, PROSPECT_SOURCES } from '@/api/prospects'
+import { useCreateProspect } from '@/api/prospects'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -249,20 +250,14 @@ export function AddProspectDialog({ open, onOpenChange }) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Source</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select source" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {PROSPECT_SOURCES.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            {s.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <VocabularyPicker
+                        vocabulary="prospect_source"
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select source"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

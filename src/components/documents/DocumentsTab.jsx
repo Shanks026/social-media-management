@@ -6,6 +6,7 @@ import { useSubscription } from '@/api/useSubscription'
 import { usePermissions } from '@/api/usePermissions'
 import { useClients } from '@/api/clients'
 import { useProspects } from '@/api/prospects'
+import { useVocabularies } from '@/api/vocabularies'
 import {
   Tooltip,
   TooltipTrigger,
@@ -41,10 +42,6 @@ import {
   EmptyMedia,
 } from '@/components/ui/empty'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
-import {
-  DOCUMENT_CATEGORIES,
-  PROSPECT_DOCUMENT_CATEGORIES,
-} from './UploadMetaDialog'
 import DocumentCard from './DocumentCard'
 import UploadMetaDialog from './UploadMetaDialog'
 import CollectionCard from './CollectionCard'
@@ -93,9 +90,9 @@ export default function DocumentsTab({ clientId, prospectId }) {
 
   // Collections belong to Clients, so a Prospect's list has only "All".
   const hasCollections = !targetProspectId
-  const categories = targetProspectId
-    ? PROSPECT_DOCUMENT_CATEGORIES
-    : DOCUMENT_CATEGORIES
+  // One list of categories for Client and Prospect documents (#305).
+  const { data: vocabularies } = useVocabularies()
+  const categories = vocabularies?.active('document_category') ?? []
 
   const requestedTab = searchParams.get('doc_tab') ?? 'all'
   const activeTab = hasCollections ? requestedTab : 'all'
@@ -133,11 +130,6 @@ export default function DocumentsTab({ clientId, prospectId }) {
     setSelectedStatus('ACTIVE')
     setSelectedCategory('all')
     setTarget('all')
-  }
-
-  function changeTarget(next) {
-    setTarget(next)
-    setSelectedCategory('all') // the category set may differ
   }
 
   // ── Data ───────────────────────────────────────────────────────────────────
@@ -409,9 +401,9 @@ export default function DocumentsTab({ clientId, prospectId }) {
       type: 'custom',
       active: target !== 'all',
       chip: targetName,
-      onClear: () => changeTarget('all'),
+      onClear: () => setTarget('all'),
       render: () => (
-        <Select value={target} onValueChange={changeTarget}>
+        <Select value={target} onValueChange={setTarget}>
           <SelectTrigger
             size="sm"
             aria-label="Client or prospect"
@@ -470,7 +462,7 @@ export default function DocumentsTab({ clientId, prospectId }) {
       onChange: setSelectedCategory,
       options: [
         { value: 'all', label: 'All categories' },
-        ...categories.map((cat) => ({ value: cat, label: cat })),
+        ...categories.map((cat) => ({ value: cat.key, label: cat.label })),
       ],
     },
   ].filter(Boolean)

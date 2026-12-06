@@ -68,13 +68,13 @@ describe('readRefusal', () => {
     )
   })
 
-  // #304: a record's Key must be an active value of its workspace's Vocabulary.
-  it('says why a Vocabulary Key was refused on a record', () => {
-    const r = readRefusal(refused('invalid_vocabulary_value', '"Paid Media" is archived. Pick another category.'))
+  // #305: a record may only hold a Key its workspace's Vocabulary offers.
+  it('reads a Key the workspace’s Vocabulary does not offer', () => {
+    const r = readRefusal(refused('invalid_vocabulary_value', 'This document category is archived. Pick another one.'))
     expect(r.key).toBe('invalid_vocabulary_value')
-    expect(r.message).toBe('"Paid Media" is archived. Pick another category.')
+    expect(r.message).toBe('This document category is archived. Pick another one.')
     expect(readRefusal(refused('invalid_vocabulary_value')).message).toBe(
-      "That value isn't available in this workspace. Pick another.",
+      "That choice isn't in this workspace's list. Pick another one.",
     )
   })
 

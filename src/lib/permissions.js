@@ -9,9 +9,6 @@ export const DOCUMENT_LEVELS = ['none', 'view', 'manage']
 
 export const MEMBER_DEFAULT_PERMISSIONS = { documents: 'view' }
 
-// Categories that auto-default to confidential on upload (see UploadMetaDialog)
-export const CONFIDENTIAL_DEFAULT_CATEGORIES = ['Contract', 'NDA', 'Invoice / Finance']
-
 /**
  * Derive a flat capability object from a user's system role + stored permissions.
  * This is the single source of truth — read by usePermissions() and AuthContext.

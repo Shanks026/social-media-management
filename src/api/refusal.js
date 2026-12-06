@@ -41,7 +41,7 @@ function messageFor(key, detail) {
     case 'vocabulary_value_in_use':
       return detail || 'Records still use this value. Archive it instead.'
     case 'invalid_vocabulary_value':
-      return detail || "That value isn't available in this workspace. Pick another."
+      return detail || "That choice isn't in this workspace's list. Pick another one."
     default:
       return detail
   }
