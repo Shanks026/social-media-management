@@ -47,7 +47,7 @@ The `!fk_constraint_name` syntax selects a specific FK when multiple FKs referen
 
 ## Refusals
 
-The database holds every business rule (ADR 0009). A refused rule calls `public.refuse(key, detail)`, never a bare `RAISE EXCEPTION 'English'`: SQLSTATE `P0001`, a stable key as the message, readable text as the detail. Keys are a public contract (MCP clients read them): `plan_limit:<clients|proposals|campaigns|seats|storage>`, `plan_feature:<flag>`, `plan_locked`, `not_allowed`, `invalid_transition` (from and to in the detail), `field_locked:<field>`, `vocabulary_value_in_use`, `invalid_vocabulary_value` (a record's Key its workspace's Vocabulary lacks, or an archived one newly picked). A new key needs a message in `src/api/refusal.js`.
+The database holds every business rule (ADR 0009). A refused rule calls `public.refuse(key, detail)`, never a bare `RAISE EXCEPTION 'English'`: SQLSTATE `P0001`, a stable key as the message, readable text as the detail. Keys are a public contract (MCP clients read them): `plan_limit:<clients|proposals|campaigns|seats|storage>`, `plan_feature:<flag>`, `plan_locked`, `not_allowed`, `invalid_transition` (from and to in the detail), `field_locked:<field>`, `vocabulary_value_in_use`, `invalid_vocabulary_value` (a record's Key its workspace's Vocabulary lacks, or an archived one newly picked), `invalid_custom_field_value` (a Custom field value of the wrong shape), `custom_field_in_use` (deleting a field records hold). A new key needs a message in `src/api/refusal.js`.
 
 A new table Members can write gets the lock trigger, so a Locked workspace can't write to it (#261): `CREATE TRIGGER refuse_when_locked BEFORE INSERT OR UPDATE OR DELETE ON public.<table> FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_when_locked();`. `supabase/tests/locked_workspace_writes.test.sql` fails when one is missing; a table that must stay writable while Locked goes on its allow-list with a reason. SQL tests check the key and the SQLSTATE, as `supabase/tests/refusal_keys.test.sql` does.
 
@@ -129,6 +129,18 @@ Signup creates all three rows. `supabase/tests/agency_split.test.sql` is the con
 - **Reorder through `reorder_vocabulary_values(ids)`**: one statement, the values keep the positions they held, so the order is checked on the result. Never reorder with one UPDATE per row.
 - **Column defaults are System values** (`other_income`, `other_expense`, document `other`, industry `other`, tier `basic`, source `manual`), so no workspace can archive the value a default writes.
 - `adopt_unknown_vocabulary_values(vocabulary)` (migrations only) turns stored text a Vocabulary doesn't know into values of its workspace's Vocabulary and rewrites the records to the Keys.
+
+## Custom fields
+
+`custom_field_definitions` holds every workspace's Custom fields (ADR 0014, spec #317): `user_id` (the workspace), `record_type` (CHECK `client`, `prospect`, `deliverable`, mirrored by `CUSTOM_FIELD_RECORD_TYPES` in `src/lib/domain/customFields.js`), `key`, `label`, `type` (CHECK of the nine types, mirrored by `CUSTOM_FIELD_TYPES`), `description`, `position`, `is_archived`. Unique on (workspace, record type, Key).
+
+- Insert without a `key`: the database makes it from the Label (`vocabulary_key_from_label`, de-duplicated per record type) and appends the field. Key, record type and type never change (`not_allowed`).
+- Owner/Admin write (`refuse_writes_unless_admin`), lock trigger, and the Plan trigger `refuse_without_plan_feature('custom_fields')`. Reads are never gated.
+- Reorder through `reorder_custom_fields(ids)`: one statement, within the positions the fields hold.
+- **Values live on the record** in `custom_fields jsonb NOT NULL DEFAULT '{}'` (field Key → value) on `clients`, `prospects` and `posts` (#320, #322; `posts` has no `user_id`, so the trigger finds a Deliverable's workspace through its Client). The `check_custom_fields(record_type)` trigger runs when the object changes: drops empty values (null, "", false, []), needs the Plan flag (`plan_feature:custom_fields`), refuses a new or changed Key that isn't an active field of the record's workspace and record type (`invalid_vocabulary_value`) and a value of the wrong shape (`invalid_custom_field_value`, from `custom_field_value_error(type, value)`). An untouched value of an archived field stays.
+- **Write one value with `set_custom_field(record_type, record_id, key, value)`** (INVOKER): it changes only that Key, so the record's RLS and write triggers decide who may fill it and two edits never overwrite each other. A new record type with Custom fields gets the column, the trigger, a branch in `set_custom_field` and one in `custom_field_usage`.
+- `get_custom_field_usage()` counts the records holding each field; deleting a held field is refused (`custom_field_in_use`), archive it instead.
+- **Select options are Vocabulary values** of `custom_field_option` with `custom_field_id` set (required for that Vocabulary only; the field must be a select of the same workspace; it never changes). Keys stay unique per workspace and Vocabulary, so an option's Key is unique across fields (`bold_2`); positions are per field. Owner/Admin and Plan-gated (`require_custom_fields` on `vocabulary_values` for this Vocabulary only). A single select holds an option Key, a multi select a non-empty array of distinct Keys; a newly picked option must be active (`invalid_vocabulary_value`). One a record holds can't be deleted (`vocabulary_value_in_use`, `custom_field_option_usage`); `get_custom_field_option_usage()` answers for the Settings editor.
 
 ## Views
 

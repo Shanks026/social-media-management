@@ -68,7 +68,9 @@ BEGIN
   IF v_defaults < 60 THEN RAISE EXCEPTION 'FAIL: only % default values', v_defaults; END IF;
 
   SELECT count(*) INTO v_short FROM public.agency_plan p
-  WHERE (SELECT count(*) FROM public.vocabulary_values v WHERE v.user_id = p.user_id) <> v_defaults;
+  -- Custom field options (#321) belong to fields, not to the defaults.
+  WHERE (SELECT count(*) FROM public.vocabulary_values v
+         WHERE v.user_id = p.user_id AND v.vocabulary <> 'custom_field_option') <> v_defaults;
   IF v_short > 0 THEN RAISE EXCEPTION 'FAIL: % workspaces lack the default Vocabularies', v_short; END IF;
 END $$;
 
@@ -107,7 +109,8 @@ END $$;
 -- Seeding twice changes nothing (the backfill can re-run).
 SELECT public.seed_default_vocabularies('11111111-1111-4111-8111-111111111111');
 DO $$ BEGIN
-  IF (SELECT count(*) FROM public.vocabulary_values WHERE user_id = '11111111-1111-4111-8111-111111111111')
+  IF (SELECT count(*) FROM public.vocabulary_values WHERE user_id = '11111111-1111-4111-8111-111111111111'
+        AND vocabulary <> 'custom_field_option')
      <> (SELECT count(*) FROM public.default_vocabulary_values()) THEN
     RAISE EXCEPTION 'FAIL: seeding twice duplicated values';
   END IF;

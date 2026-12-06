@@ -78,6 +78,17 @@ describe('readRefusal', () => {
     )
   })
 
+  it('reads a Custom field refusal (#320)', () => {
+    const shape = readRefusal(refused('invalid_custom_field_value', 'Posts per month needs a number.'))
+    expect(shape.key).toBe('invalid_custom_field_value')
+    expect(shape.message).toBe('Posts per month needs a number.')
+    expect(readRefusal(refused('invalid_custom_field_value')).message).toBe("That value doesn't fit this field.")
+    const held = readRefusal(refused('custom_field_in_use', 'Records still hold "Old id". Archive it instead.'))
+    expect(held.key).toBe('custom_field_in_use')
+    expect(held.message).toBe('Records still hold "Old id". Archive it instead.')
+    expect(readRefusal(refused('custom_field_in_use')).message).toBe('Records still hold values for this field. Archive it instead.')
+  })
+
   it('falls back to a plain message when a key comes without text', () => {
     expect(readRefusal(refused('invalid_transition')).message).toBe("This can't change from its current status.")
     expect(readRefusal(refused('not_allowed')).message).toBe("You don't have permission to do that.")

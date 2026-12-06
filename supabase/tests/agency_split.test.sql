@@ -318,8 +318,9 @@ BEGIN
   detail := admin.admin_get_client_detail(w);
   IF detail->>'agency_name' <> 'Northwind Social' OR detail->>'plan_name' <> 'velocity'
      OR detail->'current_storage_used' IS NULL OR NOT detail ? 'next_invoice_number'
-     -- 46: agency_profile gained currency and locale (#294).
-     OR (SELECT count(*) FROM jsonb_object_keys(detail)) <> 46 THEN
+     -- 46: agency_profile gained currency and locale (#294); 47: agency_plan
+     -- gained custom_fields (#319).
+     OR (SELECT count(*) FROM jsonb_object_keys(detail)) <> 47 THEN
     RAISE EXCEPTION 'FAIL: admin_get_client_detail lost the row shape: %', detail;
   END IF;
 

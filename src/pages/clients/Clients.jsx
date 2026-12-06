@@ -12,6 +12,9 @@ import { isNeedsAttention } from '@/lib/domain/clientStatus'
 import { useHeader } from '@/components/misc/header-context'
 import { useSubscription } from '../../api/useSubscription'
 import { usePermissions } from '@/api/usePermissions'
+import { useCustomFieldColumns } from '@/hooks/useCustomFieldColumns'
+import { AddColumnButton } from '@/components/customFields/AddColumnButton'
+import { customFieldTableColumns } from '@/components/customFields/customFieldTableColumns'
 
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -44,7 +47,16 @@ export default function Clients() {
   const { setHeader } = useHeader()
 
   const { data: subscription, isLoading: isSubLoading } = useSubscription()
-  const { canCreateClients } = usePermissions()
+  const { canCreateClients, isAdmin } = usePermissions()
+  // Custom field columns (#323): each person picks their own; Client writes
+  // are Owner/Admin, so they edit values in the cells on a Plan with them.
+  const customColumns = useCustomFieldColumns('client')
+  const canEditCustomFields = isAdmin && !!subscription?.custom_fields
+  const extraColumns = customFieldTableColumns({
+    fields: customColumns.shownFields,
+    recordType: 'client',
+    writable: canEditCustomFields,
+  })
 
   useEffect(() => {
     setHeader({
@@ -226,7 +238,11 @@ export default function Clients() {
               },
             ]}
           />
-          <div className="ml-auto flex items-center overflow-hidden rounded-md border bg-background">
+          <div className="ml-auto flex items-center gap-2">
+          {view === 'table' && (
+            <AddColumnButton recordType="client" columns={customColumns} canDefine={canEditCustomFields} defineLocked={isAdmin && !canEditCustomFields} />
+          )}
+          <div className="flex items-center overflow-hidden rounded-md border bg-background">
             <Button
               variant="ghost"
               size="icon"
@@ -245,6 +261,7 @@ export default function Clients() {
             >
               <LayoutGrid className="size-3.5" />
             </Button>
+          </div>
           </div>
         </Toolbar>
 
@@ -301,7 +318,7 @@ export default function Clients() {
                 ))}
           </div>
         ) : (
-          <ClientsTable clients={sortedClients} isLoading={isLoading} onOpen={handleOpenClient} />
+          <ClientsTable clients={sortedClients} isLoading={isLoading} onOpen={handleOpenClient} extraColumns={extraColumns} />
         )}
       </div>
 

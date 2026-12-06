@@ -73,6 +73,7 @@ import { useCommentCount } from '@/api/comments'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 
 import { ClientLogo } from '@/components/ClientLogo'
+import { RecordCustomFields } from '@/components/customFields/RecordCustomFields'
 /**
  * Utility: Media Type Check
  */
@@ -930,6 +931,17 @@ export default function PostContent({
               )}
             </dl>
           </section>
+
+          {/* The Deliverable's Custom fields (#322): any workspace user edits a
+              Deliverable, so anyone fills them on a Plan with Custom fields. */}
+          <RecordCustomFields
+            recordType="deliverable"
+            recordId={post.actual_post_id}
+            values={post.custom_fields}
+            canEditRecord
+            title="Custom fields"
+            className="border-t pt-4"
+          />
 
           <PostLinkedTasks postId={post.actual_post_id} className="border-t pt-4" />
 

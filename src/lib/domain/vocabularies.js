@@ -27,7 +27,11 @@ export const VOCABULARIES = [
   },
 ]
 
-export const VOCABULARY_NAMES = VOCABULARIES.map((v) => v.name)
+// Every name the database knows: the lists above, plus the options of select
+// Custom fields (#321), which are edited with their field in Settings → Fields,
+// not in the Lists tab.
+export const CUSTOM_FIELD_OPTION_VOCABULARY = 'custom_field_option'
+export const VOCABULARY_NAMES = [...VOCABULARIES.map((v) => v.name), CUSTOM_FIELD_OPTION_VOCABULARY]
 
 export const ANCHOR_LABELS = {
   income: 'Income',

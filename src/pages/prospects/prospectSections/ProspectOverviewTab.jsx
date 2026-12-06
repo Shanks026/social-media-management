@@ -17,6 +17,8 @@ import {
 import { useVocabularies } from '@/api/vocabularies'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { usePermissions } from '@/api/usePermissions'
+import { RecordCustomFields } from '@/components/customFields/RecordCustomFields'
 
 // ── InfoRow ───────────────────────────────────────────────────────────────────
 
@@ -41,6 +43,8 @@ function InfoRow({ icon: Icon, label, value }) {
 
 export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
   const { data: vocabularies } = useVocabularies()
+  // Prospects are Owner/Admin records (their RLS), so are their Custom fields.
+  const { isAdmin } = usePermissions()
   const industryLabel = prospect.industry
     ? (vocabularies?.label('industry', prospect.industry) ?? prospect.industry)
     : null
@@ -195,6 +199,17 @@ export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
           />
         </div>
       </section>
+
+      {/* ── Custom fields (#322) ─────────────────────────────────────────── */}
+      <RecordCustomFields
+        recordType="prospect"
+        recordId={prospect.id}
+        values={prospect.custom_fields}
+        canEditRecord={isAdmin}
+        title="Details"
+        labelWidth={180}
+        className="max-w-xl space-y-2 border-t border-border/50 pt-8"
+      />
 
       {/* ── Notes ────────────────────────────────────────────────────────── */}
       {prospect.notes && (

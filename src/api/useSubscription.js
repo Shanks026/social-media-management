@@ -170,6 +170,7 @@ export function useSubscription() {
         reports: sub.reports ?? false,
         campaigns: true,
         chat: sub.chat ?? false,
+        custom_fields: sub.custom_fields ?? false,
         // Stored per Workspace and enforced by the database (#254); null = unlimited.
         campaigns_limit: sub.campaigns_limit ?? null,
         proposals_limit: sub.proposals_limit ?? null,

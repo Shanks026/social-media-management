@@ -66,6 +66,7 @@ const PLAN = {
   campaigns_limit: null,
   reports: true,
   chat: true,
+  custom_fields: true,
   created_at: '2026-11-01T00:00:00Z',
   updated_at: '2026-11-01T00:00:00Z',
 }
@@ -188,6 +189,7 @@ const EXPECTED = {
   reports: true,
   campaigns: true,
   chat: true,
+  custom_fields: true,
   campaigns_limit: null,
   proposals_limit: null,
   client_count: 3,

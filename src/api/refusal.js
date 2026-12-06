@@ -17,9 +17,10 @@ const FEATURE_NAMES = {
   finance_recurring_invoices: 'Recurring invoices',
   finance_subscriptions: 'Recurring expenses',
   chat: 'Chat',
+  custom_fields: 'Custom fields',
 }
 
-const KEY = /^(plan_limit|plan_feature|field_locked):[a-z_]+$|^(plan_locked|not_allowed|invalid_transition|vocabulary_value_in_use|invalid_vocabulary_value)$/
+const KEY = /^(plan_limit|plan_feature|field_locked):[a-z_]+$|^(plan_locked|not_allowed|invalid_transition|vocabulary_value_in_use|invalid_vocabulary_value|invalid_custom_field_value|custom_field_in_use)$/
 
 function messageFor(key, detail) {
   const [kind, subject] = key.split(':')
@@ -42,6 +43,10 @@ function messageFor(key, detail) {
       return detail || 'Records still use this value. Archive it instead.'
     case 'invalid_vocabulary_value':
       return detail || "That choice isn't in this workspace's list. Pick another one."
+    case 'invalid_custom_field_value':
+      return detail || "That value doesn't fit this field."
+    case 'custom_field_in_use':
+      return detail || 'Records still hold values for this field. Archive it instead.'
     default:
       return detail
   }

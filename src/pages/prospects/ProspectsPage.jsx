@@ -1,17 +1,11 @@
-import { formatDate } from '@/lib/format'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Plus,
   Upload,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
   FileText,
-  CalendarClock,
   LayoutGrid,
   TableProperties,
-  ArrowUpRight,
   Users,
   TrendingUp,
   Trophy,
@@ -23,9 +17,13 @@ import { useProspects, useDeleteProspect } from '@/api/prospects'
 import { useVocabularies } from '@/api/vocabularies'
 import { ANCHOR_LABELS } from '@/lib/domain/vocabularies'
 import { countByAnchor, stageFilters } from '@/lib/domain/prospectStages'
-import ProspectStageBadge from '@/components/prospects/ProspectStageBadge'
-import { ProspectSourceBadge } from '@/components/prospects/ProspectSourceBadge'
 import { ProspectCard } from '@/components/prospects/ProspectCard'
+import ProspectsTable from '@/components/prospects/ProspectsTable'
+import { usePermissions } from '@/api/usePermissions'
+import { useSubscription } from '@/api/useSubscription'
+import { useCustomFieldColumns } from '@/hooks/useCustomFieldColumns'
+import { AddColumnButton } from '@/components/customFields/AddColumnButton'
+import { customFieldTableColumns } from '@/components/customFields/customFieldTableColumns'
 import { AddProspectDialog } from '@/components/prospects/AddProspectDialog'
 import { ImportProspectsDialog } from '@/components/prospects/ImportProspectsDialog'
 import EditProspectDialog from '@/components/prospects/EditProspectDialog'
@@ -34,13 +32,6 @@ import { PageHeader } from '@/components/ui/page-header'
 import { StatusSelect } from '@/components/StatusSelect'
 import { Toolbar, ToolbarSearch } from '@/components/ui/toolbar'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -112,13 +103,6 @@ function ProspectCardSkeleton() {
   )
 }
 
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-function isOverdue(dateStr) {
-  if (!dateStr) return false
-  return new Date(dateStr) < new Date()
-}
-
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function ProspectsPage() {
@@ -146,6 +130,17 @@ export default function ProspectsPage() {
   }
 
   const { data: prospects = [], isLoading } = useProspects({ search })
+  // Custom field columns (#324): each person picks their own; Prospects are
+  // Owner/Admin records, so they edit values in the cells.
+  const { isAdmin } = usePermissions()
+  const { data: sub } = useSubscription()
+  const customColumns = useCustomFieldColumns('prospect')
+  const canEditCustomFields = isAdmin && !!sub?.custom_fields
+  const extraColumns = customFieldTableColumns({
+    fields: customColumns.shownFields,
+    recordType: 'prospect',
+    writable: canEditCustomFields,
+  })
   const deleteProspect = useDeleteProspect()
   const { data: vocabularies } = useVocabularies()
   const stageOptions = stageFilters(vocabularies, prospects)
@@ -260,8 +255,12 @@ export default function ProspectsPage() {
             </Button>
           )}
 
-          {/* View toggle */}
-          <div className="ml-auto flex items-center border rounded-md overflow-hidden bg-background">
+          {/* View toggle, and Custom field columns in table view */}
+          <div className="ml-auto flex items-center gap-2">
+          {view === 'table' && (
+            <AddColumnButton recordType="prospect" columns={customColumns} canDefine={canEditCustomFields} defineLocked={isAdmin && !canEditCustomFields} />
+          )}
+          <div className="flex items-center border rounded-md overflow-hidden bg-background">
             <Button
               variant="ghost"
               size="icon"
@@ -280,6 +279,7 @@ export default function ProspectsPage() {
             >
               <TableProperties className="size-3.5" />
             </Button>
+          </div>
           </div>
         </Toolbar>
 
@@ -344,119 +344,7 @@ export default function ProspectsPage() {
         ) : (
 
           /* ── Table view ────────────────────────────────────────────── */
-          <div className="rounded-xl border border-border/50 overflow-hidden bg-card animate-in fade-in duration-300">
-            {/* Table header */}
-            <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-4 px-4 py-2.5 border-b border-border/50 bg-muted/30">
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-                Prospect
-              </span>
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider w-28">
-                Location
-              </span>
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider w-28">
-                Stage
-              </span>
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider w-20">
-                Source
-              </span>
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider w-28">
-                Follow-up
-              </span>
-              <span className="w-8" />
-            </div>
-
-            {/* Rows */}
-            {filtered.map((prospect) => {
-              const overdue = isOverdue(prospect.next_followup_at)
-              return (
-                <div
-                  key={prospect.id}
-                  onClick={() => navigate(`/prospects/${prospect.id}`)}
-                  className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-4 px-4 py-3.5 border-b border-border/40 last:border-b-0 hover:bg-muted/20 transition-colors group items-center cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
-                      {prospect.business_name}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">
-                      {[prospect.contact_name, prospect.email]
-                        .filter(Boolean)
-                        .join(' · ') || '—'}
-                    </p>
-                  </div>
-
-                  <span className="text-xs text-muted-foreground w-28 truncate">
-                    {prospect.location || '—'}
-                  </span>
-
-                  <div className="w-28 flex items-center gap-1.5">
-                    <ProspectStageBadge stage={prospect.stage} />
-                    {prospect.converted_client_id && (
-                      <span
-                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${prospect.converted_client_id}/overview`) }}
-                        className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400 cursor-pointer hover:bg-green-200 dark:hover:bg-green-900 transition-colors shrink-0"
-                      >
-                        Client <ArrowUpRight className="size-2.5" />
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="w-20">
-                    <ProspectSourceBadge source={prospect.source} />
-                  </div>
-
-                  <div className="w-28">
-                    {prospect.next_followup_at ? (
-                      <span
-                        className={cn(
-                          'text-xs flex items-center gap-1',
-                          overdue
-                            ? 'text-amber-600 dark:text-amber-400 font-medium'
-                            : 'text-muted-foreground'
-                        )}
-                      >
-                        {overdue && <CalendarClock className="size-3 shrink-0" />}
-                        {formatDate(prospect.next_followup_at)}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </div>
-
-                  <div
-                    className="w-8 flex justify-end"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <MoreHorizontal className="size-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => navigate(`/prospects/${prospect.id}`)}>
-                          <Pencil className="size-4 mr-2" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => setDeletingProspect(prospect)}
-                          className="text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="size-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <ProspectsTable prospects={filtered} onDelete={setDeletingProspect} extraColumns={extraColumns} />
         )}
       </div>
 

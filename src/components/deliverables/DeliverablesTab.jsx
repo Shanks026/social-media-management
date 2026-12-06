@@ -52,6 +52,10 @@ import { useClients } from '@/api/clients'
 import { useCampaigns } from '@/api/campaigns'
 import { useSubscription } from '@/api/useSubscription'
 import { useVocabularies } from '@/api/vocabularies'
+import { useCustomFieldColumns } from '@/hooks/useCustomFieldColumns'
+import { AddColumnButton } from '@/components/customFields/AddColumnButton'
+import { customFieldTableColumns } from '@/components/customFields/customFieldTableColumns'
+import { usePermissions } from '@/api/usePermissions'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 
 import { MediaThumb } from '@/components/deliverables/MediaThumb'
@@ -154,6 +158,12 @@ export function DeliverablesTab({ clientId = null }) {
   const { data: counts = {} } = usePostCounts({ clientId })
   const { data: clientsData } = useClients()
   const { data: sub } = useSubscription()
+  // Custom field columns (#324): any workspace user edits a Deliverable, so
+  // anyone edits its values in the cells on a Plan with Custom fields;
+  // Owners and Admins can make a new field.
+  const { isAdmin } = usePermissions()
+  const customColumns = useCustomFieldColumns('deliverable')
+  const canEditCustomFields = !!sub?.custom_fields
   const { data: allCampaigns = [] } = useCampaigns({ clientId: clientId ?? undefined })
   const { data: vocabularies } = useVocabularies()
 
@@ -295,7 +305,17 @@ export function DeliverablesTab({ clientId = null }) {
     },
   ]
 
-  const tableColumns = scoped ? allColumns.filter((c) => c.header !== 'Client') : allColumns
+  const builtInColumns = scoped ? allColumns.filter((c) => c.header !== 'Client') : allColumns
+  // Custom field columns go after the built-in ones, before the row menu.
+  const tableColumns = [
+    ...builtInColumns.slice(0, -1),
+    ...customFieldTableColumns({
+      fields: customColumns.shownFields,
+      recordType: 'deliverable',
+      writable: canEditCustomFields,
+    }),
+    builtInColumns.at(-1),
+  ]
 
   const handleRowClick = (item) => {
     navigate(`/clients/${item.client_id}/deliverables/${item.version_id}`)
@@ -466,6 +486,9 @@ export function DeliverablesTab({ clientId = null }) {
           </SelectContent>
         </Select>
 
+        {viewMode === 'table' && (
+          <AddColumnButton recordType="deliverable" columns={customColumns} canDefine={isAdmin && canEditCustomFields} defineLocked={isAdmin && !canEditCustomFields} />
+        )}
         <div className="flex items-center overflow-hidden rounded-md border bg-background">
           <Button
             variant="ghost"
