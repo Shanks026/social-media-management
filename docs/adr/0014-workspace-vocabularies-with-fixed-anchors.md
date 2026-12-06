@@ -15,6 +15,17 @@ The category lists agencies differ on become Vocabularies each workspace edits, 
 - **Owner and Admin edit Vocabularies and define Custom fields;** Members read them. Vocabularies are on every Plan; Custom fields are a Velocity-and-up plan flag enforced in the database.
 - **Defaults are seeded at signup** and backfilled for existing workspaces.
 
+## Prospect Stages
+
+Settled in the grilling for spec (b), 2026-12-06.
+
+- **Stages are the `prospect_stage` Vocabulary, and the column is renamed.** `prospects.status` becomes `prospects.stage`, holding lowercase Keys (`new`, `proposal_sent`) like every Vocabulary. This replaces ADR 0006's UPPER_SNAKE for Prospects: a Stage is no longer a fixed status, and the glossary avoids "Prospect status". The rename happens before MCP makes the column a public contract.
+- **Four sections, in a fixed order:** Open, In proposal, Won, Lost. The system Stages keep their order (Proposal sent → Changes requested → Proposal accepted → Won → Lost). An agency's own Stage is added to Open (before Proposal sent) or In proposal (between Proposal sent and Won) and takes that section's Anchor, `open` or `proposal`, for good. It can only be reordered within its section. Won and Lost stay last, with no agency Stages after them. The database refuses a reorder that breaks this (`not_allowed`).
+- **Proposal moves work by position.** Sending a Proposal moves a Prospect in an open Stage or in Changes requested to Proposal sent. A requested change moves it to Changes requested, and an acceptance to Proposal accepted, only if it sits before that Stage. A decline moves it to Lost unless it is already Won or Lost. A Prospect further along stays put.
+- **The database records every Stage change** in the Prospect's activity, whether manual or automatic, so no client can skip the history. People may still move a Prospect to any active Stage, backwards and to Won or Lost included.
+- **A new Prospect starts in the first active open Stage.** The column has no default (column defaults must be System values, and no open Stage is one), and a workspace can't archive its last active open Stage.
+- **Convert to Client** is offered for a Prospect in a won Stage that has no Client yet. Counts on the Prospects page go by Anchor (Open, In proposal, Won), not by named Stages.
+
 ## Custom fields
 
 Clients, Prospects and Deliverables get Custom fields: definitions per workspace and record type, values in one jsonb column per record checked by a trigger. Types: text, long text, number, money (in the Workspace currency), date, checkbox, URL, single select, multi select. Select options are Vocabulary values under the same rules. No field is required. Filling a value follows the record's own write rule (Client writes are Owner/Admin). Custom fields show in detail views only, never on public links. A field with stored values is archived, not deleted. We rejected runtime tables and an entity-attribute-value table: both would break RLS, the drift and RLS-performance tests, the query-key factories and stable MCP schemas.
