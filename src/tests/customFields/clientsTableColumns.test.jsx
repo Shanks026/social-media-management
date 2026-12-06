@@ -150,6 +150,16 @@ describe('Custom field columns on the Clients table', () => {
     expect(within(row).queryByRole('button', { name: /Edit Contract value/ })).toBeNull()
   })
 
+  it('shows "New field" locked to an Owner whose Plan lacks Custom fields', async () => {
+    plan.custom_fields = false
+    renderClients()
+    await screen.findByText('Acme Dental')
+    await userEvent.click(screen.getByRole('button', { name: 'Add column' }))
+    const item = await screen.findByRole('menuitem', { name: /New field/ })
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    expect(within(item).getByText('Velocity & Quantum', { exact: false })).toBeInTheDocument()
+  })
+
   it('keeps the button to the table view', async () => {
     renderClients()
     await screen.findByText('Acme Dental')

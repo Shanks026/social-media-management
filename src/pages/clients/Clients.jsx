@@ -55,7 +55,7 @@ export default function Clients() {
   const extraColumns = customFieldTableColumns({
     fields: customColumns.shownFields,
     recordType: 'client',
-    canWrite: () => canEditCustomFields,
+    writable: canEditCustomFields,
   })
 
   useEffect(() => {
@@ -240,7 +240,7 @@ export default function Clients() {
           />
           <div className="ml-auto flex items-center gap-2">
           {view === 'table' && (
-            <AddColumnButton recordType="client" columns={customColumns} canDefine={canEditCustomFields} />
+            <AddColumnButton recordType="client" columns={customColumns} canDefine={canEditCustomFields} defineLocked={isAdmin && !canEditCustomFields} />
           )}
           <div className="flex items-center overflow-hidden rounded-md border bg-background">
             <Button

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Lock, Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -14,9 +14,10 @@ import { FieldTypeIcon } from './FieldTypeIcon'
  * "+ Add column" for a list table's toolbar (#323): ticks the record type's
  * active Custom fields on and off as columns (`columns` from
  * useCustomFieldColumns), and, for those who may define fields, makes a new
- * field that shows as a column at once.
+ * field that shows as a column at once. `defineLocked`: an Owner or Admin
+ * whose Plan lacks Custom fields sees "New field" locked (lock, don't hide).
  */
-export function AddColumnButton({ recordType, columns, canDefine }) {
+export function AddColumnButton({ recordType, columns, canDefine, defineLocked }) {
   const [creating, setCreating] = useState(false)
   return (
     <>
@@ -49,6 +50,15 @@ export function AddColumnButton({ recordType, columns, canDefine }) {
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setCreating(true)}>
                 <Plus className="size-3.5" /> New field
+              </DropdownMenuItem>
+            </>
+          )}
+          {!canDefine && defineLocked && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled className="flex-col items-start gap-0.5">
+                <span className="flex items-center gap-2"><Plus className="size-3.5" /> New field <Lock size={12} /></span>
+                <span className="text-xs text-muted-foreground">Available on Velocity & Quantum</span>
               </DropdownMenuItem>
             </>
           )}

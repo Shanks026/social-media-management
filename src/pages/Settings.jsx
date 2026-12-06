@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useHeader } from '../components/misc/header-context'
-import { User, Building2, FileText, AlertTriangle, ListChecks, SlidersHorizontal } from 'lucide-react'
+import { User, Building2, FileText, AlertTriangle, ListChecks, SlidersHorizontal, Lock } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
+import { useSubscription } from '@/api/useSubscription'
 
 import ProfileSettings from './settings/ProfileSettings'
 import AgencySettings from './settings/AgencySettings'
@@ -20,6 +21,9 @@ export default function Settings() {
   const { setHeader } = useHeader()
   const { user, workspaceUserId } = useAuth()
   const { isAdmin } = usePermissions()
+  // Fields stays open to read; below Velocity its tab shows a lock (#317).
+  const { data: sub } = useSubscription()
+  const fieldsLocked = !!sub && !sub.custom_fields
   const isOwner = !!user?.id && user.id === workspaceUserId
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -67,7 +71,7 @@ export default function Settings() {
                 { value: 'profile', icon: User, label: 'Profile' },
                 ...(isAdmin ? [{ value: 'agency', icon: Building2, label: 'Agency' }] : []),
                 { value: 'lists', icon: ListChecks, label: 'Lists' },
-                { value: 'fields', icon: SlidersHorizontal, label: 'Fields' },
+                { value: 'fields', icon: SlidersHorizontal, label: 'Fields', locked: fieldsLocked },
                 ...(isOwner ? [{ value: 'invoice', icon: FileText, label: 'Invoice' }] : []),
                 ...(isOwner
                   ? [{ value: 'danger', icon: AlertTriangle, label: 'Danger Zone' }]
@@ -79,6 +83,7 @@ export default function Settings() {
                 >
                   <tab.icon className="size-3.5" />
                   {tab.label}
+                  {tab.locked && <Lock className="size-3 text-muted-foreground" aria-label="Available on Velocity & Quantum" />}
                 </TabsTrigger>
               ))}
             </TabsList>

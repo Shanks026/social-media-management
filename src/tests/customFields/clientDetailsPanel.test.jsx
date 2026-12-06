@@ -168,11 +168,21 @@ describe("a Client's Details panel", () => {
     expect(screen.queryByRole('button', { name: 'Add field' })).toBeNull()
   })
 
-  it('keeps values read-only on a Plan without Custom fields', async () => {
+  it('keeps values read-only, and "+ Add field" locked, on a Plan without Custom fields', async () => {
     plan.custom_fields = false
     renderPanel()
     expect(within(await rowOf('Contract value')).getByText('₹12,50,000')).toBeInTheDocument()
     expect(within(await rowOf('Contract value')).queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Add field' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add field' })).toBeDisabled()
+  })
+
+  it('says what a value needs and keeps editing instead of saving a wrong one', async () => {
+    const { toast } = await import('sonner')
+    renderPanel()
+    await userEvent.click(within(await rowOf('Brand guidelines')).getByRole('button', { name: /Brand guidelines/ }))
+    await userEvent.type(within(await rowOf('Brand guidelines')).getByRole('textbox'), 'brand.example.com{Enter}')
+    expect(setCalls()).toEqual([])
+    expect(toast.error).toHaveBeenCalledWith('Brand guidelines needs a link starting with http:// or https://.')
+    expect(within(await rowOf('Brand guidelines')).getByRole('textbox')).toBeInTheDocument()
   })
 })

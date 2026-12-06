@@ -312,7 +312,7 @@ export function DeliverablesTab({ clientId = null }) {
     ...customFieldTableColumns({
       fields: customColumns.shownFields,
       recordType: 'deliverable',
-      canWrite: () => canEditCustomFields,
+      writable: canEditCustomFields,
     }),
     builtInColumns.at(-1),
   ]
@@ -487,7 +487,7 @@ export function DeliverablesTab({ clientId = null }) {
         </Select>
 
         {viewMode === 'table' && (
-          <AddColumnButton recordType="deliverable" columns={customColumns} canDefine={isAdmin && canEditCustomFields} />
+          <AddColumnButton recordType="deliverable" columns={customColumns} canDefine={isAdmin && canEditCustomFields} defineLocked={isAdmin && !canEditCustomFields} />
         )}
         <div className="flex items-center overflow-hidden rounded-md border bg-background">
           <Button

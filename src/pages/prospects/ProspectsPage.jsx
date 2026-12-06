@@ -139,7 +139,7 @@ export default function ProspectsPage() {
   const extraColumns = customFieldTableColumns({
     fields: customColumns.shownFields,
     recordType: 'prospect',
-    canWrite: () => canEditCustomFields,
+    writable: canEditCustomFields,
   })
   const deleteProspect = useDeleteProspect()
   const { data: vocabularies } = useVocabularies()
@@ -258,7 +258,7 @@ export default function ProspectsPage() {
           {/* View toggle, and Custom field columns in table view */}
           <div className="ml-auto flex items-center gap-2">
           {view === 'table' && (
-            <AddColumnButton recordType="prospect" columns={customColumns} canDefine={canEditCustomFields} />
+            <AddColumnButton recordType="prospect" columns={customColumns} canDefine={canEditCustomFields} defineLocked={isAdmin && !canEditCustomFields} />
           )}
           <div className="flex items-center border rounded-md overflow-hidden bg-background">
             <Button

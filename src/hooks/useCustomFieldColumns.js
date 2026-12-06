@@ -16,7 +16,10 @@ export function useCustomFieldColumns(recordType) {
   const { user, workspaceUserId } = useAuth()
   const { data: fields = [] } = useCustomFields(recordType)
   const key = columnStorageKey({ userId: user?.id, workspaceId: workspaceUserId, recordType })
-  const [picked, setPicked] = useState(() => readColumnChoice(storage, key))
+  // Re-read the remembered choice when the person or workspace resolves.
+  const [choice, setChoice] = useState(() => ({ key, picked: readColumnChoice(storage, key) }))
+  if (choice.key !== key) setChoice({ key, picked: readColumnChoice(storage, key) })
+  const picked = choice.key === key ? choice.picked : readColumnChoice(storage, key)
 
   const active = useMemo(() => activeFields(fields), [fields])
   // A remembered Key counts only while its field is active.
@@ -27,10 +30,11 @@ export function useCustomFieldColumns(recordType) {
 
   const toggle = useCallback(
     (fieldKey, on) => {
-      setPicked((current) => {
-        const next = on ? [...current.filter((k) => k !== fieldKey), fieldKey] : current.filter((k) => k !== fieldKey)
+      setChoice((current) => {
+        const kept = current.picked.filter((k) => k !== fieldKey)
+        const next = on ? [...kept, fieldKey] : kept
         writeColumnChoice(storage, key, next)
-        return next
+        return { key, picked: next }
       })
     },
     [key],

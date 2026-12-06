@@ -206,6 +206,7 @@ export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
         recordId={prospect.id}
         values={prospect.custom_fields}
         canEditRecord={isAdmin}
+        title="Details"
         labelWidth={180}
         className="max-w-xl space-y-2 border-t border-border/50 pt-8"
       />

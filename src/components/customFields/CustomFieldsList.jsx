@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Lock, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { useSetCustomFieldValue } from '@/api/customFields'
@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { CustomFieldDialog } from './CustomFieldDialog'
 import { CustomFieldInput } from './CustomFieldInput'
 import { CustomFieldValue, OptionBadge } from './CustomFieldValue'
-import { isEmptyValue } from '@/lib/domain/customFields'
+import { customFieldValueError, isEmptyValue } from '@/lib/domain/customFields'
 import { FieldTypeIcon } from './FieldTypeIcon'
 
 const showError = (err) => toast.error(err.message || 'Something went wrong')
@@ -62,6 +62,12 @@ export function InlineCustomFieldValue({ field, value, recordType, recordId, wri
 
   const commit = (next) => {
     if (closed.current) return
+    // A wrong value says what it needs and stays in the editor.
+    const problem = customFieldValueError(field, next)
+    if (problem) {
+      toast.error(problem)
+      return
+    }
     closed.current = true
     setEditing(false)
     if (!same(next, value) && !(isEmptyValue(next) && isEmptyValue(value))) {
@@ -188,9 +194,10 @@ export function InlineCustomFieldValue({ field, value, recordType, recordId, wri
 /**
  * A record's active Custom fields as attribute rows, edited in place where
  * the caller may write the record, with "+ Add field" for those who may
- * define fields. `values` is the record's custom_fields object.
+ * define fields (`defineLocked` shows it locked when the Plan lacks Custom
+ * fields). `values` is the record's custom_fields object.
  */
-export function CustomFieldsList({ recordType, recordId, fields, values = {}, writable, canDefine, labelWidth }) {
+export function CustomFieldsList({ recordType, recordId, fields, values = {}, writable, canDefine, defineLocked, labelWidth }) {
   const [adding, setAdding] = useState(false)
   return (
     <>
@@ -221,6 +228,18 @@ export function CustomFieldsList({ recordType, recordId, fields, values = {}, wr
           </Button>
           <CustomFieldDialog open={adding} onOpenChange={setAdding} recordType={recordType} />
         </>
+      )}
+      {!canDefine && defineLocked && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-block">
+              <Button variant="ghost" size="sm" disabled className="-mx-2 mt-1 h-7 cursor-not-allowed px-2 text-muted-foreground opacity-50">
+                <Plus className="size-3.5" /> Add field <Lock size={12} />
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>Available on Velocity & Quantum</TooltipContent>
+        </Tooltip>
       )}
     </>
   )

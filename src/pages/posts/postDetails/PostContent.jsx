@@ -939,6 +939,7 @@ export default function PostContent({
             recordId={post.actual_post_id}
             values={post.custom_fields}
             canEditRecord
+            title="Custom fields"
             className="border-t pt-4"
           />
 

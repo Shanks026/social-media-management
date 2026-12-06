@@ -62,8 +62,9 @@ describe("a Prospect's Details", () => {
     return render(<Wrapper><ProspectOverviewTab prospect={prospect} onEdit={() => {}} onDelete={() => {}} /></Wrapper>)
   }
 
-  it("shows only the Prospect's fields, with their values", async () => {
+  it("shows only the Prospect's fields, with their values, under Details", async () => {
     renderProspect()
+    expect(await screen.findByRole('heading', { name: 'Details' })).toBeInTheDocument()
     expect(await within(await rowOf('Monthly budget')).findByText('₹80,000')).toBeInTheDocument()
     expect(await rowOf('Decision maker')).toBeInTheDocument()
     expect(screen.queryByText('Brief')).toBeNull()
@@ -102,6 +103,13 @@ describe("a Deliverable's Custom fields", () => {
   it('offers "+ Add field" to the Owner', async () => {
     renderDeliverable()
     expect(await screen.findByRole('button', { name: 'Add field' })).toBeInTheDocument()
+  })
+
+  it('shows "+ Add field" locked to an Owner whose Plan lacks Custom fields', async () => {
+    plan.custom_fields = false
+    renderDeliverable()
+    const button = await screen.findByRole('button', { name: /Add field/ })
+    expect(button).toBeDisabled()
   })
 
   it('shows nothing when the record type has no fields and the caller cannot add one', async () => {
