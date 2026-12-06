@@ -146,7 +146,7 @@ BEGIN
     FROM public.vocabulary_values v
     WHERE v.user_id = NEW.user_id AND v.vocabulary = 'prospect_stage'
       AND v.anchor = 'open' AND NOT v.is_archived
-    ORDER BY v.position
+    ORDER BY v.position, v.key
     LIMIT 1;
   END IF;
   RETURN NEW;

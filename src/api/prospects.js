@@ -148,17 +148,15 @@ export async function updateProspect({ id, ...fields }) {
   return data
 }
 
-function invalidateProspect(queryClient, prospectId) {
-  queryClient.invalidateQueries({ queryKey: prospectKeys.lists() })
-  queryClient.invalidateQueries({ queryKey: prospectKeys.detail(prospectId) })
+// A change to one Prospect refreshes every Prospect view and its history,
+// which the database may have written to (#314).
+function refreshProspect(queryClient, prospectId) {
+  queryClient.invalidateQueries({ queryKey: prospectKeys.all })
   queryClient.invalidateQueries({ queryKey: prospectActivityKeys.list(prospectId) })
 }
 
 export function useUpdateProspect(options) {
-  return useApiMutation(updateProspect, (queryClient, data) => {
-    queryClient.invalidateQueries({ queryKey: prospectKeys.all })
-    queryClient.invalidateQueries({ queryKey: prospectActivityKeys.list(data.id) })
-  }, options)
+  return useApiMutation(updateProspect, (queryClient, data) => refreshProspect(queryClient, data.id), options)
 }
 
 /** Link a Prospect to the Client it was converted into. */
@@ -171,12 +169,12 @@ export async function markProspectConverted({ prospectId, clientId }) {
   return { prospectId, clientId }
 }
 
-export function useMarkProspectConverted() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: markProspectConverted,
-    onSuccess: ({ prospectId }) => invalidateProspect(queryClient, prospectId),
-  })
+export function useMarkProspectConverted(options) {
+  return useApiMutation(
+    markProspectConverted,
+    (queryClient, { prospectId }) => refreshProspect(queryClient, prospectId),
+    options,
+  )
 }
 
 /**

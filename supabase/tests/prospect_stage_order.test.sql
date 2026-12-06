@@ -195,5 +195,21 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- ── A Locked workspace changes neither Stages nor Prospects ───────────────
+UPDATE agency_plan SET trial_ends_at = now() - interval '5 days'
+WHERE user_id = '11111111-1111-4111-8111-111111111111';
+SELECT pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect_key(
+  $q$UPDATE vocabulary_values SET label = 'Fresh' WHERE id = pg_temp.id_of('discovery_call')$q$,
+  'plan_locked', 'a Locked workspace renamed a Stage');
+SELECT pg_temp.expect_key(
+  $q$SELECT public.reorder_vocabulary_values(ARRAY[pg_temp.id_of('contract_sent'), pg_temp.id_of('proposal_accepted')])$q$,
+  'plan_locked', 'a Locked workspace reordered Stages');
+SELECT pg_temp.expect_key(
+  $q$UPDATE prospects SET stage = 'won' WHERE id = 'a3130000-0000-4000-8000-000000000002'$q$,
+  'plan_locked', 'a Locked workspace moved a Prospect');
+RESET ROLE;
+
 ROLLBACK;
 \echo 'prospect_stage_order: all assertions passed'

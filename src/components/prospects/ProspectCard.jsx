@@ -11,7 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import ProspectStageBadge from './ProspectStageBadge'
-import { ProspectStageMenuItems, useMoveProspectStage } from './ProspectStageMenu'
+import { ProspectStageMenuItems } from './ProspectStageMenu'
+import { useMoveProspectStage } from './useMoveProspectStage'
 import { ProspectSourceBadge } from './ProspectSourceBadge'
 
 

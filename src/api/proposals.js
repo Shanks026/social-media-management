@@ -279,8 +279,9 @@ export function useGenerateProposalToken() {
 /**
  * Marks a Proposal sent (first send, or a resend after the Client asked for
  * changes) through mark_proposal_sent (#281). In the same transaction the
- * database moves its linked Prospect to PROPOSAL_SENT when the Prospect is
- * still at an earlier stage, and logs the move. Owner/Admin only.
+ * database moves its linked Prospect to the proposal_sent Stage when it sits
+ * in an open Stage or in changes_requested, and records the move in its
+ * history (#314). Owner/Admin only.
  *
  * @returns {{ prospectId: string|null, advanced: boolean }}
  */

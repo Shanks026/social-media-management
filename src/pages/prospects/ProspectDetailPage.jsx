@@ -20,7 +20,8 @@ import { useVocabularies } from '@/api/vocabularies'
 import { useHeader } from '@/components/misc/header-context'
 import { toneClasses } from '@/lib/statusTone'
 import { canConvertToClient } from '@/lib/domain/prospectStages'
-import { ProspectStageMenuItems, useMoveProspectStage } from '@/components/prospects/ProspectStageMenu'
+import { ProspectStageMenuItems } from '@/components/prospects/ProspectStageMenu'
+import { useMoveProspectStage } from '@/components/prospects/useMoveProspectStage'
 import { ProspectSourceBadge } from '@/components/prospects/ProspectSourceBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -90,7 +91,7 @@ export default function ProspectDetailPage() {
   const moveStage = useMoveProspectStage(prospect)
   const { data: vocabularies } = useVocabularies()
   const stage = prospect ? vocabularies?.find('prospect_stage', prospect.stage) : null
-  const stageTone = toneClasses(stage?.color || 'slate')
+  const stageTone = toneClasses(stage?.color) ?? toneClasses('slate')
 
   const activeTab = searchParams.get('tab') || 'outreach'
 

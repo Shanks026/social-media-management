@@ -173,8 +173,15 @@ function ValueGroup({ title, vocabulary, anchor, values, meta, canEdit, usage })
         {values.length === 0 && (
           <li className="px-3 py-2 text-sm text-muted-foreground">No values yet.</li>
         )}
-        {values.map((value) => (
-          <SortableValueRow key={value.id} value={value} meta={meta} canEdit={canEdit} usage={usage} />
+        {values.map((value, index) => (
+          <SortableValueRow
+            key={value.id}
+            value={value}
+            meta={meta}
+            canEdit={canEdit}
+            usage={usage}
+            acceptsDrop={!leadsLocked(values, index, meta)}
+          />
         ))}
       </GroupFrame>
     </DndContext>
@@ -216,12 +223,19 @@ function AddValueForm({ vocabulary, anchor, title }) {
   )
 }
 
+// Locked values at the top of a section (Proposal sent) stay first: nothing
+// can be dropped onto them.
+function leadsLocked(values, index, meta) {
+  return values.slice(0, index + 1).every((v) => !canMoveValue(meta, v))
+}
+
 // A row inside a group's DndContext: drag by its handle, drop on another row.
-// A locked System value (Prospect stages) takes drops but has no handle.
-function SortableValueRow({ value, canEdit, meta, ...props }) {
+// A locked System value (Prospect stages) has no handle; one leading its
+// section takes no drops either.
+function SortableValueRow({ value, canEdit, meta, acceptsDrop = true, ...props }) {
   const movable = canMoveValue(meta, value)
   const drag = useDraggable({ id: value.id, disabled: !canEdit || !movable })
-  const drop = useDroppable({ id: value.id })
+  const drop = useDroppable({ id: value.id, disabled: !acceptsDrop })
   return (
     <ValueRow value={value} canEdit={canEdit} meta={meta} drag={movable ? drag : undefined} drop={drop} {...props} />
   )

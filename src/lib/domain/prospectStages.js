@@ -3,6 +3,8 @@
 // ./vocabularies.js). Screens read the pipeline by Anchor (open, proposal,
 // won, lost), never by a named Stage. No JSX (ADR 0006).
 
+import { vocabularyMeta } from './vocabularies'
+
 const VOCABULARY = 'prospect_stage'
 
 /** The Anchor of a Prospect's Stage, or null when the Stage is unknown. */
@@ -12,7 +14,7 @@ export function stageAnchor(vocabularies, stage) {
 
 /** How many Prospects sit in each Anchor's Stages: { open, proposal, won, lost }. */
 export function countByAnchor(prospects, vocabularies) {
-  const counts = { open: 0, proposal: 0, won: 0, lost: 0 }
+  const counts = Object.fromEntries(vocabularyMeta(VOCABULARY).anchors.map((a) => [a, 0]))
   for (const p of prospects) {
     const anchor = stageAnchor(vocabularies, p.stage)
     if (anchor in counts) counts[anchor] += 1

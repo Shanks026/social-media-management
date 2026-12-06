@@ -96,10 +96,12 @@ CREATE FUNCTION public.move_prospect_stage(p_prospect_id uuid, p_stage text, p_r
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+DECLARE
+  v_prev text := current_setting('tercero.prospect_stage_reason', true);
 BEGIN
   PERFORM set_config('tercero.prospect_stage_reason', p_reason::text, true);
   UPDATE public.prospects SET stage = p_stage, updated_at = now() WHERE id = p_prospect_id;
-  PERFORM set_config('tercero.prospect_stage_reason', '', true);
+  PERFORM set_config('tercero.prospect_stage_reason', coalesce(v_prev, ''), true);
 END;
 $function$;
 
