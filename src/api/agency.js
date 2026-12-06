@@ -109,9 +109,9 @@ export async function completeAgencyOnboarding(payload) {
     // The internal account is always stamped 'Internal' so it stays visually
     // separate from real clients; the user's real industry lives on
     // agency_profile.industry.
-    industry: 'Internal',
+    industry: 'internal',
     status: 'ACTIVE',
-    tier: 'INTERNAL',
+    tier: 'internal',
     is_internal: true,
     platforms: payload.platforms || [],
     social_links: payload.social_links || {},
@@ -243,7 +243,7 @@ export async function activateInternalWorkspace(brandingData) {
     user_id: workspaceUserId,
     name: brandingData.agency_name,
     logo_url: brandingData.logo_url,
-    industry: brandingData.industry,
+    industry: 'internal',
     platforms: brandingData.platforms,
     social_links: brandingData.social_links,
     email: brandingData.email || user.email,
@@ -253,7 +253,7 @@ export async function activateInternalWorkspace(brandingData) {
     address: brandingData.address,
     description: brandingData.description,
     status: 'ACTIVE',
-    tier: 'INTERNAL',
+    tier: 'internal',
     is_internal: true,
   }
 

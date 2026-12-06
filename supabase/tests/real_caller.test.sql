@@ -82,7 +82,7 @@ END $$;
 -- ── Invoice from a recurring template ─────────────────────────────────────
 INSERT INTO recurring_invoices (id, user_id, client_id, amount, category, description, billing_cycle, next_invoice_date, payment_terms)
 VALUES ('f1000000-0000-4000-8000-000000000181', '11111111-1111-4111-8111-111111111111',
-        'c1111111-1111-4111-8111-111111111111', 1000, 'Retainer', 'Monthly retainer', 'MONTHLY', CURRENT_DATE, 'Net 15');
+        'c1111111-1111-4111-8111-111111111111', 1000, 'retainer', 'Monthly retainer', 'MONTHLY', CURRENT_DATE, 'Net 15');
 
 -- The Member has no finance access; the outsider is another workspace.
 SELECT pg_temp.act_as('33333333-3333-4333-8333-333333333333');

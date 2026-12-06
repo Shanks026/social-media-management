@@ -57,20 +57,13 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   useDeleteDocument,
   useUpdateDocument,
   useArchiveDocument,
   getDocumentSignedUrl,
 } from '@/api/documents'
 import DocumentCategoryBadge from './DocumentCategoryBadge'
-import { DOCUMENT_CATEGORIES } from './UploadMetaDialog'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import { Lock, ShieldAlert } from 'lucide-react'
 import DocumentPreviewModal from './DocumentPreviewModal'
 import MoveToCollectionDialog from './MoveToCollectionDialog'
@@ -381,24 +374,15 @@ export default function DocumentCard({ doc, canManage = true }) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Category</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                      disabled={updateMutation.isPending}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select category" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {DOCUMENT_CATEGORIES.map((cat) => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <VocabularyPicker
+                        vocabulary="document_category"
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select category"
+                        disabled={updateMutation.isPending}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

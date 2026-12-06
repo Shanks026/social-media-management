@@ -20,8 +20,7 @@ import { useSubscription } from '@/api/useSubscription'
 import { fetchActiveCampaignsByClient } from '@/api/campaigns'
 import { cn } from '@/lib/utils'
 
-// Constants
-import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, AGENCY_INCOME_CATEGORIES } from '@/utils/constants'
+import VocabularyPicker from '@/components/VocabularyPicker'
 
 // UI Components
 import { Button } from '@/components/ui/button'
@@ -165,26 +164,6 @@ export function AddTransactionDialog({
     [clientId, internalAccount, clients],
   )
 
-  // Build available categories based on type + client
-  const activeCategories = useMemo(() => {
-    if (type === 'INCOME') {
-      // No client selected OR My Agency selected → agency-level income categories
-      // (both cases save to the internal account; categories should be consistent)
-      if (!clientId || isInternalClient) {
-        return AGENCY_INCOME_CATEGORIES
-      }
-      return INCOME_CATEGORIES
-    } else {
-      // For expenses: hide agency-overhead categories when recording against an external client
-      if (!isInternalClient && clientId) {
-        return EXPENSE_CATEGORIES.filter(
-          (cat) => !['Office / Rent', 'Taxes / Legal'].includes(cat),
-        )
-      }
-      return EXPENSE_CATEGORIES
-    }
-  }, [type, clientId, isInternalClient])
-
   // True when the chosen category requires an invoice instead of a direct ledger entry
   const isInvoiceRequired =
     !editingData && type === 'INCOME' && clientId && !isInternalClient
@@ -250,7 +229,11 @@ export function AddTransactionDialog({
                     className={cn('space-y-0', editingData && 'opacity-60')}
                   >
                     <Tabs
-                      onValueChange={field.onChange}
+                      onValueChange={(next) => {
+                        // A category belongs to one side: switching sides clears it.
+                        if (next !== field.value) form.setValue('category', '')
+                        field.onChange(next)
+                      }}
                       value={field.value}
                       className="w-full"
                     >
@@ -393,24 +376,16 @@ export function AddTransactionDialog({
                       <FormLabel>
                         Category <span className="text-destructive">*</span>
                       </FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        key={type}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Category" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {activeCategories.map((cat) => (
-                            <SelectItem key={cat} value={cat}>
-                              {cat}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <VocabularyPicker
+                          vocabulary="finance_category"
+                          anchor={type === 'INCOME' ? 'income' : 'expense'}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Category"
+                          aria-label="Category"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

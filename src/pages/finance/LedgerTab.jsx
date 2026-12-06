@@ -30,6 +30,7 @@ import StatusBadge from '@/components/StatusBadge'
 
 import { useTransactions, useDeleteTransaction } from '@/api/transactions'
 import { useClients } from '@/api/clients'
+import { useVocabularyLabel } from '@/api/vocabularies'
 import { cn } from '@/lib/utils'
 import { AddTransactionDialog } from './AddTransactionDialog'
 import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
@@ -46,6 +47,7 @@ import { ClientLogo } from '@/components/ClientLogo'
 
 export default function LedgerTab() {
   const { formatCurrency } = useWorkspaceMoney()
+  const categoryLabel = useVocabularyLabel('finance_category')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingTransaction, setEditingTransaction] = useState(null)
   const [filterMode, setFilterMode] = useState('ALL')
@@ -117,7 +119,7 @@ export default function LedgerTab() {
           variant="secondary"
           className="font-normal text-xs bg-muted/50 text-muted-foreground"
         >
-          {t.category}
+          {categoryLabel(t.category)}
         </Badge>
       ),
     },
@@ -200,12 +202,12 @@ export default function LedgerTab() {
       data = data.filter(
         (t) =>
           t.description.toLowerCase().includes(lower) ||
-          t.category.toLowerCase().includes(lower),
+          categoryLabel(t.category).toLowerCase().includes(lower),
       )
     }
 
     return data
-  }, [transactions, filterMode, searchTerm, internalAccount])
+  }, [transactions, filterMode, searchTerm, internalAccount, categoryLabel])
 
   const kpis = useMemo(() => {
     const income = filteredData

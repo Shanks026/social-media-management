@@ -1,29 +1,20 @@
+import { useVocabularies } from '@/api/vocabularies'
+import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
-// The Client's tier as a small label badge beside its name: a light tint
-// with darker text of the same hue, no icon. Text stays -800 on -100 in
-// light mode and -300 on a 15% tint in dark mode, both well above WCAG AA.
-// Basic is the default, so it shows nothing.
-const TIERS = {
-  VIP: { label: 'VIP', tone: 'bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300' },
-  PRO: { label: 'Pro', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' },
-  INTERNAL: { label: 'Internal', tone: 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300' },
-}
-
+// The Client's tier as a small label badge beside its name, in the Label and
+// colour of the workspace's client_tier Vocabulary (#307). An archived tier
+// still shows its Label; a Key the Vocabulary doesn't know shows as is. Basic,
+// the System default every new Client gets, shows nothing, as before.
 const TierBadge = ({ tier, className }) => {
-  const t = tier ? TIERS[tier.toUpperCase()] : null
-  if (!t) return null
+  const { data: vocabularies } = useVocabularies()
+  if (!tier || tier === 'basic' || !vocabularies) return null
+  const value = vocabularies?.find('client_tier', tier)
 
   return (
-    <span
-      className={cn(
-        'ms-1.5 inline-flex h-[18px] shrink-0 items-center rounded-[5px] px-1.5 text-[11px] font-medium leading-none',
-        t.tone,
-        className,
-      )}
-    >
-      {t.label}
-    </span>
+    <Badge size="sm" tone={value?.color || 'slate'} className={cn('ms-1.5 rounded-[5px]', className)}>
+      {value?.label ?? tier}
+    </Badge>
   )
 }
 

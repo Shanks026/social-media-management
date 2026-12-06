@@ -47,7 +47,7 @@ The `!fk_constraint_name` syntax selects a specific FK when multiple FKs referen
 
 ## Refusals
 
-The database holds every business rule (ADR 0009). A refused rule calls `public.refuse(key, detail)`, never a bare `RAISE EXCEPTION 'English'`: SQLSTATE `P0001`, a stable key as the message, readable text as the detail. Keys are a public contract (MCP clients read them): `plan_limit:<clients|proposals|campaigns|seats|storage>`, `plan_feature:<flag>`, `plan_locked`, `not_allowed`, `invalid_transition` (from and to in the detail), `field_locked:<field>`. A new key needs a message in `src/api/refusal.js`.
+The database holds every business rule (ADR 0009). A refused rule calls `public.refuse(key, detail)`, never a bare `RAISE EXCEPTION 'English'`: SQLSTATE `P0001`, a stable key as the message, readable text as the detail. Keys are a public contract (MCP clients read them): `plan_limit:<clients|proposals|campaigns|seats|storage>`, `plan_feature:<flag>`, `plan_locked`, `not_allowed`, `invalid_transition` (from and to in the detail), `field_locked:<field>`, `vocabulary_value_in_use`, `invalid_vocabulary_value` (a record's Key its workspace's Vocabulary lacks, or an archived one newly picked). A new key needs a message in `src/api/refusal.js`.
 
 A new table Members can write gets the lock trigger, so a Locked workspace can't write to it (#261): `CREATE TRIGGER refuse_when_locked BEFORE INSERT OR UPDATE OR DELETE ON public.<table> FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_when_locked();`. `supabase/tests/locked_workspace_writes.test.sql` fails when one is missing; a table that must stay writable while Locked goes on its allow-list with a reason. SQL tests check the key and the SQLSTATE, as `supabase/tests/refusal_keys.test.sql` does.
 
@@ -109,6 +109,23 @@ A Workspace's agency data is split by who may write it (spec #232; terms in `GLO
 - `agency_usage`: `current_storage_used` (kept by a trigger on `storage.objects`) and `next_invoice_number`, the one column users may UPDATE.
 
 Signup creates all three rows. `supabase/tests/agency_split.test.sql` is the contract. The old `agency_subscriptions` table is gone; never reintroduce a reader of it.
+
+## Vocabularies
+
+`vocabulary_values` holds every workspace's Vocabulary values (ADR 0014, #303): `user_id` (the workspace), `vocabulary` (CHECK: `finance_category`, `document_category`, `deliverable_type`, `industry`, `client_tier`, `prospect_source`, mirrored by `VOCABULARY_NAMES` in `src/lib/domain/vocabularies.js`), `key`, `label`, `color` (a badge tone family), `anchor` (`income` / `expense` for finance categories, NULL otherwise), `position`, `is_archived`, `is_system`, `confidential_by_default` (document categories). Unique on (workspace, Vocabulary, Key).
+
+- Insert without a `key`: the database makes it from the Label (`vocabulary_key_from_label`, de-duplicated) and appends the value. Key, Anchor, Vocabulary and `is_system` never change (`not_allowed`).
+- Owner/Admin write (`refuse_writes_unless_admin`), lock trigger, no plan gate. System values can't be archived or deleted; the Internal industry and tier can't be renamed.
+- `default_vocabulary_values()` is the one list of defaults; `seed_default_vocabularies(workspace)` (idempotent) runs at signup and backfilled existing workspaces.
+- **A record column that stores a Key registers in `vocabulary_references`** (one INSERT in its migration): `vocabulary`, `table_name`, `key_column`, and `workspace_expr`, a SQL expression over the record aliased `r` (default `r.user_id`; e.g. `(SELECT c.user_id FROM public.clients c WHERE c.id = r.client_id)`). `vocabulary_usage(workspace, vocabulary?, key?)` reads the registry; deleting a used value is refused with `vocabulary_value_in_use`, and the Lists tab hides delete through `get_vocabulary_usage()`.
+- **Every registered column has a BEFORE INSERT OR UPDATE Key-check trigger.** On insert, and when the Key (or the record's workspace) changes, the Key must be a value of the record's workspace's Vocabulary and not archived; otherwise `invalid_vocabulary_value`. A record keeping an archived Key saves other edits. New columns call `assert_vocabulary_key(workspace, vocabulary, key)` (NULL passes). The checks so far:
+  - `transactions`, `invoices`, `recurring_invoices`, `expenses` `.category` → `finance_category` (`check_finance_category`, #304): the Anchor must fit (income for invoices, Recurring invoices and income; expense for expenses and Recurring expenses). An invoice drafted from a Recurring invoice (`tercero.finance_category_carry`) and the income booked for a paid invoice carry their source's Key, archived or not.
+  - `client_documents.category` → `document_category` (`check_document_category`, #305). The upload dialog pre-ticks Confidential from the value's `confidential_by_default`.
+  - `post_versions.deliverable_type` → `deliverable_type` (`check_deliverable_type`, #306; nullable). A revision carries its Deliverable's type on, archived or not. Platforms, not the type, decide the approval path.
+  - `clients.industry`, `clients.tier`, `prospects.industry` → `industry` / `client_tier` (`check_client_vocabulary_keys`, `check_prospect_industry_key`, #307). Only the Internal client holds the `internal` industry and tier (`not_allowed`).
+  - `prospects.source` → `prospect_source` (`check_prospect_source`, #308).
+- **Column defaults are System values** (`other_income`, `other_expense`, document `other`, industry `other`, tier `basic`, source `manual`), so no workspace can archive the value a default writes.
+- `adopt_unknown_vocabulary_values(vocabulary)` (migrations only) turns stored text a Vocabulary doesn't know into values of its workspace's Vocabulary and rewrites the records to the Keys.
 
 ## Views
 

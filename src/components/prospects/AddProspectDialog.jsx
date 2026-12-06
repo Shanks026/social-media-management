@@ -3,8 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 
-import { useCreateProspect, PROSPECT_SOURCES } from '@/api/prospects'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
+import { useCreateProspect } from '@/api/prospects'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -24,13 +24,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 const schema = z.object({
   business_name: z.string().min(1, 'Business name is required'),
@@ -225,20 +218,15 @@ export function AddProspectDialog({ open, onOpenChange }) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Industry</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select industry" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {INDUSTRY_OPTIONS.filter((o) => o.value !== 'Internal').map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <VocabularyPicker
+                        vocabulary="industry"
+                        exclude={['internal']}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select industry"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -249,20 +237,14 @@ export function AddProspectDialog({ open, onOpenChange }) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Source</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select source" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {PROSPECT_SOURCES.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            {s.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <VocabularyPicker
+                        vocabulary="prospect_source"
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select source"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

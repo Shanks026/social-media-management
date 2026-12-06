@@ -4,8 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 
-import { useUpdateProspect, PROSPECT_STATUSES, PROSPECT_SOURCES } from '@/api/prospects'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
+import { useUpdateProspect, PROSPECT_STATUSES } from '@/api/prospects'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -250,32 +250,29 @@ export default function EditProspectDialog({ prospect, open, onOpenChange }) {
                   <FormField control={form.control} name="industry" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Industry</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Select industry" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {INDUSTRY_OPTIONS.filter((o) => o.value !== 'Internal').map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <VocabularyPicker
+                          vocabulary="industry"
+                          exclude={['internal']}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Select industry"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="source" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Source</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Select source" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {PROSPECT_SOURCES.map((s) => (
-                            <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <VocabularyPicker
+                          vocabulary="prospect_source"
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Select source"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />

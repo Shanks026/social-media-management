@@ -93,6 +93,7 @@ INSERT INTO allowed (fn, who, reason) VALUES
   ('mark_proposal_sent(uuid)',                'authenticated', 'Owner/Admin, a Proposal of the caller''s workspace only (assert_proposal_admin); advances its Prospect (#281)'),
   ('archive_proposal(uuid)',                  'authenticated', 'Owner/Admin, a Proposal of the caller''s workspace only (assert_proposal_admin); one-way (#281)'),
   ('generate_proposal_token(uuid)',            'authenticated', 'only a proposal in the caller''s workspace'),
+  ('get_vocabulary_usage()',                   'authenticated', 'which Vocabulary Keys the caller''s workspace''s records use (get_my_agency_user_id); DEFINER so hidden records count (#303)'),
 
   -- Team.
   ('update_member_access(uuid,text,jsonb,text)', 'authenticated', 'Owner only, on a member of the caller''s workspace'),

@@ -18,6 +18,7 @@ import * as proposal from '@/lib/domain/proposalStatus'
 import * as campaign from '@/lib/domain/campaignStatus'
 import * as document from '@/lib/domain/documentStatus'
 import * as workspaceCurrency from '@/lib/domain/workspaceCurrency'
+import * as vocabularies from '@/lib/domain/vocabularies'
 
 // Vitest runs from the project root (jsdom's import.meta.url isn't a file URL).
 const MIGRATIONS_DIR = resolve('supabase/migrations')
@@ -69,6 +70,9 @@ const MIRRORS = [
   // Not statuses, but fixed lists mirrored the same way (ADR 0013).
   ['agency_profile_currency_check', workspaceCurrency.CURRENCIES],
   ['agency_profile_locale_check', workspaceCurrency.LOCALES],
+  // The Vocabulary names and badge colours (ADR 0014, #303).
+  ['vocabulary_values_vocabulary_check', vocabularies.VOCABULARY_NAMES],
+  ['vocabulary_values_color_check', vocabularies.VOCABULARY_COLORS],
 ]
 
 describe('status lists match the database CHECKs (ADR 0006)', () => {
