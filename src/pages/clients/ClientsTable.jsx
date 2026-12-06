@@ -11,7 +11,7 @@ import { workflowTotal } from '@/lib/domain/clientStatus'
 
 // Six columns, each answering one question about the Client: who, what is
 // moving, when the next post goes out, what field, what kind of deal,
-// and where they post. Totals and margin live
+// and where they post, then any Custom field columns the person picked. Totals and margin live
 // in the Client's own realm. `money` is the Workspace currency (#295).
 const columnsFor = (money) => [
   {
@@ -71,9 +71,11 @@ const columnsFor = (money) => [
 ]
 
 /** The Clients list: one row per Client, opening its realm on click. */
-export default function ClientsTable({ clients, isLoading, onOpen }) {
+export default function ClientsTable({ clients, isLoading, onOpen, extraColumns = [] }) {
   const { money } = useWorkspaceMoney()
-  const columns = useMemo(() => columnsFor(money), [money])
+  const base = useMemo(() => columnsFor(money), [money])
+  // Custom field columns (#323) follow the built-in ones.
+  const columns = extraColumns.length ? [...base, ...extraColumns] : base
   return (
     <CustomTable
       columns={columns}

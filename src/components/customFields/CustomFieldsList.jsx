@@ -92,7 +92,8 @@ export function InlineCustomFieldValue({ field, value, recordType, recordId, wri
   if (field.type === 'single_select') {
     return (
       <Select
-        value={value ?? '__none'}
+        // No value shows the placeholder; "None" in the list clears one.
+        value={value ?? ''}
         onValueChange={(next) => save.mutate({ recordType, recordId, key: field.key, value: next === '__none' ? null : next })}
       >
         <SelectTrigger

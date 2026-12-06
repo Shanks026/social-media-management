@@ -93,8 +93,10 @@ describe("a Client's Details panel", () => {
   })
 
   it('invites the Owner to fill an empty field', async () => {
-    renderPanel()
+    renderPanel({ ...CLIENT, custom_fields: {} })
     expect(within(await rowOf('Posts per month')).getByText('Set a value…')).toBeInTheDocument()
+    expect(within(await rowOf('Brand voice')).getByText('Set a value…')).toBeInTheDocument()
+    expect(within(await rowOf('Brand voice')).queryByText('None')).toBeNull()
   })
 
   it('edits a value in place and saves only that value', async () => {
