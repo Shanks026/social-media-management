@@ -19,6 +19,7 @@ import { useProspect, useDeleteProspect } from '@/api/prospects'
 import { useVocabularies } from '@/api/vocabularies'
 import { useHeader } from '@/components/misc/header-context'
 import { toneClasses } from '@/lib/statusTone'
+import { canConvertToClient } from '@/lib/domain/prospectStages'
 import { ProspectStageMenuItems, useMoveProspectStage } from '@/components/prospects/ProspectStageMenu'
 import { ProspectSourceBadge } from '@/components/prospects/ProspectSourceBadge'
 import { Button } from '@/components/ui/button'
@@ -266,7 +267,7 @@ export default function ProspectDetailPage() {
                 <ArrowUpRight className="size-3.5" />
                 View Client
               </Button>
-            ) : prospect.stage === 'won' ? (
+            ) : canConvertToClient(prospect, vocabularies) ? (
               <Button
                 size="sm"
                 className="h-8 gap-1.5"

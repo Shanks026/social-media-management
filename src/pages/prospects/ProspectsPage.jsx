@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
+  FileText,
   CalendarClock,
   LayoutGrid,
   TableProperties,
@@ -20,6 +21,8 @@ import { toast } from 'sonner'
 import { useHeader } from '@/components/misc/header-context'
 import { useProspects, useDeleteProspect } from '@/api/prospects'
 import { useVocabularies } from '@/api/vocabularies'
+import { ANCHOR_LABELS } from '@/lib/domain/vocabularies'
+import { countByAnchor, stageFilters } from '@/lib/domain/prospectStages'
 import ProspectStageBadge from '@/components/prospects/ProspectStageBadge'
 import { ProspectSourceBadge } from '@/components/prospects/ProspectSourceBadge'
 import { ProspectCard } from '@/components/prospects/ProspectCard'
@@ -145,7 +148,8 @@ export default function ProspectsPage() {
   const { data: prospects = [], isLoading } = useProspects({ search })
   const deleteProspect = useDeleteProspect()
   const { data: vocabularies } = useVocabularies()
-  const stages = vocabularies?.active('prospect_stage') ?? []
+  const stageOptions = stageFilters(vocabularies, prospects)
+  const byAnchor = countByAnchor(prospects, vocabularies)
 
   const filtered = prospects.filter((p) => {
     if (activeTab !== 'all' && p.stage !== activeTab) return false
@@ -204,20 +208,20 @@ export default function ProspectsPage() {
             iconBg="bg-blue-100 dark:bg-blue-950"
           />
           <StatCell
-            label="Contacted"
-            value={prospects.filter((p) => p.stage === 'contacted').length}
+            label={ANCHOR_LABELS.open}
+            value={byAnchor.open}
             icon={<TrendingUp className="h-3 w-3 text-amber-500" />}
             iconBg="bg-amber-100 dark:bg-amber-950"
           />
           <StatCell
-            label="Discovery Call"
-            value={prospects.filter((p) => p.stage === 'discovery_call').length}
-            icon={<CalendarClock className="h-3 w-3 text-violet-500" />}
+            label={ANCHOR_LABELS.proposal}
+            value={byAnchor.proposal}
+            icon={<FileText className="h-3 w-3 text-violet-500" />}
             iconBg="bg-violet-100 dark:bg-violet-950"
           />
           <StatCell
-            label="Won"
-            value={prospects.filter((p) => p.stage === 'won').length}
+            label={ANCHOR_LABELS.won}
+            value={byAnchor.won}
             valueClass="text-emerald-600 dark:text-emerald-400"
             icon={<Trophy className="h-3 w-3 text-emerald-500" />}
             iconBg="bg-emerald-100 dark:bg-emerald-950"
@@ -237,11 +241,11 @@ export default function ProspectsPage() {
             allValue="all"
             allLabel="All stages"
             allCount={prospects.length}
-            statuses={stages.map((st) => ({
+            statuses={stageOptions.map((st) => ({
               key: st.key,
-              label: st.label,
+              label: st.is_archived ? `${st.label} (archived)` : st.label,
               tone: st.color || 'slate',
-              count: prospects.filter((p) => p.stage === st.key).length,
+              count: st.count,
             }))}
           />
 
