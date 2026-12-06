@@ -152,7 +152,8 @@ describe('a Client’s Documents tab: filters', () => {
     expect(await screen.findByRole('option', { name: 'Brand Guidelines' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Pitch Deck' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Shot List' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'Old kind' })).not.toBeInTheDocument()
+    // Archived categories stay filterable: old documents still hold them.
+    expect(screen.getByRole('option', { name: 'Old kind' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('option', { name: 'Contract' }))
 
     expect(screen.getByText('Master contract')).toBeInTheDocument()
@@ -286,6 +287,23 @@ describe('a Client’s Documents tab: uploading', () => {
       category: 'contract',
       is_confidential: false,
     })
+  })
+
+  it('clears the pre-tick when the category changes to one that is not confidential by default', async () => {
+    answerClient()
+    renderTab()
+    await screen.findByText('Master contract')
+    const dialog = await openUpload()
+    const picker = within(dialog).getByRole('combobox', { name: 'Category', hidden: true })
+    const confidential = within(dialog).getByRole('switch', { hidden: true })
+
+    await userEvent.click(picker)
+    await userEvent.click(await screen.findByRole('option', { name: 'Contract' }))
+    expect(confidential).toBeChecked()
+
+    await userEvent.click(picker)
+    await userEvent.click(await screen.findByRole('option', { name: 'Brand Assets' }))
+    expect(confidential).not.toBeChecked()
   })
 })
 

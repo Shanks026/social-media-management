@@ -226,7 +226,10 @@ export default function UploadMetaDialog({
 
   function pickCategory(key, onChange) {
     onChange(key)
-    if (confidentialByDefault(key)) form.setValue('isConfidential', true)
+    // The tick follows the category's default until the user sets it themselves.
+    if (!form.getFieldState('isConfidential').isDirty) {
+      form.setValue('isConfidential', confidentialByDefault(key))
+    }
   }
 
   async function handleSubmit({ linkTarget: lt, isConfidential, ...rest }) {

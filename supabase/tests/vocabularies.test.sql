@@ -355,5 +355,20 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- ── Every column default is a System value, so it can't be archived away ──
+DO $$
+DECLARE v_missing text;
+BEGIN
+  SELECT string_agg(d.vocabulary || '.' || d.key, ', ') INTO v_missing
+  FROM (VALUES ('finance_category', 'other_income'), ('finance_category', 'other_expense'),
+               ('document_category', 'other'), ('industry', 'other'),
+               ('client_tier', 'basic'), ('prospect_source', 'manual')) AS d(vocabulary, key)
+  WHERE NOT EXISTS (SELECT 1 FROM public.default_vocabulary_values() v
+                    WHERE v.vocabulary = d.vocabulary AND v.key = d.key AND v.is_system);
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: column defaults that are not System values: %', v_missing;
+  END IF;
+END $$;
+
 ROLLBACK;
 \echo 'vocabularies: all assertions passed'

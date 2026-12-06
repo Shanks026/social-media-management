@@ -7,7 +7,7 @@
 -- record loses its source. Then:
 --   * a trigger refuses a source that isn't a value of the Prospect's own
 --     workspace, or an archived one on a new Prospect or a change of source
---     (not_allowed); a Prospect already holding an archived source still
+--     (invalid_vocabulary_value); a Prospect already holding an archived source still
 --     saves other changes;
 --   * prospects.source is registered in vocabulary_references, so a source a
 --     Prospect uses can't be deleted (vocabulary_value_in_use), only archived.
@@ -46,7 +46,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.vocabulary_values v
                  WHERE v.user_id = NEW.user_id AND v.vocabulary = 'prospect_source'
                    AND v.key = NEW.source AND NOT v.is_archived) THEN
-    PERFORM public.refuse('not_allowed',
+    PERFORM public.refuse('invalid_vocabulary_value',
       format('"%s" isn''t one of this workspace''s Prospect sources. Pick a source from Settings → Lists.', NEW.source));
   END IF;
   RETURN NEW;

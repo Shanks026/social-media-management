@@ -70,22 +70,22 @@ END $$;
 -- ── Unknown and foreign Keys are refused ──────────────────────────────────
 SELECT pg_temp.expect_key(
   $q$INSERT INTO prospects (user_id, business_name, source) VALUES ('11111111-1111-4111-8111-111111111111', 'X', 'carrier_pigeon')$q$,
-  'not_allowed', 'a Prospect went in with an unknown source');
+  'invalid_vocabulary_value', 'a Prospect went in with an unknown source');
 SELECT pg_temp.expect_key(
   $q$INSERT INTO prospects (user_id, business_name, source) VALUES ('11111111-1111-4111-8111-111111111111', 'X', 'Manual Entry')$q$,
-  'not_allowed', 'a Prospect went in with a source Label instead of its Key');
+  'invalid_vocabulary_value', 'a Prospect went in with a source Label instead of its Key');
 SELECT pg_temp.expect_key(
   $q$INSERT INTO prospects (user_id, business_name, source) VALUES ('11111111-1111-4111-8111-111111111111', 'X', 'trade_show')$q$,
-  'not_allowed', 'a Prospect went in with another workspace''s source');
+  'invalid_vocabulary_value', 'a Prospect went in with another workspace''s source');
 SELECT pg_temp.expect_key(
   $q$UPDATE prospects SET source = 'carrier_pigeon' WHERE id = 'a3080000-0000-4000-8000-000000000002'$q$,
-  'not_allowed', 'a Prospect''s source changed to an unknown Key');
+  'invalid_vocabulary_value', 'a Prospect''s source changed to an unknown Key');
 -- An import is one insert of many rows: one unknown source refuses the lot.
 SELECT pg_temp.expect_key(
   $q$INSERT INTO prospects (user_id, business_name, source) VALUES
      ('11111111-1111-4111-8111-111111111111', 'A', 'apollo'),
      ('11111111-1111-4111-8111-111111111111', 'B', 'carrier_pigeon')$q$,
-  'not_allowed', 'an import with an unknown source went in');
+  'invalid_vocabulary_value', 'an import with an unknown source went in');
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM prospects WHERE business_name = 'A' AND source = 'apollo') THEN
     RAISE EXCEPTION 'FAIL: part of a refused import was kept';
@@ -106,10 +106,10 @@ UPDATE vocabulary_values SET is_archived = true
 WHERE user_id = '11111111-1111-4111-8111-111111111111' AND vocabulary = 'prospect_source' AND key = 'linkedin';
 SELECT pg_temp.expect_key(
   $q$INSERT INTO prospects (user_id, business_name, source) VALUES ('11111111-1111-4111-8111-111111111111', 'X', 'linkedin')$q$,
-  'not_allowed', 'a new Prospect went in with an archived source');
+  'invalid_vocabulary_value', 'a new Prospect went in with an archived source');
 SELECT pg_temp.expect_key(
   $q$UPDATE prospects SET source = 'linkedin' WHERE id = 'a3080000-0000-4000-8000-000000000002'$q$,
-  'not_allowed', 'a Prospect''s source changed to an archived Key');
+  'invalid_vocabulary_value', 'a Prospect''s source changed to an archived Key');
 UPDATE prospects SET notes = 'Still here', source = 'linkedin' WHERE id = 'a3080000-0000-4000-8000-000000000001';
 DO $$ BEGIN
   IF (SELECT notes FROM prospects WHERE id = 'a3080000-0000-4000-8000-000000000001') IS DISTINCT FROM 'Still here' THEN

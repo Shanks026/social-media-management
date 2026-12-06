@@ -100,6 +100,16 @@ describe('Clients list', () => {
     const industry = await screen.findByText('Dental Clinics')
     expect(industry.parentElement.querySelector('svg').getAttribute('class')).toMatch(/text-teal-600/)
   })
+
+  it('shows no tier badge for Basic, the default tier', async () => {
+    sb.answer('rpc', 'get_clients_with_pipeline', {
+      data: { clients: [{ ...CLIENT, id: 'c2', name: 'Plain Co', tier: 'basic' }], counts: {} },
+      error: null,
+    })
+    renderAt('/clients', <Clients />)
+    await screen.findByText('Plain Co')
+    expect(screen.queryByText('Basic')).not.toBeInTheDocument()
+  })
 })
 
 describe('Client form', () => {

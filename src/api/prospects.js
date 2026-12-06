@@ -19,7 +19,7 @@ export const PROSPECT_STATUSES = STATUSES.map((value) => ({ value, label: status
 
 // Sources are the workspace's prospect_source Vocabulary (#308): read them
 // with useVocabularies() and pick with VocabularyPicker. The database refuses
-// a source outside the workspace's active values (not_allowed).
+// a source outside the workspace's active values (invalid_vocabulary_value).
 
 // ─── Read ──────────────────────────────────────────────────────────────────────
 

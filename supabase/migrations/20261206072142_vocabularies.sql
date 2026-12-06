@@ -326,7 +326,7 @@ AS $function$
     (38, 'document_category', 'pitch_deck',       'Pitch Deck',        NULL, NULL, false, false),
     (39, 'document_category', 'case_study',       'Case Study',        NULL, NULL, false, false),
     (40, 'document_category', 'discovery_notes',  'Discovery Notes',   NULL, NULL, false, false),
-    (41, 'document_category', 'other',            'Other',             NULL, NULL, false, false),
+    (41, 'document_category', 'other',            'Other',             NULL, NULL, true,  false),
 
     -- Deliverable types (no Anchor: platforms decide the approval path).
     (50, 'deliverable_type', 'reel_short_video', 'Reel / Short-form Video',      NULL, NULL, false, false),
@@ -361,17 +361,17 @@ AS $function$
     (79, 'industry', 'travel',      'Travel & Hospitality',     'cyan',    NULL, false, false),
     (80, 'industry', 'education',   'Education',                'violet',  NULL, false, false),
     (81, 'industry', 'creator',     'Creator / Personal Brand', 'purple',  NULL, false, false),
-    (82, 'industry', 'other',       'Other',                    'slate',   NULL, false, false),
+    (82, 'industry', 'other',       'Other',                    'slate',   NULL, true,  false),
     (83, 'industry', 'internal',    'Internal Workspace',       'slate',   NULL, true,  false),
 
     -- Client tiers.
-    (90, 'client_tier', 'basic',    'Basic',    'slate',  NULL, false, false),
+    (90, 'client_tier', 'basic',    'Basic',    'slate',  NULL, true,  false),
     (91, 'client_tier', 'pro',      'Pro',      'amber',  NULL, false, false),
     (92, 'client_tier', 'vip',      'VIP',      'violet', NULL, false, false),
     (93, 'client_tier', 'internal', 'Internal', 'blue',   NULL, true,  false),
 
     -- Prospect sources.
-    (100, 'prospect_source', 'manual',        'Manual Entry',  NULL, NULL, false, false),
+    (100, 'prospect_source', 'manual',        'Manual Entry',  NULL, NULL, true,  false),
     (101, 'prospect_source', 'apollo',        'Apollo',        NULL, NULL, false, false),
     (102, 'prospect_source', 'apify',         'Apify',         NULL, NULL, false, false),
     (103, 'prospect_source', 'google_maps',   'Google Maps',   NULL, NULL, false, false),

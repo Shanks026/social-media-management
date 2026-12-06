@@ -93,6 +93,8 @@ export default function DocumentsTab({ clientId, prospectId }) {
   // One list of categories for Client and Prospect documents (#305).
   const { data: vocabularies } = useVocabularies()
   const categories = vocabularies?.active('document_category') ?? []
+  // The filter lists archived categories too: old documents still hold them.
+  const filterCategories = vocabularies?.values('document_category') ?? []
 
   const requestedTab = searchParams.get('doc_tab') ?? 'all'
   const activeTab = hasCollections ? requestedTab : 'all'
@@ -462,7 +464,7 @@ export default function DocumentsTab({ clientId, prospectId }) {
       onChange: setSelectedCategory,
       options: [
         { value: 'all', label: 'All categories' },
-        ...categories.map((cat) => ({ value: cat.key, label: cat.label })),
+        ...filterCategories.map((cat) => ({ value: cat.key, label: cat.label })),
       ],
     },
   ].filter(Boolean)
