@@ -5,6 +5,7 @@
 // hardcodes a list. The database owns the rules: Owner/Admin write, Keys and
 // Anchors never change, System values stay, a value in use is archived, not
 // deleted (vocabulary_value_in_use).
+import { useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
@@ -145,3 +146,13 @@ export const useArchiveVocabularyValue = (options) =>
   useApiMutation(archiveVocabularyValue, refreshVocabulariesAndRecords, options)
 export const useRestoreVocabularyValue = (options) =>
   useApiMutation(restoreVocabularyValue, refreshVocabulariesAndRecords, options)
+
+/**
+ * A function from a Key of `name` to its Label (archived included), for
+ * screens that show stored Keys: `const categoryLabel = useVocabularyLabel('finance_category')`.
+ * Until the Vocabularies load, a Key shows as is.
+ */
+export function useVocabularyLabel(name) {
+  const { data: vocabularies } = useVocabularies()
+  return useCallback((key) => (vocabularies ? vocabularies.label(name, key) : (key ?? '')), [vocabularies, name])
+}

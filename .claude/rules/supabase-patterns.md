@@ -47,7 +47,7 @@ The `!fk_constraint_name` syntax selects a specific FK when multiple FKs referen
 
 ## Refusals
 
-The database holds every business rule (ADR 0009). A refused rule calls `public.refuse(key, detail)`, never a bare `RAISE EXCEPTION 'English'`: SQLSTATE `P0001`, a stable key as the message, readable text as the detail. Keys are a public contract (MCP clients read them): `plan_limit:<clients|proposals|campaigns|seats|storage>`, `plan_feature:<flag>`, `plan_locked`, `not_allowed`, `invalid_transition` (from and to in the detail), `field_locked:<field>`, `vocabulary_value_in_use`. A new key needs a message in `src/api/refusal.js`.
+The database holds every business rule (ADR 0009). A refused rule calls `public.refuse(key, detail)`, never a bare `RAISE EXCEPTION 'English'`: SQLSTATE `P0001`, a stable key as the message, readable text as the detail. Keys are a public contract (MCP clients read them): `plan_limit:<clients|proposals|campaigns|seats|storage>`, `plan_feature:<flag>`, `plan_locked`, `not_allowed`, `invalid_transition` (from and to in the detail), `field_locked:<field>`, `vocabulary_value_in_use`, `invalid_vocabulary_value`. A new key needs a message in `src/api/refusal.js`.
 
 A new table Members can write gets the lock trigger, so a Locked workspace can't write to it (#261): `CREATE TRIGGER refuse_when_locked BEFORE INSERT OR UPDATE OR DELETE ON public.<table> FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_when_locked();`. `supabase/tests/locked_workspace_writes.test.sql` fails when one is missing; a table that must stay writable while Locked goes on its allow-list with a reason. SQL tests check the key and the SQLSTATE, as `supabase/tests/refusal_keys.test.sql` does.
 
@@ -118,6 +118,7 @@ Signup creates all three rows. `supabase/tests/agency_split.test.sql` is the con
 - Owner/Admin write (`refuse_writes_unless_admin`), lock trigger, no plan gate. System values can't be archived or deleted; the Internal industry and tier can't be renamed.
 - `default_vocabulary_values()` is the one list of defaults; `seed_default_vocabularies(workspace)` (idempotent) runs at signup and backfilled existing workspaces.
 - **A record column that stores a Key registers in `vocabulary_references`** (one INSERT in its migration): `vocabulary`, `table_name`, `key_column`, and `workspace_expr`, a SQL expression over the record aliased `r` (default `r.user_id`; e.g. `(SELECT c.user_id FROM public.clients c WHERE c.id = r.client_id)`). `vocabulary_usage(workspace, vocabulary?, key?)` reads the registry; deleting a used value is refused with `vocabulary_value_in_use`, and the Lists tab hides delete through `get_vocabulary_usage()`.
+- **The column's own trigger checks the Key** (finance categories: `check_finance_category()`, #304): a Key the record's workspace doesn't have, an Anchor that doesn't fit, or an archived Key on a new record or a changed value is refused with `invalid_vocabulary_value`; a record keeping an archived Key saves other edits.
 
 ## Views
 
