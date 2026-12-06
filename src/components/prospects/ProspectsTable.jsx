@@ -26,7 +26,7 @@ const stop = (e) => e.stopPropagation()
  * which source, and when to follow up. A row opens the Prospect; the
  * converted Client link and the row menu don't.
  */
-export default function ProspectsTable({ prospects, onDelete }) {
+export default function ProspectsTable({ prospects, onDelete, extraColumns = [] }) {
   const navigate = useNavigate()
   const open = (p) => navigate(`/prospects/${p.id}`)
 
@@ -91,6 +91,8 @@ export default function ProspectsTable({ prospects, onDelete }) {
         )
       },
     },
+    // Custom field columns (#324) go after the built-in ones, before the menu.
+    ...extraColumns,
     {
       header: '',
       width: '48px',

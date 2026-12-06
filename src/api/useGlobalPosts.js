@@ -18,6 +18,7 @@ function buildPostsQuery(userId, filters = {}) {
       client_id,
       campaign_id,
       created_by,
+      custom_fields,
       campaigns!campaign_id ( id, name ),
       clients!inner (
         id,
@@ -133,6 +134,8 @@ function normalizePosts(data) {
         created_by: v.created_by || null,
         // Original deliverable creator (posts.created_by) — authorizes deletion.
         deliverable_creator_id: row.created_by || null,
+        // The Deliverable's Custom fields, for the table's optional columns (#324).
+        custom_fields: row.custom_fields ?? {},
       }
     })
 }

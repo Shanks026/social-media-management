@@ -19,6 +19,11 @@ import { ANCHOR_LABELS } from '@/lib/domain/vocabularies'
 import { countByAnchor, stageFilters } from '@/lib/domain/prospectStages'
 import { ProspectCard } from '@/components/prospects/ProspectCard'
 import ProspectsTable from '@/components/prospects/ProspectsTable'
+import { usePermissions } from '@/api/usePermissions'
+import { useSubscription } from '@/api/useSubscription'
+import { useCustomFieldColumns } from '@/hooks/useCustomFieldColumns'
+import { AddColumnButton } from '@/components/customFields/AddColumnButton'
+import { customFieldTableColumns } from '@/components/customFields/customFieldTableColumns'
 import { AddProspectDialog } from '@/components/prospects/AddProspectDialog'
 import { ImportProspectsDialog } from '@/components/prospects/ImportProspectsDialog'
 import EditProspectDialog from '@/components/prospects/EditProspectDialog'
@@ -125,6 +130,17 @@ export default function ProspectsPage() {
   }
 
   const { data: prospects = [], isLoading } = useProspects({ search })
+  // Custom field columns (#324): each person picks their own; Prospects are
+  // Owner/Admin records, so they edit values in the cells.
+  const { isAdmin } = usePermissions()
+  const { data: sub } = useSubscription()
+  const customColumns = useCustomFieldColumns('prospect')
+  const canEditCustomFields = isAdmin && !!sub?.custom_fields
+  const extraColumns = customFieldTableColumns({
+    fields: customColumns.shownFields,
+    recordType: 'prospect',
+    canWrite: () => canEditCustomFields,
+  })
   const deleteProspect = useDeleteProspect()
   const { data: vocabularies } = useVocabularies()
   const stageOptions = stageFilters(vocabularies, prospects)
@@ -239,8 +255,12 @@ export default function ProspectsPage() {
             </Button>
           )}
 
-          {/* View toggle */}
-          <div className="ml-auto flex items-center border rounded-md overflow-hidden bg-background">
+          {/* View toggle, and Custom field columns in table view */}
+          <div className="ml-auto flex items-center gap-2">
+          {view === 'table' && (
+            <AddColumnButton recordType="prospect" columns={customColumns} canDefine={canEditCustomFields} />
+          )}
+          <div className="flex items-center border rounded-md overflow-hidden bg-background">
             <Button
               variant="ghost"
               size="icon"
@@ -259,6 +279,7 @@ export default function ProspectsPage() {
             >
               <TableProperties className="size-3.5" />
             </Button>
+          </div>
           </div>
         </Toolbar>
 
@@ -323,7 +344,7 @@ export default function ProspectsPage() {
         ) : (
 
           /* ── Table view ────────────────────────────────────────────── */
-          <ProspectsTable prospects={filtered} onDelete={setDeletingProspect} />
+          <ProspectsTable prospects={filtered} onDelete={setDeletingProspect} extraColumns={extraColumns} />
         )}
       </div>
 
