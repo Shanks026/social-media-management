@@ -159,8 +159,11 @@ DO $$ BEGIN
     RAISE EXCEPTION 'FAIL: a record with an archived Key could not save other edits';
   END IF;
 END $$;
+-- A record in an active category moved to an archived one is refused.
+INSERT INTO transactions (user_id, type, amount, category, status, description)
+VALUES ('11111111-1111-4111-8111-111111111111', 'EXPENSE', 10, 'other_expense', 'PAID', 'To be moved');
 SELECT pg_temp.expect_key(
-  $q$UPDATE transactions SET category = 'ad_spend_media_buying' WHERE category = 'other_expense'$q$,
+  $q$UPDATE transactions SET category = 'ad_spend_media_buying' WHERE description = 'To be moved'$q$,
   'invalid_vocabulary_value', 'a record was changed to an archived Key');
 
 -- Marking an invoice with an archived category paid books its income under
