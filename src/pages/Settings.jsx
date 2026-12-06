@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useHeader } from '../components/misc/header-context'
-import { User, Building2, FileText, AlertTriangle, ListChecks } from 'lucide-react'
+import { User, Building2, FileText, AlertTriangle, ListChecks, SlidersHorizontal } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/context/AuthContext'
@@ -12,8 +12,9 @@ import AgencySettings from './settings/AgencySettings'
 import InvoiceSettings from './settings/InvoiceSettings'
 import DangerZone from './settings/DangerZone'
 import VocabularyListsSettings from './settings/VocabularyListsSettings'
+import CustomFieldsSettings from './settings/CustomFieldsSettings'
 
-const VALID_TABS = ['profile', 'agency', 'lists', 'invoice', 'danger']
+const VALID_TABS = ['profile', 'agency', 'lists', 'fields', 'invoice', 'danger']
 
 export default function Settings() {
   const { setHeader } = useHeader()
@@ -25,6 +26,7 @@ export default function Settings() {
   // Agency (workspace) settings: owner edits, admin view-only, member no access.
   // Invoice signatory: owner-only (also DB-enforced via trigger).
   // Lists (Vocabularies): everyone reads them; Owner/Admin edit (#303).
+  // Fields (Custom fields): everyone reads them; Owner/Admin define (#319).
   const requested = searchParams.get('tab')
   const canSeeTab = (t) =>
     t === 'agency' ? isAdmin : t === 'invoice' || t === 'danger' ? isOwner : true
@@ -65,6 +67,7 @@ export default function Settings() {
                 { value: 'profile', icon: User, label: 'Profile' },
                 ...(isAdmin ? [{ value: 'agency', icon: Building2, label: 'Agency' }] : []),
                 { value: 'lists', icon: ListChecks, label: 'Lists' },
+                { value: 'fields', icon: SlidersHorizontal, label: 'Fields' },
                 ...(isOwner ? [{ value: 'invoice', icon: FileText, label: 'Invoice' }] : []),
                 ...(isOwner
                   ? [{ value: 'danger', icon: AlertTriangle, label: 'Danger Zone' }]
@@ -109,6 +112,13 @@ export default function Settings() {
               className="focus-visible:outline-none"
             >
               <VocabularyListsSettings />
+            </TabsContent>
+
+            <TabsContent
+              value="fields"
+              className="focus-visible:outline-none"
+            >
+              <CustomFieldsSettings />
             </TabsContent>
 
             {isOwner && (

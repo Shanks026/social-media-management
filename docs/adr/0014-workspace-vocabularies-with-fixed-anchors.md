@@ -28,7 +28,7 @@ Settled in the grilling for spec (b), 2026-12-06.
 
 ## Custom fields
 
-Clients, Prospects and Deliverables get Custom fields: definitions per workspace and record type, values in one jsonb column per record checked by a trigger. Types: text, long text, number, money (in the Workspace currency), date, checkbox, URL, single select, multi select. Select options are Vocabulary values under the same rules. No field is required. Filling a value follows the record's own write rule (Client writes are Owner/Admin). Custom fields show in detail views only, never on public links. A field with stored values is archived, not deleted. We rejected runtime tables and an entity-attribute-value table: both would break RLS, the drift and RLS-performance tests, the query-key factories and stable MCP schemas.
+Clients, Prospects and Deliverables get Custom fields: definitions per workspace and record type, values in one jsonb column per record checked by a trigger. Types: text, long text, number, money (in the Workspace currency), date, checkbox, URL, single select, multi select. Select options are Vocabulary values under the same rules. No field is required. Filling a value follows the record's own write rule (Client writes are Owner/Admin). Custom fields show in detail views and as optional columns of the list tables, never on public links (widened 2026-12-06 by the spec #317 prototype: the agency adds a column from the table, as in a spreadsheet). A field with stored values is archived, not deleted. We rejected runtime tables and an entity-attribute-value table: both would break RLS, the drift and RLS-performance tests, the query-key factories and stable MCP schemas.
 
 ## Stays fixed
 

@@ -17,6 +17,7 @@ const FEATURE_NAMES = {
   finance_recurring_invoices: 'Recurring invoices',
   finance_subscriptions: 'Recurring expenses',
   chat: 'Chat',
+  custom_fields: 'Custom fields',
 }
 
 const KEY = /^(plan_limit|plan_feature|field_locked):[a-z_]+$|^(plan_locked|not_allowed|invalid_transition|vocabulary_value_in_use|invalid_vocabulary_value)$/

@@ -130,6 +130,14 @@ Signup creates all three rows. `supabase/tests/agency_split.test.sql` is the con
 - **Column defaults are System values** (`other_income`, `other_expense`, document `other`, industry `other`, tier `basic`, source `manual`), so no workspace can archive the value a default writes.
 - `adopt_unknown_vocabulary_values(vocabulary)` (migrations only) turns stored text a Vocabulary doesn't know into values of its workspace's Vocabulary and rewrites the records to the Keys.
 
+## Custom fields
+
+`custom_field_definitions` holds every workspace's Custom fields (ADR 0014, spec #317): `user_id` (the workspace), `record_type` (CHECK `client`, `prospect`, `deliverable`, mirrored by `CUSTOM_FIELD_RECORD_TYPES` in `src/lib/domain/customFields.js`), `key`, `label`, `type` (CHECK of the nine types, mirrored by `CUSTOM_FIELD_TYPES`), `description`, `position`, `is_archived`. Unique on (workspace, record type, Key).
+
+- Insert without a `key`: the database makes it from the Label (`vocabulary_key_from_label`, de-duplicated per record type) and appends the field. Key, record type and type never change (`not_allowed`).
+- Owner/Admin write (`refuse_writes_unless_admin`), lock trigger, and the Plan trigger `refuse_without_plan_feature('custom_fields')`. Reads are never gated.
+- Reorder through `reorder_custom_fields(ids)`: one statement, within the positions the fields hold.
+
 ## Views
 
 `view_client_profitability` — read-only aggregated view for client financial metrics. Query it like a table:
