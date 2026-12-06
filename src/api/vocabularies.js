@@ -100,9 +100,14 @@ export const setVocabularyConfidentialDefault = ({ id, confidentialByDefault }) 
 export const archiveVocabularyValue = (id) => updateValue(id, { is_archived: true })
 export const restoreVocabularyValue = (id) => updateValue(id, { is_archived: false })
 
-/** Puts values in the given order: each id takes its index as its position. */
+/**
+ * Puts values of one Vocabulary in the given order, within the positions they
+ * already hold, in one call: the database checks the result as a whole
+ * (Prospect stages keep their sections, #313).
+ */
 export async function reorderVocabularyValues(ids) {
-  for (const [position, id] of ids.entries()) await updateValue(id, { position })
+  const { error } = await supabase.rpc('reorder_vocabulary_values', { p_ids: ids })
+  if (error) throw error
 }
 
 /** Deletes an unused value; one records use is refused with vocabulary_value_in_use. */

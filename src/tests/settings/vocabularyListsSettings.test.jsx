@@ -38,6 +38,12 @@ const ROWS = [
   value('finance_category', 'ad_spend', 'Ad Spend', { anchor: 'expense', position: 4 }),
   value('industry', 'saas', 'SaaS & Tech', { color: 'blue' }),
   value('industry', 'internal', 'Internal Workspace', { color: 'slate', position: 1, is_system: true }),
+  value('prospect_stage', 'new', 'New', { anchor: 'open', position: 0, color: 'slate' }),
+  value('prospect_stage', 'qualified', 'Qualified', { anchor: 'open', position: 1, color: 'sky' }),
+  value('prospect_stage', 'proposal_sent', 'Proposal sent', { anchor: 'proposal', position: 2, is_system: true }),
+  value('prospect_stage', 'contract_sent', 'Contract sent', { anchor: 'proposal', position: 3 }),
+  value('prospect_stage', 'won', 'Won', { anchor: 'won', position: 4, is_system: true }),
+  value('prospect_stage', 'lost', 'Lost', { anchor: 'lost', position: 5, is_system: true }),
 ]
 
 beforeAll(shimRadix)
@@ -152,7 +158,59 @@ describe('Settings → Lists, as the Owner', () => {
   })
 })
 
+describe('Settings → Lists: Prospect stages (#313)', () => {
+  it('shows the Stages in four sections', async () => {
+    renderLists()
+    await pickList('Prospect stages')
+    const open = within(await section('Open')).getAllByRole('listitem')
+    expect(open).toHaveLength(2)
+    expect(open[0]).toHaveTextContent('New')
+    expect(open[1]).toHaveTextContent('Qualified')
+    const proposal = within(await section('In proposal')).getAllByRole('listitem')
+    expect(proposal).toHaveLength(2)
+    expect(proposal[0]).toHaveTextContent('Proposal sent')
+    expect(proposal[1]).toHaveTextContent('Contract sent')
+    expect(within(await section('Won')).getByRole('listitem')).toHaveTextContent('Won')
+    expect(within(await section('Lost')).getByRole('listitem')).toHaveTextContent('Lost')
+  })
+
+  it('adds Stages only to Open and In proposal, with that Anchor', async () => {
+    renderLists()
+    await pickList('Prospect stages')
+    expect(within(await section('Won')).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(await section('Lost')).queryByRole('textbox')).not.toBeInTheDocument()
+    const proposal = await section('In proposal')
+    await userEvent.type(within(proposal).getByRole('textbox', { name: 'New In proposal value' }), 'Negotiation')
+    await userEvent.click(within(proposal).getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(sb.writes('vocabulary_values', 'insert')).toHaveLength(1))
+    expect(sb.writes('vocabulary_values', 'insert')[0].args[0]).toMatchObject({
+      vocabulary: 'prospect_stage', label: 'Negotiation', anchor: 'proposal',
+    })
+    expect(within(await section('Open')).getByRole('textbox', { name: 'New Open value' })).toBeInTheDocument()
+  })
+
+  it('locks the system Stages in place; agency Stages drag within their section', async () => {
+    renderLists()
+    await pickList('Prospect stages')
+    const proposal = await section('In proposal')
+    expect(within(proposal).queryByRole('button', { name: 'Reorder Proposal sent' })).not.toBeInTheDocument()
+    expect(within(proposal).getByLabelText('System value')).toBeInTheDocument()
+    expect(within(proposal).getByRole('button', { name: 'Reorder Contract sent' })).toBeInTheDocument()
+    expect(within(await section('Open')).getByRole('button', { name: 'Reorder Qualified' })).toBeInTheDocument()
+    expect(within(await section('Won')).queryByRole('button', { name: /^Reorder/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('Settings → Lists, as a Member', () => {
+  it('shows Prospect stages read-only', async () => {
+    Object.assign(auth, { user: { id: 'member-uid' }, userRole: 'member' })
+    renderLists()
+    await pickList('Prospect stages')
+    expect(within(await section('Open')).getByText('Qualified')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Add|Rename|Archive|Restore|Delete|Reorder)/ })).not.toBeInTheDocument()
+  })
+
   it('shows every list read-only', async () => {
     Object.assign(auth, { user: { id: 'member-uid' }, userRole: 'member' })
     renderLists()

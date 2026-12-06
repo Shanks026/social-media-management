@@ -33,6 +33,8 @@ import {
   ANCHOR_LABELS,
   vocabularyMeta,
   canRenameValue,
+  canAddTo,
+  canMoveValue,
   moveId,
 } from '@/lib/domain/vocabularies'
 import { toneClasses } from '@/lib/statusTone'
@@ -166,7 +168,7 @@ function ValueGroup({ title, vocabulary, anchor, values, meta, canEdit, usage })
       <GroupFrame
         title={title}
         id={`${vocabulary}-${anchor ?? 'all'}`}
-        footer={canEdit && <AddValueForm vocabulary={vocabulary} anchor={anchor} title={title} />}
+        footer={canEdit && canAddTo(meta, anchor) && <AddValueForm vocabulary={vocabulary} anchor={anchor} title={title} />}
       >
         {values.length === 0 && (
           <li className="px-3 py-2 text-sm text-muted-foreground">No values yet.</li>
@@ -215,10 +217,14 @@ function AddValueForm({ vocabulary, anchor, title }) {
 }
 
 // A row inside a group's DndContext: drag by its handle, drop on another row.
-function SortableValueRow({ value, canEdit, ...props }) {
-  const drag = useDraggable({ id: value.id, disabled: !canEdit })
+// A locked System value (Prospect stages) takes drops but has no handle.
+function SortableValueRow({ value, canEdit, meta, ...props }) {
+  const movable = canMoveValue(meta, value)
+  const drag = useDraggable({ id: value.id, disabled: !canEdit || !movable })
   const drop = useDroppable({ id: value.id })
-  return <ValueRow value={value} canEdit={canEdit} drag={drag} drop={drop} {...props} />
+  return (
+    <ValueRow value={value} canEdit={canEdit} meta={meta} drag={movable ? drag : undefined} drop={drop} {...props} />
+  )
 }
 
 function ValueRow({ value, meta, canEdit, usage, drag, drop }) {
