@@ -13,10 +13,28 @@ import {
   SelectItem,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import HorizontalLogoCropDialog from '@/components/HorizontalLogoCropDialog'
 import WorkspaceMoneyFields from '@/components/WorkspaceMoneyFields'
 import { uploadBrandingAsset, removeBrandingAsset } from '@/api/agency'
+
+// The Agency profile's own industry (agency_profile.industry). It is not a
+// Vocabulary (spec #301 leaves it out of scope); Client and Prospect
+// industries are the workspace's `industry` Vocabulary.
+const AGENCY_INDUSTRY_OPTIONS = [
+  { label: 'SaaS & Tech', value: 'SaaS' },
+  { label: 'Fintech & Crypto', value: 'Fintech' },
+  { label: 'Agency & Services', value: 'Agency' },
+  { label: 'E-Commerce', value: 'E-Commerce' },
+  { label: 'Fashion & Apparel', value: 'Fashion' },
+  { label: 'Beauty & Personal Care', value: 'Beauty' },
+  { label: 'Real Estate', value: 'Real Estate' },
+  { label: 'Health & Wellness', value: 'Health' },
+  { label: 'Food & Beverage', value: 'Food' },
+  { label: 'Travel & Hospitality', value: 'Travel' },
+  { label: 'Education', value: 'Education' },
+  { label: 'Creator / Personal Brand', value: 'Creator' },
+  { label: 'Other', value: 'Other' },
+]
 
 export default function IdentityStep({ form }) {
   const {
@@ -144,13 +162,11 @@ export default function IdentityStep({ form }) {
                   <SelectValue placeholder="Select your industry" />
                 </SelectTrigger>
                 <SelectContent>
-                  {INDUSTRY_OPTIONS.filter((o) => o.value !== 'Internal').map(
-                    (opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ),
-                  )}
+                  {AGENCY_INDUSTRY_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             )}

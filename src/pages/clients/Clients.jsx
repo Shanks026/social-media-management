@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { Toolbar } from '@/components/ui/toolbar'
 import { Filters } from '@/components/ui/filters'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
+import { useVocabularies } from '@/api/vocabularies'
 import { cn } from '@/lib/utils'
 import {
   Empty,
@@ -90,6 +90,14 @@ export default function Clients() {
     tier !== 'all' ||
     status !== 'ACTIVE'
   const resetFilters = () => setSearchParams(view === 'card' ? { view: 'card' } : {})
+
+  // Filter options: every industry and tier of the workspace, archived ones
+  // too (old Clients still hold them); the Internal client isn't listed here.
+  const { data: vocabularies } = useVocabularies()
+  const filterOptions = (name) =>
+    (vocabularies?.values(name) ?? [])
+      .filter((v) => v.key !== 'internal')
+      .map((v) => ({ value: v.key, label: v.label }))
 
   const { data, isLoading } = useClientsWithPipeline({
     search,
@@ -202,7 +210,7 @@ export default function Clients() {
                 onChange: (v) => updateParams('industry', v),
                 options: [
                   { value: 'all', label: 'All industries' },
-                  ...INDUSTRY_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+                  ...filterOptions('industry'),
                 ],
               },
               {
@@ -213,10 +221,7 @@ export default function Clients() {
                 onChange: (v) => updateParams('tier', v),
                 options: [
                   { value: 'all', label: 'All tiers' },
-                  { value: 'VIP', label: 'VIP' },
-                  { value: 'PRO', label: 'PRO' },
-                  { value: 'BASIC', label: 'Basic' },
-                  { value: 'INTERNAL', label: 'Internal' },
+                  ...filterOptions('client_tier'),
                 ],
               },
             ]}

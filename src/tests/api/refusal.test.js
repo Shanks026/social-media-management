@@ -68,6 +68,16 @@ describe('readRefusal', () => {
     )
   })
 
+  // #307: a record's Key must be an active value of the workspace's Vocabulary.
+  it('says when a value is not in the workspace Vocabulary', () => {
+    const r = readRefusal(refused('invalid_vocabulary_value', '"gold" isn\'t one of this workspace\'s Client tiers.'))
+    expect(r.key).toBe('invalid_vocabulary_value')
+    expect(r.message).toBe('"gold" isn\'t one of this workspace\'s Client tiers.')
+    expect(readRefusal(refused('invalid_vocabulary_value')).message).toBe(
+      "That value isn't in this workspace's list. Pick another.",
+    )
+  })
+
   it('falls back to a plain message when a key comes without text', () => {
     expect(readRefusal(refused('invalid_transition')).message).toBe("This can't change from its current status.")
     expect(readRefusal(refused('not_allowed')).message).toBe("You don't have permission to do that.")
