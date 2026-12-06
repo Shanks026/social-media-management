@@ -68,6 +68,16 @@ describe('readRefusal', () => {
     )
   })
 
+  // #306: a record may only hold an active Key of its workspace's Vocabulary.
+  it('says why a Vocabulary value was refused on a record', () => {
+    const r = readRefusal(refused('vocabulary_value_invalid', 'This Deliverable type is archived.'))
+    expect(r.key).toBe('vocabulary_value_invalid')
+    expect(r.message).toBe('This Deliverable type is archived.')
+    expect(readRefusal(refused('vocabulary_value_invalid')).message).toBe(
+      "That value isn't in this workspace's list. Pick another one.",
+    )
+  })
+
   it('falls back to a plain message when a key comes without text', () => {
     expect(readRefusal(refused('invalid_transition')).message).toBe("This can't change from its current status.")
     expect(readRefusal(refused('not_allowed')).message).toBe("You don't have permission to do that.")

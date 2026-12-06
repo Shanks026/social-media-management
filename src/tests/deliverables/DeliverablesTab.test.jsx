@@ -206,3 +206,43 @@ describe('DeliverablesTab for the workspace', () => {
     await waitFor(() => expect(screen.getByTestId('create-form')).toHaveAttribute('data-choices', '2'))
   })
 })
+
+// #306 (spec #301): Deliverable types come from the workspace's Vocabulary.
+describe("DeliverablesTab and the workspace's Deliverable types", () => {
+  const type = (key, label, position, extra = {}) => ({
+    id: key, vocabulary: 'deliverable_type', key, label, color: null, anchor: null, position,
+    is_archived: false, is_system: false, confidential_by_default: false, ...extra,
+  })
+
+  beforeEach(() => {
+    sb.answer('vocabulary_values', 'select', {
+      data: [type('vlog', 'Behind the Scenes Vlog', 0), type('old_kind', 'Old kind', 1, { is_archived: true })],
+      error: null,
+    })
+    const typed = row('p1', 'Launch reel', 'DRAFT')
+    typed.post_versions.deliverable_type = 'vlog'
+    sb.answer('posts', 'select', { data: [typed], error: null })
+  })
+
+  it("shows a Deliverable's type by its Label in the table", async () => {
+    const user = userEvent.setup()
+    renderTab({ clientId: 'client-a' })
+    await screen.findByText('Launch reel')
+
+    await user.click(screen.getByRole('button', { name: 'Table view' }))
+
+    expect(await screen.findByText('Behind the Scenes Vlog')).toBeInTheDocument()
+  })
+
+  it("filters by the workspace's types, archived ones included", async () => {
+    renderTab({ clientId: 'client-a' })
+    await screen.findByText('Launch reel')
+
+    await userEvent.click(await filterControl('Type'))
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
+    expect(options).toEqual(['All types', 'Behind the Scenes Vlog', 'Old kind (archived)'])
+    await userEvent.click(screen.getByRole('option', { name: 'Behind the Scenes Vlog' }))
+
+    await waitFor(() => expect(postFilters('eq')).toContainEqual(['post_versions.deliverable_type', 'vlog']))
+  })
+})

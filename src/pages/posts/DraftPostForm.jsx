@@ -35,8 +35,6 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-  SelectGroup,
-  SelectLabel,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import {
@@ -76,47 +74,9 @@ import {
   AttachmentAction,
 } from '@/components/ui/attachment'
 import { ClientLogo } from '@/components/ClientLogo'
+import VocabularyPicker from '@/components/VocabularyPicker'
 
 const MAX_FILES = 10
-
-const DELIVERABLE_TYPE_GROUPS = [
-  {
-    label: 'Video',
-    options: [
-      { value: 'reel_short_video', label: 'Reel / Short-form Video' },
-      { value: 'long_form_video', label: 'Long-form Video' },
-      { value: 'video_editing', label: 'Video Edit / Post-Production' },
-      { value: 'ad_creative', label: 'Ad Creative' },
-      { value: 'motion_graphic', label: 'Motion Graphic / Animation' },
-    ],
-  },
-  {
-    label: 'Design',
-    options: [
-      { value: 'static_graphic', label: 'Static Graphic' },
-      { value: 'carousel', label: 'Carousel' },
-      { value: 'story', label: 'Story / Ephemeral' },
-      { value: 'photography', label: 'Photography' },
-      { value: 'brand_identity', label: 'Brand Identity' },
-      { value: 'infographic', label: 'Infographic' },
-      { value: 'website_design', label: 'Website / UI Design' },
-    ],
-  },
-  {
-    label: 'Copy & Content',
-    options: [
-      { value: 'blog_copy', label: 'Blog Post / Copy' },
-      { value: 'email_campaign', label: 'Email Campaign' },
-      { value: 'podcast', label: 'Podcast Production' },
-      { value: 'ugc', label: 'UGC Content' },
-      { value: 'presentation', label: 'Presentation / Deck' },
-    ],
-  },
-  {
-    label: 'Other',
-    options: [{ value: 'other', label: 'Other' }],
-  },
-]
 
 // Improved helper for remote URLs
 const isRemoteVideo = (url) => {
@@ -876,7 +836,7 @@ export default function DraftPostForm({
                   />
                 )}
 
-                {/* Deliverable Type — grouped */}
+                {/* Deliverable Type: the workspace's Vocabulary (ADR 0014) */}
                 <FormField
                   control={form.control}
                   name="deliverable_type"
@@ -886,31 +846,14 @@ export default function DraftPostForm({
                         Deliverable Type{' '}
                         <span className="text-muted-foreground font-normal">(optional)</span>
                       </FormLabel>
-                      <Select
-                        onValueChange={(val) => field.onChange(val === 'none' ? undefined : val)}
-                        value={field.value || 'none'}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Not specified" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="none">Not specified</SelectItem>
-                          {DELIVERABLE_TYPE_GROUPS.map((group) => (
-                            <SelectGroup key={group.label}>
-                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/60 px-2 py-1">
-                                {group.label}
-                              </SelectLabel>
-                              {group.options.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <VocabularyPicker
+                          vocabulary="deliverable_type"
+                          value={field.value || ''}
+                          onValueChange={(val) => field.onChange(val || undefined)}
+                          noneLabel="Not specified"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

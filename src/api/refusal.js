@@ -19,7 +19,7 @@ const FEATURE_NAMES = {
   chat: 'Chat',
 }
 
-const KEY = /^(plan_limit|plan_feature|field_locked):[a-z_]+$|^(plan_locked|not_allowed|invalid_transition|vocabulary_value_in_use)$/
+const KEY = /^(plan_limit|plan_feature|field_locked):[a-z_]+$|^(plan_locked|not_allowed|invalid_transition|vocabulary_value_in_use|vocabulary_value_invalid)$/
 
 function messageFor(key, detail) {
   const [kind, subject] = key.split(':')
@@ -40,6 +40,8 @@ function messageFor(key, detail) {
       return detail || "This field can't change at this status."
     case 'vocabulary_value_in_use':
       return detail || 'Records still use this value. Archive it instead.'
+    case 'vocabulary_value_invalid':
+      return detail || "That value isn't in this workspace's list. Pick another one."
     default:
       return detail
   }
