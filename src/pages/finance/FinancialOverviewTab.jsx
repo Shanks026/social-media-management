@@ -1,4 +1,4 @@
-import { formatAxisCurrency, formatCurrency, CURRENCY } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -63,6 +63,7 @@ const chartConfig = {
 }
 
 export default function OverviewPage() {
+  const { formatCurrency, formatAxisCurrency } = useWorkspaceMoney()
   const { data: subscription } = useSubscription()
   const isAccrualLocked = subscription && !subscription.finance_accrual
   const navigate = useNavigate()
@@ -319,13 +320,11 @@ export default function OverviewPage() {
                   // With no data the max is 0; give the axis a sensible ceiling
                   // instead of recharts' 0–4 default.
                   domain={[0, (dataMax) => (dataMax > 0 ? dataMax : 1000)]}
-                  tickFormatter={(value) =>
-                    formatAxisCurrency(value, CURRENCY.SYMBOL)
-                  }
+                  tickFormatter={formatAxisCurrency}
                 />
                 <ChartTooltip
                   cursor={false}
-                  content={<ChartTooltipContent indicator="dashed" />}
+                  content={<ChartTooltipContent indicator="dashed" valueFormatter={formatCurrency} />}
                 />
                 <ChartLegend
                   content={<ChartLegendContent />}

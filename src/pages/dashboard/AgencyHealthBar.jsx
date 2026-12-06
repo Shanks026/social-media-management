@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { startOfMonth, endOfMonth } from 'date-fns'
 import {
   TrendingUp,
@@ -16,6 +16,7 @@ import { usePermissions } from '@/api/usePermissions'
 import { calculatePeriodMetrics } from '@/utils/finance'
 
 export default function AgencyHealthBar() {
+  const { formatCurrency } = useWorkspaceMoney()
   const now = new Date()
   const monthStart = startOfMonth(now)
   const monthEnd = endOfMonth(now)

@@ -1,4 +1,5 @@
-import { formatDate, formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { formatDate } from '@/lib/format'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -168,6 +169,7 @@ function StatusTimeline({ proposal }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function ProposalDetailPage() {
+  const { formatCurrency, money } = useWorkspaceMoney()
   const { proposalId } = useParams()
   const navigate = useNavigate()
   const { setHeader } = useHeader()
@@ -360,7 +362,7 @@ export default function ProposalDetailPage() {
         ...proposal,
         line_items: proposal.line_items || [],
       }
-      await downloadProposalPDF(pdfProposal, agencyData)
+      await downloadProposalPDF(pdfProposal, agencyData, money)
     } catch (err) {
       toast.error(err.message || 'Failed to export PDF')
     } finally {
@@ -1115,7 +1117,7 @@ export default function ProposalDetailPage() {
           </div>
           <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center custom-scrollbar">
             <div className="w-full max-w-[640px] shrink-0">
-              <ProposalPreview proposal={previewData} agency={agencyData} />
+              <ProposalPreview proposal={previewData} agency={agencyData} money={money} />
             </div>
           </div>
         </div>

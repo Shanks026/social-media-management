@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import React, { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -79,6 +79,7 @@ function normalizeStatus(raw) {
 
 // Custom Y-Axis tick to render platform icons instead of text
 export default function OverviewTab({ client }) {
+  const { formatCurrency } = useWorkspaceMoney()
   const [activeEngagementTab, setActiveEngagementTab] = useState('notes')
   const { finance } = usePermissions()
   const { user } = useAuth()

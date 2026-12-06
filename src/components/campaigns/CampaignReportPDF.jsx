@@ -190,6 +190,7 @@ export default function CampaignReportPDF({
   posts = [],
   agencyName,
   agencyLogoUrl,
+  money,
   poweredBy = true,
 }) {
   const platformEntries = Object.entries(analytics?.platform_distribution ?? {})
@@ -352,15 +353,15 @@ export default function CampaignReportPDF({
             <Text style={s.sectionTitle}>Budget Summary</Text>
             <View style={s.budgetRow}>
               <Text style={s.budgetLabel}>Total Budget</Text>
-              <Text style={s.budgetValue}>{formatCurrency(analytics.budget)}</Text>
+              <Text style={s.budgetValue}>{formatCurrency(analytics.budget, money, { display: 'code' })}</Text>
             </View>
             <View style={s.budgetRow}>
               <Text style={s.budgetLabel}>Total Invoiced</Text>
-              <Text style={s.budgetValue}>{formatCurrency(analytics.total_invoiced)}</Text>
+              <Text style={s.budgetValue}>{formatCurrency(analytics.total_invoiced, money, { display: 'code' })}</Text>
             </View>
             <View style={s.budgetRow}>
               <Text style={s.budgetLabel}>Total Collected</Text>
-              <Text style={s.budgetValue}>{formatCurrency(analytics.total_collected)}</Text>
+              <Text style={s.budgetValue}>{formatCurrency(analytics.total_collected, money, { display: 'code' })}</Text>
             </View>
             <View style={s.budgetTotalRow}>
               <Text style={[s.budgetLabel, { fontWeight: 600, color: C.text }]}>
@@ -372,7 +373,7 @@ export default function CampaignReportPDF({
                   { color: remaining != null && remaining < 0 ? C.red : C.emerald },
                 ]}
               >
-                {formatCurrency(remaining)}
+                {formatCurrency(remaining, money, { display: 'code' })}
               </Text>
             </View>
           </View>

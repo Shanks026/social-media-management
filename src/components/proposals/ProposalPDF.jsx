@@ -205,7 +205,7 @@ const s = StyleSheet.create({
 
 /* ── Helpers ── */
 /* ── Document ── */
-export default function ProposalPDF({ proposal = {}, agency = {}, terceroLogoDataUrl = null }) {
+export default function ProposalPDF({ proposal = {}, agency = {}, money, terceroLogoDataUrl = null }) {
   const lineItems = proposal.line_items || []
   const total = lineItems.reduce((sum, li) => sum + (parseFloat(li.amount) || 0), 0)
   const recipientName = proposal.client_name || proposal.prospect_name || null
@@ -294,14 +294,14 @@ export default function ProposalPDF({ proposal = {}, agency = {}, terceroLogoDat
               <View key={i} style={s.tableRow}>
                 <Text style={[s.tableCell, s.colDesc]}>{item.description || '—'}</Text>
                 <Text style={[s.tableCellBold, s.colAmount]}>
-                  {formatCurrency(item.amount)}
+                  {formatCurrency(item.amount, money, { display: 'code' })}
                 </Text>
               </View>
             ))}
 
             <View style={s.totalRow}>
               <Text style={s.totalLabel}>Total</Text>
-              <Text style={s.totalValue}>{formatCurrency(total)}</Text>
+              <Text style={s.totalValue}>{formatCurrency(total, money, { display: 'code' })}</Text>
             </View>
           </View>
         )}

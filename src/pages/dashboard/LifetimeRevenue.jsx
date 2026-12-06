@@ -1,4 +1,4 @@
-import { formatCurrency, formatCompactCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useMemo } from 'react'
 import { TrendingUp, TrendingDown, ArrowUpRight } from 'lucide-react'
 import { Label, Pie, PieChart } from 'recharts'
@@ -35,6 +35,7 @@ const chartConfig = {
 }
 
 export default function LifetimeRevenue() {
+  const { formatCurrency, formatCompactCurrency } = useWorkspaceMoney()
   const navigate = useNavigate()
   const { data: overview, isLoading: isLoadingOverview } = useFinanceOverview()
   const { data: burnRate = 0, isLoading: isLoadingBurn } = useBurnRate()
@@ -110,7 +111,7 @@ export default function LifetimeRevenue() {
               {!isEmpty && (
                 <ChartTooltip
                   cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
+                  content={<ChartTooltipContent hideLabel valueFormatter={formatCurrency} />}
                 />
               )}
               <Pie
