@@ -1,12 +1,10 @@
 import { Building2, Globe, Mail, Tag, UserRound } from 'lucide-react'
 
-import { useCustomFields } from '@/api/customFields'
 import { usePermissions } from '@/api/usePermissions'
-import { useSubscription } from '@/api/useSubscription'
 import { useVocabularyLabel } from '@/api/vocabularies'
 import TierBadge from '@/components/TierBadge'
-import { AttributeRow, CustomFieldsList } from '@/components/customFields/CustomFieldsList'
-import { activeFields } from '@/lib/domain/customFields'
+import { AttributeRow } from '@/components/customFields/CustomFieldsList'
+import { RecordCustomFields } from '@/components/customFields/RecordCustomFields'
 
 const ICON = 'size-3.5 shrink-0'
 
@@ -18,10 +16,7 @@ const ICON = 'size-3.5 shrink-0'
  */
 export default function ClientDetailsPanel({ client }) {
   const { isAdmin } = usePermissions()
-  const { data: sub } = useSubscription()
   const industryLabel = useVocabularyLabel('industry')
-  const { data: fields = [] } = useCustomFields('client')
-  const canWrite = isAdmin && !!sub?.custom_fields
 
   const website = client.website ? (
     <a href={client.website} target="_blank" rel="noreferrer" className="truncate underline decoration-muted-foreground/50 underline-offset-2">
@@ -54,18 +49,13 @@ export default function ClientDetailsPanel({ client }) {
         </AttributeRow>
       </dl>
 
-      {(fields.length > 0 || canWrite) && (
-        <div className="mt-2 border-t border-border pt-2">
-          <CustomFieldsList
-            recordType="client"
-            recordId={client.id}
-            fields={activeFields(fields)}
-            values={client.custom_fields}
-            writable={canWrite}
-            canDefine={canWrite}
-          />
-        </div>
-      )}
+      <RecordCustomFields
+        recordType="client"
+        recordId={client.id}
+        values={client.custom_fields}
+        canEditRecord={isAdmin}
+        className="mt-2 border-t border-border pt-2"
+      />
     </aside>
   )
 }
