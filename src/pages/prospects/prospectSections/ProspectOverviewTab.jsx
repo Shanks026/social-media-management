@@ -14,7 +14,8 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { PROSPECT_STATUSES, PROSPECT_SOURCES } from '@/api/prospects'
+import { PROSPECT_STATUSES } from '@/api/prospects'
+import { useVocabularies } from '@/api/vocabularies'
 import { INDUSTRY_OPTIONS } from '@/lib/industries'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -41,12 +42,13 @@ function InfoRow({ icon: Icon, label, value }) {
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
+  const { data: vocabularies } = useVocabularies()
   const industryLabel = prospect.industry
     ? (INDUSTRY_OPTIONS.find((o) => o.value === prospect.industry)?.label ?? prospect.industry)
     : null
 
   const statusLabel = PROSPECT_STATUSES.find((s) => s.value === prospect.status)?.label ?? prospect.status
-  const sourceLabel = PROSPECT_SOURCES.find((s) => s.value === prospect.source)?.label ?? null
+  const sourceLabel = vocabularies?.label('prospect_source', prospect.source) || null
 
   const websiteHref = prospect.website
     ? prospect.website.startsWith('http') ? prospect.website : `https://${prospect.website}`
