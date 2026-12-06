@@ -1,0 +1,30 @@
+# Workspace Vocabularies with fixed Anchors
+
+The category lists agencies differ on become Vocabularies each workspace edits, while anything code branches on stays fixed or is pinned to an Anchor (phase B of `documentation/mcp-ai-analysis-2026-12.md`, grilled 2026-12-06). A list becomes a Vocabulary only when agencies really differ on it and either no code branches on the value or the branch can be pinned to a fixed meaning. We chose this because an MCP tool's inputs become a public contract once an outside client uses them: launching on hardcoded categories would mean breaking clients or versioning every later change, while making statuses or roles dynamic would break the workflow, RLS and the rules the database enforces (ADR 0004, ADR 0009).
+
+## Decisions
+
+- **One shared table for every Vocabulary**, one row per Vocabulary value: workspace, Vocabulary, Key, Label, colour, Anchor, position, archived. Records store the Key as text; a trigger checks the Key exists in the workspace's Vocabulary. Note tags, Job titles and Document collections keep their own tables: they are not category lists.
+- **Keys are lowercase snake_case and never change** (`ad_spend`, `monthly_retainer`). Today's stored display strings are rewritten once by migration. Labels are renamed freely.
+- **Archive, never delete, a value in use.** An archived value leaves the pickers but still shows on old records. An unused value can be deleted. A System value (one Tercero depends on, such as the Internal industry, the Other finance category or a system Stage) can't be archived; the Internal industry and tier can't be renamed either.
+- **Anchors keep behaviour predictable.** The database CHECK stays on the Anchor column, not on the Key:
+  - Deliverable types: social or non-social, which picks the approval path (Scheduled → Published, or Approved → Delivered). Fixed while any Deliverable uses the type.
+  - Finance categories: income or expense, in one Vocabulary; invoices pick from income.
+  - Stages: open, proposal, won or lost, for reporting and convert-to-client.
+- **Prospect Stages keep five system Stages** — Proposal sent, Changes requested, Proposal accepted, Won, Lost — because Proposal functions move a Prospect to each of them. They can be renamed, not archived, and keep their relative order; an agency's own Stages sit around them and take their Anchor from where they sit. "Never move a Prospect backwards" compares the workspace's own positions.
+- **Owner and Admin edit Vocabularies and define Custom fields;** Members read them. Vocabularies are on every Plan; Custom fields are a Velocity-and-up plan flag enforced in the database.
+- **Defaults are seeded at signup** and backfilled for existing workspaces.
+
+## Custom fields
+
+Clients, Prospects and Deliverables get Custom fields: definitions per workspace and record type, values in one jsonb column per record checked by a trigger. Types: text, long text, number, money (in the Workspace currency), date, checkbox, URL, single select, multi select. Select options are Vocabulary values under the same rules. No field is required. Filling a value follows the record's own write rule (Client writes are Owner/Admin). Custom fields show in detail views only, never on public links. A field with stored values is archived, not deleted. We rejected runtime tables and an entity-attribute-value table: both would break RLS, the drift and RLS-performance tests, the query-key factories and stable MCP schemas.
+
+## Stays fixed
+
+Statuses (Deliverable, Proposal, Campaign, invoice, transaction: workflow and financial meaning), Platforms (icons, colours, future auto-publishing code), Outreach channels (icons, future WhatsApp), Engagement type (a glossary term Retainer billing depends on), Roles (the security model) and Task priority (sorting and urgency). Payment terms and custom Task board columns wait until after the MCP core.
+
+## Considered options
+
+- **A table per Vocabulary**, like note tags: rejected for one shared table, so there is one API module, one settings editor, one drift test and one way for MCP to list Vocabularies.
+- **A uuid foreign key on records** instead of the Key: rejected because it rewrites every existing row and gives MCP clients and reports meaningless ids, for a guarantee the trigger already gives.
+- **Four broad Stage Anchors driving the Proposal moves:** rejected because it loses the difference between Changes requested and Proposal accepted.

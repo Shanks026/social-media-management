@@ -78,6 +78,10 @@ _Avoid_: Demo, demo call
 An offer of work sent to a Client or Prospect, which they can accept, decline or ask to change.
 _Avoid_: Quote, pitch, estimate
 
+**Client tier**:
+How important a Client is to the agency (for example Basic, Pro, VIP), from a list each workspace edits. The Internal client has its own fixed tier.
+_Avoid_: Tier (alone; that means the Plan), level, segment
+
 **Engagement type**:
 The commercial shape of the relationship with a Client: monthly retainer, project-based, campaign-based, one-off or advisory.
 _Avoid_: Client type, contract type
@@ -179,6 +183,40 @@ _Avoid_: Cost, outgoing
 **Recurring expense**:
 An Expense the agency pays on a regular cycle, such as a software tool.
 _Avoid_: Subscription, recurring bill
+
+## Vocabularies
+
+**Vocabulary**:
+A list of choices a workspace edits for itself, such as its expense categories, Deliverable types, industries or Client tiers.
+_Avoid_: Dropdown, options, lookup, picklist
+
+**Vocabulary value**:
+One choice in a Vocabulary. It has a Key that never changes and a Label the workspace can rename; one still in use is archived, never deleted.
+_Avoid_: Option, item, entry
+
+**Key**:
+The permanent identifier of a Vocabulary value, stored on records and read by reports and MCP clients.
+_Avoid_: Code, slug, id
+
+**Label**:
+The name a workspace shows for a Vocabulary value; renaming it changes nothing stored on records.
+_Avoid_: Display name, title
+
+**Anchor**:
+The fixed meaning Tercero gives a Vocabulary value so its behaviour stays predictable, such as a Deliverable type being social or non-social, or a finance category being income or expense.
+_Avoid_: Kind (when meaning the anchor), category, base type
+
+**System value**:
+A Vocabulary value Tercero itself depends on, which a workspace can't archive (for example the Internal industry, the Other finance category, or the Proposal sent stage).
+_Avoid_: Default value, built-in
+
+**Stage**:
+Where a Prospect stands in the agency's pipeline. Each workspace arranges its own stages around the system stages that Proposals move a Prospect to (Proposal sent, Changes requested, Proposal accepted, Won, Lost).
+_Avoid_: Prospect status, pipeline step
+
+**Custom field**:
+A field a workspace adds to its Clients, Prospects or Deliverables beyond the ones Tercero provides, such as a contract renewal date or a brief link.
+_Avoid_: Custom property, attribute, extra field
 
 ## Running Tercero
 
