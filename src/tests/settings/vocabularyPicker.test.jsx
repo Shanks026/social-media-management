@@ -80,6 +80,20 @@ describe('VocabularyPicker', () => {
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent('Retainer')
   })
 
+  it('offers "no value" first for an optional field, reported as empty', async () => {
+    const onChange = vi.fn()
+    const Wrapper = createWrapper()
+    render(
+      <Wrapper>
+        <VocabularyPicker vocabulary="finance_category" anchor="income" value="retainer"
+          onValueChange={onChange} noneLabel="Not specified" aria-label="Category" />
+      </Wrapper>,
+    )
+    expect(await openOptions()).toEqual(['Not specified', 'Monthly Retainer', 'Retainer', 'Other'])
+    await userEvent.click(screen.getByRole('option', { name: 'Not specified' }))
+    expect(onChange).toHaveBeenCalledWith('')
+  })
+
   it("shows a record's current archived value, marked archived", async () => {
     renderPicker({ initial: 'old_fee' })
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent('Old fee'))

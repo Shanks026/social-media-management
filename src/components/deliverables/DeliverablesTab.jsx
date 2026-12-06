@@ -51,33 +51,12 @@ import { useGlobalPosts, usePostCounts } from '@/api/useGlobalPosts'
 import { useClients } from '@/api/clients'
 import { useCampaigns } from '@/api/campaigns'
 import { useSubscription } from '@/api/useSubscription'
+import { useVocabularies } from '@/api/vocabularies'
 import { ClientAvatar } from '@/components/tasks/ClientAvatar'
 
 import { MediaThumb } from '@/components/deliverables/MediaThumb'
 import { ClientLogo } from '@/components/ClientLogo'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-// ─── Deliverable type labels ────────────────────────────
-const DELIVERABLE_TYPE_LABELS = {
-  reel_short_video: 'Reel',
-  long_form_video: 'Long-form Video',
-  video_editing: 'Video Edit',
-  ad_creative: 'Ad Creative',
-  motion_graphic: 'Motion Graphic',
-  static_graphic: 'Static',
-  carousel: 'Carousel',
-  story: 'Story',
-  photography: 'Photography',
-  ugc: 'UGC',
-  brand_identity: 'Brand Identity',
-  infographic: 'Infographic',
-  presentation: 'Deck',
-  website_design: 'Website / UI',
-  blog_copy: 'Blog / Copy',
-  email_campaign: 'Email Campaign',
-  podcast: 'Podcast',
-  other: 'Other',
-}
-
 // ─── Post health ────────────────────────────────────────
 const TERMINAL_STATUSES = ['PUBLISHED', 'ARCHIVED', 'DELIVERED']
 
@@ -149,6 +128,7 @@ export function DeliverablesTab({ clientId = null }) {
   const [platform, setPlatform] = useState('all')
   const [dateRange, setDateRange] = useState({ from: undefined, to: undefined })
   const [selectedCampaign, setSelectedCampaign] = useState('all')
+  const [selectedType, setSelectedType] = useState('all')
   const [healthFilter, setHealthFilter] = useState('all')
   const [myWorkOnly, setMyWorkOnly] = useState(false)
   const [sortBy, setSortBy] = useState('newest')
@@ -167,6 +147,7 @@ export function DeliverablesTab({ clientId = null }) {
     platform: platform !== 'all' ? platform : undefined,
     dateRange: dateRange.from ? dateRange : undefined,
     campaignId: selectedCampaign !== 'all' ? selectedCampaign : undefined,
+    deliverableType: selectedType !== 'all' ? selectedType : undefined,
   }
 
   const { data: posts = [], isLoading } = useGlobalPosts(filters)
@@ -174,6 +155,7 @@ export function DeliverablesTab({ clientId = null }) {
   const { data: clientsData } = useClients()
   const { data: sub } = useSubscription()
   const { data: allCampaigns = [] } = useCampaigns({ clientId: clientId ?? undefined })
+  const { data: vocabularies } = useVocabularies()
 
   // Client options for dropdown
   const clientOptions = useMemo(() => {
@@ -215,6 +197,7 @@ export function DeliverablesTab({ clientId = null }) {
     platform !== 'all' ||
     dateRange.from ||
     selectedCampaign !== 'all' ||
+    selectedType !== 'all' ||
     healthFilter !== 'all' ||
     myWorkOnly
 
@@ -225,6 +208,7 @@ export function DeliverablesTab({ clientId = null }) {
     setPlatform('all')
     setDateRange({ from: undefined, to: undefined })
     setSelectedCampaign('all')
+    setSelectedType('all')
     setHealthFilter('all')
     setMyWorkOnly(false)
   }
@@ -241,9 +225,9 @@ export function DeliverablesTab({ clientId = null }) {
         <div className="flex min-w-0 items-center gap-2">
           <MediaThumb url={item.media_urls?.[0]} />
           <span className="truncate font-medium text-foreground">{item.title || 'Untitled'}</span>
-          {item.deliverable_type && DELIVERABLE_TYPE_LABELS[item.deliverable_type] && (
+          {item.deliverable_type && (
             <span className="shrink-0 rounded-[5px] bg-muted px-1.5 py-0.5 text-[11px] text-foreground/80">
-              {DELIVERABLE_TYPE_LABELS[item.deliverable_type]}
+              {vocabularies?.label('deliverable_type', item.deliverable_type) ?? ''}
             </span>
           )}
         </div>
@@ -361,6 +345,21 @@ export function DeliverablesTab({ clientId = null }) {
           ...allCampaigns.map((c) => ({ value: c.id, label: c.name })),
         ],
       },
+    {
+      id: 'type',
+      label: 'Type',
+      type: 'select',
+      value: selectedType,
+      onChange: setSelectedType,
+      options: [
+        { value: 'all', label: 'All types' },
+        // Archived types stay, so older Deliverables can still be found.
+        ...(vocabularies?.values('deliverable_type') ?? []).map((t) => ({
+          value: t.key,
+          label: t.is_archived ? `${t.label} (archived)` : t.label,
+        })),
+      ],
+    },
     {
       id: 'health',
       label: 'Health',

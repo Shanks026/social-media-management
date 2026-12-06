@@ -18,15 +18,21 @@ import {
  *   <VocabularyPicker vocabulary="finance_category" anchor="expense"
  *     value={field.value} onValueChange={field.onChange} />
  *
+ * `noneLabel` adds a first choice for "no value" (an optional field); picking
+ * it reports ''.
+ *
  * Other props (id, aria-label, aria-invalid, name) go to the trigger, so it
  * works inside <FormControl>.
  */
+const NONE = '__none__'
+
 export default function VocabularyPicker({
   vocabulary,
   anchor,
   value,
   onValueChange,
   placeholder = 'Select…',
+  noneLabel,
   disabled,
   className,
   size,
@@ -40,11 +46,16 @@ export default function VocabularyPicker({
   const currentLabel = current?.label ?? value
 
   return (
-    <Select value={value || ''} onValueChange={onValueChange} disabled={disabled || isLoading}>
+    <Select
+      value={value || (noneLabel ? NONE : '')}
+      onValueChange={(next) => onValueChange?.(next === NONE ? '' : next)}
+      disabled={disabled || isLoading}
+    >
       <SelectTrigger className={cn('w-full', className)} size={size} {...triggerProps}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
+        {noneLabel && <SelectItem value={NONE}>{noneLabel}</SelectItem>}
         {keepCurrent && (
           <SelectItem value={value}>
             {current?.is_archived ? `${currentLabel} (archived)` : currentLabel}
