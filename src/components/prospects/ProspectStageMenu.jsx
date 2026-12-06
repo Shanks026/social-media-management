@@ -17,7 +17,7 @@ export function useMoveProspectStage(prospect) {
   return async function move(stage) {
     if (!prospect || stage === prospect.stage) return
     try {
-      await updateProspect.mutateAsync({ id: prospect.id, stage, _prevStage: prospect.stage })
+      await updateProspect.mutateAsync({ id: prospect.id, stage })
       toast.success(`Moved to ${vocabularies?.label('prospect_stage', stage) ?? stage}`)
     } catch (err) {
       toast.error(err.message || 'Failed to move the Prospect')

@@ -117,7 +117,6 @@ export default function EditProspectDialog({ prospect, open, onOpenChange }) {
 
       await updateProspect.mutateAsync({
         id:          prospect.id,
-        _prevStage:  prospect.stage,
         ...cleaned,
       })
       toast.success('Prospect updated')

@@ -124,21 +124,10 @@ describe('prospect plain functions', () => {
     expect(writes('prospects', 'insert')[0].args[0]).toEqual({ business_name: 'Acme', user_id: 'ws-1' })
   })
 
-  it('updateProspect logs a stage move as Outreach, and not the _prevStage field', async () => {
+  it('updateProspect moves the Stage and leaves the history to the database (#314)', async () => {
     answers['prospects.update'] = { data: { id: 'p1' }, error: null }
-    await updateProspect({ id: 'p1', stage: 'contacted', _prevStage: 'new' })
-    expect(writes('prospects', 'update')[0].args[0]).not.toHaveProperty('_prevStage')
-    const [log] = writes('prospect_activities', 'insert')
-    expect(log.args[0]).toMatchObject({
-      prospect_id: 'p1',
-      type: 'status_change',
-      metadata: { from_status: 'new', to_status: 'contacted' },
-    })
-  })
-
-  it('updateProspect logs nothing when the stage is unchanged', async () => {
-    answers['prospects.update'] = { data: { id: 'p1' }, error: null }
-    await updateProspect({ id: 'p1', notes: 'hi', _prevStage: 'new' })
+    await updateProspect({ id: 'p1', stage: 'contacted' })
+    expect(writes('prospects', 'update')[0].args[0]).toMatchObject({ stage: 'contacted' })
     expect(writes('prospect_activities', 'insert')).toEqual([])
   })
 
@@ -198,13 +187,9 @@ describe('sales hooks own their invalidation', () => {
   it('moving a Prospect stage refreshes its lists, detail and Outreach', async () => {
     answers['prospects.update'] = { data: { id: 'p1' }, error: null }
     const { result, invalidated } = setup(useUpdateProspect)
-    await result.current.mutateAsync({ id: 'p1', stage: 'contacted', _prevStage: 'new' })
-    await waitFor(() => expect(invalidated()).toHaveLength(3))
-    expect(invalidated()).toEqual([
-      prospectKeys.lists(),
-      prospectKeys.detail('p1'),
-      prospectActivityKeys.list('p1'),
-    ])
+    await result.current.mutateAsync({ id: 'p1', stage: 'contacted' })
+    await waitFor(() => expect(invalidated()).toHaveLength(2))
+    expect(invalidated()).toEqual([prospectKeys.all, prospectActivityKeys.list('p1')])
   })
 
   it('logging Outreach refreshes that Prospect\'s activity feed', async () => {

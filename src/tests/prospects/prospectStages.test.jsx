@@ -53,6 +53,8 @@ describe('Prospect stages: the API', () => {
     const [write] = sb.writes('prospects', 'update')
     expect(write.args[0]).toMatchObject({ stage: 'qualified' })
     expect(write.args[0]).not.toHaveProperty('status')
+    // The database records the move in the Prospect's history (#314).
+    expect(sb.writes('prospect_activities', 'insert')).toEqual([])
   })
 
   it('the list filters on the stage column by Key', async () => {

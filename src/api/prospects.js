@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
-import { logStatusChange } from '@/api/prospectActivities'
+import { useApiMutation } from '@/api/mutation'
 import { deleteProposalFile } from '@/api/proposals'
 import { documentKeys, proposalKeys, prospectActivityKeys, prospectKeys } from '@/api/queryKeys'
 
@@ -134,12 +134,10 @@ export function useImportProspects() {
 }
 
 /**
- * Update a Prospect. Pass `_prevStage` alongside a new `stage` to log the
- * move as Outreach.
+ * Update a Prospect. A new `stage` (a Key) moves it; the database records the
+ * move in its history, for every caller (#314).
  */
-export async function updateProspect({ id, _prevStage, ...fields }) {
-  const { workspaceUserId } = await resolveWorkspace()
-
+export async function updateProspect({ id, ...fields }) {
   const { data, error } = await supabase
     .from('prospects')
     .update({ ...fields, updated_at: new Date().toISOString() })
@@ -147,17 +145,6 @@ export async function updateProspect({ id, _prevStage, ...fields }) {
     .select()
     .single()
   if (error) throw error
-
-  // Auto-log Stage changes
-  if (fields.stage && _prevStage && fields.stage !== _prevStage) {
-    await logStatusChange({
-      prospect_id:    id,
-      from_status:    _prevStage,
-      to_status:      fields.stage,
-      workspaceUserId,
-    })
-  }
-
   return data
 }
 
@@ -167,12 +154,11 @@ function invalidateProspect(queryClient, prospectId) {
   queryClient.invalidateQueries({ queryKey: prospectActivityKeys.list(prospectId) })
 }
 
-export function useUpdateProspect() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: updateProspect,
-    onSuccess: (data) => invalidateProspect(queryClient, data.id),
-  })
+export function useUpdateProspect(options) {
+  return useApiMutation(updateProspect, (queryClient, data) => {
+    queryClient.invalidateQueries({ queryKey: prospectKeys.all })
+    queryClient.invalidateQueries({ queryKey: prospectActivityKeys.list(data.id) })
+  }, options)
 }
 
 /** Link a Prospect to the Client it was converted into. */
