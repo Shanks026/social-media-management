@@ -266,3 +266,12 @@ export const reportKeys = {
   all: ['reports'],
   client: (clientId) => ['reports', 'data', clientId],
 }
+
+// ─── Vocabularies ─────────────────────────────────────────────────────────────
+
+// A workspace's Vocabulary values (ADR 0014) and which of them records use.
+export const vocabularyKeys = {
+  all: ['vocabularies'],
+  list: (workspaceId) => ['vocabularies', 'list', workspaceId],
+  usage: (workspaceId) => ['vocabularies', 'usage', workspaceId],
+}

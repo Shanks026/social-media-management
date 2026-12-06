@@ -58,6 +58,16 @@ describe('readRefusal', () => {
     )
   })
 
+  // #303: a Vocabulary value records still use is archived, not deleted.
+  it('tells the Owner to archive a Vocabulary value that is in use', () => {
+    const r = readRefusal(refused('vocabulary_value_in_use', 'Records still use "Apollo". Archive it instead.'))
+    expect(r.key).toBe('vocabulary_value_in_use')
+    expect(r.message).toBe('Records still use "Apollo". Archive it instead.')
+    expect(readRefusal(refused('vocabulary_value_in_use')).message).toBe(
+      'Records still use this value. Archive it instead.',
+    )
+  })
+
   it('falls back to a plain message when a key comes without text', () => {
     expect(readRefusal(refused('invalid_transition')).message).toBe("This can't change from its current status.")
     expect(readRefusal(refused('not_allowed')).message).toBe("You don't have permission to do that.")

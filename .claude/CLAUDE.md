@@ -34,6 +34,7 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 - `src/components/composer/` and `src/components/thread/`: the message composer, mentions, `/` references, reactions, inline edit and delete, shared by chat and comments.
 - `src/components/invoices/InvoiceDialog.jsx` with `InvoiceFields.jsx` and `LineItemsEditor.jsx`: the one invoice form (invoices and recurring invoices).
 - `src/components/deliverables/DeliverablesTab.jsx`: the one Deliverables list, workspace-wide or scoped by `clientId`.
+- `src/components/VocabularyPicker.jsx`: every picker of a Vocabulary value (`vocabulary`, optional `anchor`, `value` / `onValueChange` with the Key). Offers active values in order and keeps a record's archived value showing; never hardcode a category, industry, tier, type or source list.
 - `src/lib/pdf/`: PDF plumbing for all five PDFs (fonts, images, download, `PoweredBy`, `showPoweredBy`). Register fonts and decide the Powered-by line only here.
 
 ## Domains
@@ -63,6 +64,8 @@ Pages/Components → src/api (hooks + functions) → Supabase client → Postgre
 **Collaboration** (notifications and comments). Fan-out lives where the state change lives, in the database: `emit_notifications(...)` called from triggers and RPCs (ADR 0002); there is no client-side notify helper. Realtime is an invalidator only. Comments (`CommentThread`) use `comments` with soft delete. Feature doc: `documentation/features/feature-collaboration.md`.
 
 **Workspace chat** (`/chat`, `src/api/chat.js`, `src/components/chat/`). One workspace channel plus 1:1 DMs. Gated by the `chat` flag in the UI and in the database (`is_chat_enabled_for_workspace()`). Task references respect task RLS; `task_reference_exists()` answers without leaking a title. Feature doc (build history): `documentation/features/feature-workspace-chat.md`.
+
+**Vocabularies** (`src/api/vocabularies.js`, Settings → Lists in `src/pages/settings/VocabularyListsSettings.jsx`, ADR 0014). Each workspace's finance categories, document categories, Deliverable types, industries, Client tiers and Prospect sources are rows of `vocabulary_values`; records store the Key. `useVocabularies()` returns `values(name)`, `active(name, anchor?)`, `find(name, key)` and `label(name, key)` (archived included); names, colours and pure helpers are in `src/lib/domain/vocabularies.js`. Owner/Admin edit, Members read; the database refuses the rest (Key and Anchor fixed, System values kept, a value in use deleted → `vocabulary_value_in_use`). Table rules: `.claude/rules/supabase-patterns.md`.
 
 **Admin portal** (separate repo, `Shanks026/admin-tercero`). The Superadmin operator app (see `GLOSSARY.md`). Its own tables (prospect CRM) and functions (`admin_get_clients`, `admin_update_subscription`, …) live in the `admin` schema (spec #220): exposed through the Data API, no `anon` access, each table Superadmin-only by RLS and each function checking `public.is_superadmin()`. Tercero never calls them. `admin_update_subscription` writes `agency_plan` only and refuses profile or usage fields. Shared with Tercero and kept in `public`: `app_config` (maintenance flag), `user_feedback`, `is_superadmin()`. New admin-only objects go in `admin`.
 
