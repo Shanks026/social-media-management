@@ -12,6 +12,20 @@ import ClientMetricsRow from '../ClientMetricsRow'
 import ManagementTab from '../clientSections/ManagementTab'
 import OverviewTab from '../clientSections/OverviewTab'
 import WorkflowTab from '../clientSections/WorkflowTab'
+// PROTOTYPE (throwaway, branch prototype/custom-fields)
+import PrototypeSwitcher, { useVariant } from '@/components/misc/PrototypeSwitcher'
+import { CLIENT_VARIANTS, ClientFieldsPrototype, ProtoStatePanel } from '../prototype-custom-fields/ClientFieldsVariants'
+
+function OverviewPrototype({ client }) {
+  const variant = useVariant(CLIENT_VARIANTS.map((v) => v.key))
+  return (
+    <>
+      <ClientFieldsPrototype client={client} variant={variant} />
+      <PrototypeSwitcher variants={CLIENT_VARIANTS} />
+      <ProtoStatePanel recordId={client.id} />
+    </>
+  )
+}
 
 // Title, one-line subtitle and the existing Client-scoped module per section.
 const SECTION_PAGES = {
@@ -19,7 +33,7 @@ const SECTION_PAGES = {
     title: 'Overview',
     subtitle: 'Where this client stands at a glance.',
     metrics: true,
-    render: ({ client }) => <OverviewTab client={client} />,
+    render: ({ client }) => (import.meta.env.PROD ? <OverviewTab client={client} /> : <OverviewPrototype client={client} />),
   },
   deliverables: {
     title: 'Deliverables',

@@ -12,8 +12,13 @@ import AgencySettings from './settings/AgencySettings'
 import InvoiceSettings from './settings/InvoiceSettings'
 import DangerZone from './settings/DangerZone'
 import VocabularyListsSettings from './settings/VocabularyListsSettings'
+// PROTOTYPE (throwaway, branch prototype/custom-fields)
+import { SlidersHorizontal } from 'lucide-react'
+import PrototypeSwitcher, { useVariant } from '@/components/misc/PrototypeSwitcher'
+import { FIELD_SETTINGS_VARIANTS, FieldDefinitionsPrototype } from './settings/prototype-custom-fields/FieldDefinitionsVariants'
+import { ProtoStatePanel } from './clients/prototype-custom-fields/ClientFieldsVariants'
 
-const VALID_TABS = ['profile', 'agency', 'lists', 'invoice', 'danger']
+const VALID_TABS = ['profile', 'agency', 'lists', 'fields', 'invoice', 'danger']
 
 export default function Settings() {
   const { setHeader } = useHeader()
@@ -21,6 +26,7 @@ export default function Settings() {
   const { isAdmin } = usePermissions()
   const isOwner = !!user?.id && user.id === workspaceUserId
   const [searchParams, setSearchParams] = useSearchParams()
+  const fieldsVariant = useVariant(FIELD_SETTINGS_VARIANTS.map((v) => v.key))
 
   // Agency (workspace) settings: owner edits, admin view-only, member no access.
   // Invoice signatory: owner-only (also DB-enforced via trigger).
@@ -42,7 +48,7 @@ export default function Settings() {
   }, [setHeader])
 
   function handleTabChange(value) {
-    setSearchParams({ tab: value }, { replace: true })
+    setSearchParams((p) => { const n = new URLSearchParams(p); n.set('tab', value); return n }, { replace: true })
   }
 
   return (
@@ -65,6 +71,7 @@ export default function Settings() {
                 { value: 'profile', icon: User, label: 'Profile' },
                 ...(isAdmin ? [{ value: 'agency', icon: Building2, label: 'Agency' }] : []),
                 { value: 'lists', icon: ListChecks, label: 'Lists' },
+                { value: 'fields', icon: SlidersHorizontal, label: 'Fields' },
                 ...(isOwner ? [{ value: 'invoice', icon: FileText, label: 'Invoice' }] : []),
                 ...(isOwner
                   ? [{ value: 'danger', icon: AlertTriangle, label: 'Danger Zone' }]
@@ -109,6 +116,12 @@ export default function Settings() {
               className="focus-visible:outline-none"
             >
               <VocabularyListsSettings />
+            </TabsContent>
+
+            <TabsContent value="fields" className="focus-visible:outline-none">
+              <FieldDefinitionsPrototype variant={fieldsVariant} />
+              <PrototypeSwitcher variants={FIELD_SETTINGS_VARIANTS} />
+              <ProtoStatePanel />
             </TabsContent>
 
             {isOwner && (
