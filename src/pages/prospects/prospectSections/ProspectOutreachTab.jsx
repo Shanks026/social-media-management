@@ -24,7 +24,7 @@ import {
   useDeleteActivity,
   ACTIVITY_TYPES,
 } from '@/api/prospectActivities'
-import StatusBadge from '@/components/StatusBadge'
+import ProspectStageBadge from '@/components/prospects/ProspectStageBadge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -311,9 +311,9 @@ function StatusEntry({ activity }) {
       <div className="flex-1 min-w-0 rounded-xl border border-border/70 bg-card p-3.5 mb-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {fromStatus && <StatusBadge entity="prospect" status={fromStatus} />}
+            {fromStatus && <ProspectStageBadge stage={fromStatus} />}
             <ArrowRight className="size-3 text-muted-foreground shrink-0" />
-            {toStatus && <StatusBadge entity="prospect" status={toStatus} />}
+            {toStatus && <ProspectStageBadge stage={toStatus} />}
           </div>
           <span className="text-[11px] text-muted-foreground shrink-0">{timeAgo}</span>
         </div>

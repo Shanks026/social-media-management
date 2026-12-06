@@ -14,7 +14,6 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { PROSPECT_STATUSES } from '@/api/prospects'
 import { useVocabularies } from '@/api/vocabularies'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -46,7 +45,7 @@ export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
     ? (vocabularies?.label('industry', prospect.industry) ?? prospect.industry)
     : null
 
-  const statusLabel = PROSPECT_STATUSES.find((s) => s.value === prospect.status)?.label ?? prospect.status
+  const stageLabel = vocabularies?.label('prospect_stage', prospect.stage) ?? prospect.stage
   const sourceLabel = vocabularies?.label('prospect_source', prospect.source) || null
 
   const websiteHref = prospect.website
@@ -181,7 +180,7 @@ export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <InfoRow icon={Tag} label="Status" value={statusLabel} />
+          <InfoRow icon={Tag} label="Stage" value={stageLabel} />
           <InfoRow icon={Tag} label="Source" value={sourceLabel} />
           <InfoRow icon={Building2} label="Industry" value={industryLabel} />
           <InfoRow

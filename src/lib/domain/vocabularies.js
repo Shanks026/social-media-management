@@ -1,4 +1,4 @@
-// Workspace Vocabularies (ADR 0014; terms in GLOSSARY.md): the six lists each
+// Workspace Vocabularies (ADR 0014; terms in GLOSSARY.md): the seven lists each
 // workspace edits, and pure helpers over a workspace's values. No JSX
 // (ADR 0006). The Vocabulary names mirror the vocabulary_values_vocabulary_check
 // CHECK; the Anchors mirror vocabulary_values_anchor_check.
@@ -13,11 +13,19 @@ export const VOCABULARIES = [
   { name: 'industry', label: 'Industries', anchors: [], colors: true, confidential: false },
   { name: 'client_tier', label: 'Client tiers', anchors: [], colors: true, confidential: false },
   { name: 'prospect_source', label: 'Prospect sources', anchors: [], colors: false, confidential: false },
+  { name: 'prospect_stage', label: 'Prospect stages', anchors: ['open', 'proposal', 'won', 'lost'], colors: true, confidential: false },
 ]
 
 export const VOCABULARY_NAMES = VOCABULARIES.map((v) => v.name)
 
-export const ANCHOR_LABELS = { income: 'Income', expense: 'Expense' }
+export const ANCHOR_LABELS = {
+  income: 'Income',
+  expense: 'Expense',
+  open: 'Open',
+  proposal: 'In proposal',
+  won: 'Won',
+  lost: 'Lost',
+}
 
 // Badge tone families (src/lib/statusTone.js); mirrors vocabulary_values_color_check.
 export const VOCABULARY_COLORS = [

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 
-import { useUpdateProspect, PROSPECT_STATUSES } from '@/api/prospects'
+import { useUpdateProspect } from '@/api/prospects'
 import VocabularyPicker from '@/components/VocabularyPicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,13 +25,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 // ── Schema ────────────────────────────────────────────────────────────────────
 
@@ -47,7 +40,7 @@ const schema = z.object({
   linkedin:          z.string().optional(),
   industry:          z.string().optional(),
   source:            z.string().optional(),
-  status:            z.string().optional(),
+  stage:             z.string().optional(),
   last_contacted_at: z.string().optional(),
   next_followup_at:  z.string().optional(),
   notes:             z.string().optional(),
@@ -82,7 +75,7 @@ export default function EditProspectDialog({ prospect, open, onOpenChange }) {
       linkedin:          '',
       industry:          '',
       source:            'manual',
-      status:            'NEW',
+      stage:             '',
       last_contacted_at: '',
       next_followup_at:  '',
       notes:             '',
@@ -103,7 +96,7 @@ export default function EditProspectDialog({ prospect, open, onOpenChange }) {
         linkedin:          prospect.linkedin ?? '',
         industry:          prospect.industry ?? '',
         source:            prospect.source ?? 'manual',
-        status:            prospect.status ?? 'NEW',
+        stage:             prospect.stage ?? '',
         last_contacted_at: toDateInputValue(prospect.last_contacted_at),
         next_followup_at:  toDateInputValue(prospect.next_followup_at),
         notes:             prospect.notes ?? '',
@@ -118,13 +111,13 @@ export default function EditProspectDialog({ prospect, open, onOpenChange }) {
       )
       cleaned.business_name     = values.business_name
       cleaned.source            = values.source || 'manual'
-      cleaned.status            = values.status || 'NEW'
+      cleaned.stage             = values.stage || prospect.stage
       cleaned.last_contacted_at = toIso(values.last_contacted_at)
       cleaned.next_followup_at  = toIso(values.next_followup_at)
 
       await updateProspect.mutateAsync({
         id:          prospect.id,
-        _prevStatus: prospect.status,
+        _prevStage:  prospect.stage,
         ...cleaned,
       })
       toast.success('Prospect updated')
@@ -229,19 +222,17 @@ export default function EditProspectDialog({ prospect, open, onOpenChange }) {
                 {/* ── Pipeline ────────────────────────────────────────── */}
                 <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider pt-2">Pipeline</p>
 
-                <FormField control={form.control} name="status" render={({ field }) => (
+                <FormField control={form.control} name="stage" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {PROSPECT_STATUSES.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Stage</FormLabel>
+                    <FormControl>
+                      <VocabularyPicker
+                        vocabulary="prospect_stage"
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select stage"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />

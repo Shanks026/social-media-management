@@ -143,7 +143,7 @@ export const prospectKeys = {
     'prospects',
     'list',
     workspaceId,
-    { search: filters.search ?? '', status: filters.status ?? 'all' },
+    { search: filters.search ?? '', stage: filters.stage ?? 'all' },
   ],
   detail: (id) => ['prospects', 'detail', id],
 }

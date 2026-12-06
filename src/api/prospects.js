@@ -7,15 +7,16 @@ import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
 import { logStatusChange } from '@/api/prospectActivities'
 import { deleteProposalFile } from '@/api/proposals'
-import { STATUSES, statusLabel } from '@/lib/domain/prospectStatus'
 import { documentKeys, proposalKeys, prospectActivityKeys, prospectKeys } from '@/api/queryKeys'
 
 export { prospectKeys }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-// Select/tab options for Prospect stages, from the domain module (ADR 0006).
-export const PROSPECT_STATUSES = STATUSES.map((value) => ({ value, label: statusLabel(value) }))
+// Stages are the workspace's prospect_stage Vocabulary (spec #311): read them
+// with useVocabularies() and pick with VocabularyPicker. prospects.stage holds
+// a Key; the database refuses one outside the workspace's active Stages
+// (invalid_vocabulary_value).
 
 // Sources are the workspace's prospect_source Vocabulary (#308): read them
 // with useVocabularies() and pick with VocabularyPicker. The database refuses
@@ -41,32 +42,35 @@ export function useProspect(prospectId) {
   })
 }
 
-export function useProspects({ search = '', status = 'all' } = {}) {
+/** A workspace's Prospects, newest first; `stage` ('all' or a Stage Key) and `search` narrow it. */
+export async function fetchProspects(workspaceUserId, { search = '', stage = 'all' } = {}) {
+  let query = supabase
+    .from('prospects')
+    .select('*')
+    .eq('user_id', workspaceUserId)
+    .order('created_at', { ascending: false })
+
+  if (stage && stage !== 'all') {
+    query = query.eq('stage', stage)
+  }
+
+  if (search) {
+    query = query.or(
+      `business_name.ilike.%${search}%,contact_name.ilike.%${search}%,email.ilike.%${search}%,location.ilike.%${search}%`
+    )
+  }
+
+  const { data, error } = await query
+  if (error) throw error
+  return data ?? []
+}
+
+export function useProspects({ search = '', stage = 'all' } = {}) {
   const { workspaceUserId } = useAuth()
 
   return useQuery({
-    queryKey: prospectKeys.list(workspaceUserId, { search, status }),
-    queryFn: async () => {
-      let query = supabase
-        .from('prospects')
-        .select('*')
-        .eq('user_id', workspaceUserId)
-        .order('created_at', { ascending: false })
-
-      if (status && status !== 'all') {
-        query = query.eq('status', status)
-      }
-
-      if (search) {
-        query = query.or(
-          `business_name.ilike.%${search}%,contact_name.ilike.%${search}%,email.ilike.%${search}%,location.ilike.%${search}%`
-        )
-      }
-
-      const { data, error } = await query
-      if (error) throw error
-      return data ?? []
-    },
+    queryKey: prospectKeys.list(workspaceUserId, { search, stage }),
+    queryFn: () => fetchProspects(workspaceUserId, { search, stage }),
     enabled: !!workspaceUserId,
     staleTime: 30000,
     retry: 1,
@@ -110,7 +114,6 @@ export async function importProspects({ rows, source }) {
     instagram: row.instagram || null,
     linkedin: row.linkedin || null,
     source: source || 'manual',
-    status: 'NEW',
   }))
   const { data, error } = await supabase
     .from('prospects')
@@ -131,10 +134,10 @@ export function useImportProspects() {
 }
 
 /**
- * Update a Prospect. Pass `_prevStatus` alongside a new `status` to log the
- * stage move as Outreach.
+ * Update a Prospect. Pass `_prevStage` alongside a new `stage` to log the
+ * move as Outreach.
  */
-export async function updateProspect({ id, _prevStatus, ...fields }) {
+export async function updateProspect({ id, _prevStage, ...fields }) {
   const { workspaceUserId } = await resolveWorkspace()
 
   const { data, error } = await supabase
@@ -145,12 +148,12 @@ export async function updateProspect({ id, _prevStatus, ...fields }) {
     .single()
   if (error) throw error
 
-  // Auto-log status changes
-  if (fields.status && _prevStatus && fields.status !== _prevStatus) {
+  // Auto-log Stage changes
+  if (fields.stage && _prevStage && fields.stage !== _prevStage) {
     await logStatusChange({
       prospect_id:    id,
-      from_status:    _prevStatus,
-      to_status:      fields.status,
+      from_status:    _prevStage,
+      to_status:      fields.stage,
       workspaceUserId,
     })
   }

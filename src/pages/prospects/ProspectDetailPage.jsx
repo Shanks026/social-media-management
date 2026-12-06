@@ -8,7 +8,6 @@ import {
   MessageCircle,
   FolderOpen,
   FileText,
-  Check,
   ChevronDown,
   UserRoundPlus,
   ArrowUpRight,
@@ -16,18 +15,17 @@ import {
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
-import { useProspect, useDeleteProspect, useUpdateProspect, PROSPECT_STATUSES } from '@/api/prospects'
+import { useProspect, useDeleteProspect } from '@/api/prospects'
+import { useVocabularies } from '@/api/vocabularies'
 import { useHeader } from '@/components/misc/header-context'
-import { statusTone } from '@/lib/statusTone'
-import { statusLabel as prospectStatusLabel } from '@/lib/domain/prospectStatus'
+import { toneClasses } from '@/lib/statusTone'
+import { ProspectStageMenuItems, useMoveProspectStage } from '@/components/prospects/ProspectStageMenu'
 import { ProspectSourceBadge } from '@/components/prospects/ProspectSourceBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -88,21 +86,10 @@ export default function ProspectDetailPage() {
 
   const { data: prospect, isLoading, error } = useProspect(prospectId)
   const deleteProspect = useDeleteProspect()
-  const updateProspect = useUpdateProspect()
-
-  async function handleStatusChange(newStatus) {
-    if (!prospect || newStatus === prospect.status) return
-    try {
-      await updateProspect.mutateAsync({
-        id: prospectId,
-        status: newStatus,
-        _prevStatus: prospect.status,
-      })
-      toast.success(`Status updated to ${prospectStatusLabel(newStatus)}`)
-    } catch (err) {
-      toast.error(err.message || 'Failed to update status')
-    }
-  }
+  const moveStage = useMoveProspectStage(prospect)
+  const { data: vocabularies } = useVocabularies()
+  const stage = prospect ? vocabularies?.find('prospect_stage', prospect.stage) : null
+  const stageTone = toneClasses(stage?.color || 'slate')
 
   const activeTab = searchParams.get('tab') || 'outreach'
 
@@ -246,31 +233,16 @@ export default function ProspectDetailPage() {
                 <button
                   className={cn(
                     'h-8 px-3 rounded-md text-sm font-medium flex items-center gap-1.5 transition-colors',
-                    statusTone('prospect', prospect.status).badge,
-                    statusTone('prospect', prospect.status).hover
+                    stageTone.badge,
+                    stageTone.hover
                   )}
                 >
-                  {prospectStatusLabel(prospect.status)}
+                  {stage?.label ?? prospect.stage}
                   <ChevronDown className="size-3" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider px-2 py-1">
-                  Set Status
-                </DropdownMenuLabel>
-                {PROSPECT_STATUSES.map((s) => (
-                  <DropdownMenuItem
-                    key={s.value}
-                    onClick={() => handleStatusChange(s.value)}
-                    className="gap-2.5"
-                  >
-                    <span className={cn('size-3 rounded-[3px] shrink-0', statusTone('prospect', s.value).dot)} />
-                    <span className="flex-1">{s.label}</span>
-                    {prospect.status === s.value && (
-                      <Check className="size-3 text-muted-foreground shrink-0" />
-                    )}
-                  </DropdownMenuItem>
-                ))}
+                <ProspectStageMenuItems current={prospect.stage} onPick={moveStage} />
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -294,7 +266,7 @@ export default function ProspectDetailPage() {
                 <ArrowUpRight className="size-3.5" />
                 View Client
               </Button>
-            ) : prospect.status === 'WON' ? (
+            ) : prospect.stage === 'won' ? (
               <Button
                 size="sm"
                 className="h-8 gap-1.5"

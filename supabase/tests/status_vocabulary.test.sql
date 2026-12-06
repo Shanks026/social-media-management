@@ -13,7 +13,7 @@ BEGIN
   FOREACH c IN ARRAY ARRAY[
     'post_versions_status_check', 'transactions_status_check', 'tasks_status_check',
     'tasks_priority_check', 'invoices_status_check', 'clients_status_check',
-    'prospects_status_check', 'proposals_status_check', 'campaigns_status_check',
+    'proposals_status_check', 'campaigns_status_check',
     'client_documents_status_check'
   ] LOOP
     ASSERT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = c AND contype = 'c'), 'missing CHECK ' || c;
@@ -73,21 +73,16 @@ BEGIN
   RAISE NOTICE 'PASS: transaction statuses';
 END $$;
 
--- ── Prospects (#143) ─────────────────────────────────────────────────────
+-- ── Prospects (#143; Stages are a Vocabulary since #312) ──────────────────
 DO $$
 DECLARE
   v_id uuid;
 BEGIN
   INSERT INTO prospects (user_id, business_name)
   VALUES ('11111111-1111-4111-8111-111111111111', 'Test prospect') RETURNING id INTO v_id;
-  ASSERT (SELECT status FROM prospects WHERE id = v_id) = 'NEW', 'default is not NEW';
+  ASSERT (SELECT stage FROM prospects WHERE id = v_id) = 'new', 'a new Prospect does not start in new';
 
-  BEGIN
-    UPDATE prospects SET status = 'demo_scheduled' WHERE id = v_id;
-    RAISE EXCEPTION 'old stage name accepted';
-  EXCEPTION WHEN check_violation THEN NULL; END;
-
-  UPDATE prospects SET status = 'PROPOSAL_SENT' WHERE id = v_id;
+  UPDATE prospects SET stage = 'proposal_sent' WHERE id = v_id;
   -- Fixture and resend in the transition flag (#281: statuses move only through functions).
   PERFORM set_config('tercero.proposal_transition', 'on', true);
   INSERT INTO proposals (agency_user_id, title, status, prospect_id, share_token)
@@ -96,17 +91,17 @@ BEGIN
 
   -- The Client asks for changes, then accepts: the Prospect follows, and each move is logged.
   PERFORM request_proposal_changes('test-ptok', 'smaller scope');
-  ASSERT (SELECT status FROM prospects WHERE id = v_id) = 'CHANGES_REQUESTED', 'changes did not move prospect';
+  ASSERT (SELECT stage FROM prospects WHERE id = v_id) = 'changes_requested', 'changes did not move prospect';
   PERFORM set_config('tercero.proposal_transition', 'on', true);
   UPDATE proposals SET status = 'SENT' WHERE share_token = 'test-ptok';
   PERFORM set_config('tercero.proposal_transition', '', true);
   PERFORM accept_proposal('test-ptok');
-  ASSERT (SELECT status FROM prospects WHERE id = v_id) = 'PROPOSAL_ACCEPTED', 'accept did not move prospect';
+  ASSERT (SELECT stage FROM prospects WHERE id = v_id) = 'proposal_accepted', 'accept did not move prospect';
   ASSERT EXISTS (SELECT 1 FROM prospect_activities
-                 WHERE prospect_id = v_id AND metadata->>'from_status' = 'CHANGES_REQUESTED'
-                   AND metadata->>'to_status' = 'PROPOSAL_ACCEPTED'),
-    'stage change not logged with the new values';
-  ASSERT prospect_status_label('DISCOVERY_CALL') = 'Discovery Call', 'label function';
+                 WHERE prospect_id = v_id AND metadata->>'from_status' = 'changes_requested'
+                   AND metadata->>'to_status' = 'proposal_accepted'),
+    'stage change not logged with the Keys';
+  ASSERT prospect_stage_label('11111111-1111-4111-8111-111111111111', 'discovery_call') = 'Discovery call', 'label function';
   RAISE NOTICE 'PASS: Prospect stages';
 END $$;
 

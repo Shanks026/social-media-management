@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { TOOLBAR_CONTROL } from '@/components/ui/toolbar'
-import { statusTone } from '@/lib/statusTone'
+import { statusTone, toneClasses } from '@/lib/statusTone'
 import { cn } from '@/lib/utils'
 
 /**
@@ -9,7 +9,9 @@ import { cn } from '@/lib/utils'
  * right. Colours come from `statusTone(entity, key)`, labels from the caller
  * (the entity's domain module), never from here.
  *
- * `statuses` is `[{ key, label, count? }]`; `allLabel` adds a leading
+ * `statuses` is `[{ key, label, count?, tone? }]`, where `tone` (a colour
+ * family) overrides the entity's colour, for workspace-defined values such as
+ * Prospect stages; `allLabel` adds a leading
  * "all" option (value `allValue`) with a neutral dot and `allCount`.
  */
 export function StatusSelect({
@@ -31,7 +33,7 @@ export function StatusSelect({
   const dot = (o) => (
     <span
       aria-hidden
-      className={cn('size-2 shrink-0 rounded-full', o.all ? 'bg-muted-foreground/40' : statusTone(entity, o.key).dot)}
+      className={cn('size-2 shrink-0 rounded-full', o.all ? 'bg-muted-foreground/40' : (o.tone ? toneClasses(o.tone)?.dot : statusTone(entity, o.key).dot))}
     />
   )
 

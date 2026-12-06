@@ -89,18 +89,6 @@ const BY_ENTITY = {
     EXPIRED: t('amber'),
     ARCHIVED: t('slate'),
   },
-  prospect: {
-    NEW: t('slate'),
-    CONTACTED: t('blue'),
-    FOLLOW_UP: t('amber'),
-    DISCOVERY_CALL: t('violet'),
-    PROPOSAL_SENT: t('indigo'),
-    CHANGES_REQUESTED: t('orange'),
-    PROPOSAL_ACCEPTED: t('teal'),
-    CONTRACT_SENT: t('pink'),
-    WON: t('green'),
-    LOST: t('red'),
-  },
   campaign: {
     ACTIVE: t('emerald'),
     COMPLETED: t('blue'),

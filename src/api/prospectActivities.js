@@ -5,7 +5,6 @@ import { supabase } from '@/lib/supabase'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
-import { statusLabel as prospectStatusLabel } from '@/lib/domain/prospectStatus'
 import { prospectActivityKeys } from '@/api/queryKeys'
 
 export { prospectActivityKeys }
@@ -101,14 +100,21 @@ export function useDeleteActivity() {
  * (their hooks invalidate prospectActivityKeys), so it has no hook of its own.
  */
 export async function logStatusChange({ prospect_id, from_status, to_status, workspaceUserId }) {
-  const fromLabel = prospectStatusLabel(from_status)
-  const toLabel   = prospectStatusLabel(to_status)
+  const { data: stages } = await supabase
+    .from('vocabulary_values')
+    .select('key, label')
+    .eq('user_id', workspaceUserId)
+    .eq('vocabulary', 'prospect_stage')
+    .in('key', [from_status, to_status])
+  const labelOf = (key) => stages?.find((s) => s.key === key)?.label ?? key
+  const fromLabel = labelOf(from_status)
+  const toLabel   = labelOf(to_status)
 
   const { error } = await supabase.from('prospect_activities').insert({
     prospect_id,
     user_id:    workspaceUserId,
     type:       'status_change',
-    body:       `Status changed from ${fromLabel} to ${toLabel}`,
+    body:       `Stage changed from ${fromLabel} to ${toLabel}`,
     occurred_at: new Date().toISOString(),
     metadata:   { from_status, to_status },
   })

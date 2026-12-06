@@ -112,7 +112,7 @@ Signup creates all three rows. `supabase/tests/agency_split.test.sql` is the con
 
 ## Vocabularies
 
-`vocabulary_values` holds every workspace's Vocabulary values (ADR 0014, #303): `user_id` (the workspace), `vocabulary` (CHECK: `finance_category`, `document_category`, `deliverable_type`, `industry`, `client_tier`, `prospect_source`, mirrored by `VOCABULARY_NAMES` in `src/lib/domain/vocabularies.js`), `key`, `label`, `color` (a badge tone family), `anchor` (`income` / `expense` for finance categories, NULL otherwise), `position`, `is_archived`, `is_system`, `confidential_by_default` (document categories). Unique on (workspace, Vocabulary, Key).
+`vocabulary_values` holds every workspace's Vocabulary values (ADR 0014, #303): `user_id` (the workspace), `vocabulary` (CHECK: `finance_category`, `document_category`, `deliverable_type`, `industry`, `client_tier`, `prospect_source`, `prospect_stage`, mirrored by `VOCABULARY_NAMES` in `src/lib/domain/vocabularies.js`), `key`, `label`, `color` (a badge tone family), `anchor` (`income` / `expense` for finance categories, `open` / `proposal` / `won` / `lost` for Prospect stages, NULL otherwise), `position`, `is_archived`, `is_system`, `confidential_by_default` (document categories). Unique on (workspace, Vocabulary, Key).
 
 - Insert without a `key`: the database makes it from the Label (`vocabulary_key_from_label`, de-duplicated) and appends the value. Key, Anchor, Vocabulary and `is_system` never change (`not_allowed`).
 - Owner/Admin write (`refuse_writes_unless_admin`), lock trigger, no plan gate. System values can't be archived or deleted; the Internal industry and tier can't be renamed.
@@ -124,6 +124,7 @@ Signup creates all three rows. `supabase/tests/agency_split.test.sql` is the con
   - `post_versions.deliverable_type` → `deliverable_type` (`check_deliverable_type`, #306; nullable). A revision carries its Deliverable's type on, archived or not. Platforms, not the type, decide the approval path.
   - `clients.industry`, `clients.tier`, `prospects.industry` → `industry` / `client_tier` (`check_client_vocabulary_keys`, `check_prospect_industry_key`, #307). Only the Internal client holds the `internal` industry and tier (`not_allowed`).
   - `prospects.source` → `prospect_source` (`check_prospect_source`, #308).
+  - `prospects.stage` → `prospect_stage` (`check_prospect_stage`, #312; renamed from `status`, lowercase Keys). Past `status_change` history keeps `from_status` / `to_status` metadata, now Keys; `prospect_stage_label(workspace, key)` gives the workspace's Label.
 - **Column defaults are System values** (`other_income`, `other_expense`, document `other`, industry `other`, tier `basic`, source `manual`), so no workspace can archive the value a default writes.
 - `adopt_unknown_vocabulary_values(vocabulary)` (migrations only) turns stored text a Vocabulary doesn't know into values of its workspace's Vocabulary and rewrites the records to the Keys.
 

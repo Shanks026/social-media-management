@@ -82,8 +82,8 @@ describe('sales key factories', () => {
     ])
     expect(proposalKeys.list('ws-1')).not.toEqual(proposalKeys.list('ws-2'))
     expect(proposalKeys.list('ws-1').slice(0, 2)).toEqual(proposalKeys.lists())
-    expect(prospectKeys.list('ws-1', { status: 'NEW' })).toEqual([
-      'prospects', 'list', 'ws-1', { search: '', status: 'NEW' },
+    expect(prospectKeys.list('ws-1', { stage: 'new' })).toEqual([
+      'prospects', 'list', 'ws-1', { search: '', stage: 'new' },
     ])
     expect(prospectKeys.list('ws-1').slice(0, 2)).toEqual(prospectKeys.lists())
     expect(prospectKeys.detail('p1')).toEqual(['prospects', 'detail', 'p1'])
@@ -124,21 +124,21 @@ describe('prospect plain functions', () => {
     expect(writes('prospects', 'insert')[0].args[0]).toEqual({ business_name: 'Acme', user_id: 'ws-1' })
   })
 
-  it('updateProspect logs a stage move as Outreach, and not the _prevStatus field', async () => {
+  it('updateProspect logs a stage move as Outreach, and not the _prevStage field', async () => {
     answers['prospects.update'] = { data: { id: 'p1' }, error: null }
-    await updateProspect({ id: 'p1', status: 'CONTACTED', _prevStatus: 'NEW' })
-    expect(writes('prospects', 'update')[0].args[0]).not.toHaveProperty('_prevStatus')
+    await updateProspect({ id: 'p1', stage: 'contacted', _prevStage: 'new' })
+    expect(writes('prospects', 'update')[0].args[0]).not.toHaveProperty('_prevStage')
     const [log] = writes('prospect_activities', 'insert')
     expect(log.args[0]).toMatchObject({
       prospect_id: 'p1',
       type: 'status_change',
-      metadata: { from_status: 'NEW', to_status: 'CONTACTED' },
+      metadata: { from_status: 'new', to_status: 'contacted' },
     })
   })
 
   it('updateProspect logs nothing when the stage is unchanged', async () => {
     answers['prospects.update'] = { data: { id: 'p1' }, error: null }
-    await updateProspect({ id: 'p1', notes: 'hi', _prevStatus: 'NEW' })
+    await updateProspect({ id: 'p1', notes: 'hi', _prevStage: 'new' })
     expect(writes('prospect_activities', 'insert')).toEqual([])
   })
 
@@ -198,7 +198,7 @@ describe('sales hooks own their invalidation', () => {
   it('moving a Prospect stage refreshes its lists, detail and Outreach', async () => {
     answers['prospects.update'] = { data: { id: 'p1' }, error: null }
     const { result, invalidated } = setup(useUpdateProspect)
-    await result.current.mutateAsync({ id: 'p1', status: 'CONTACTED', _prevStatus: 'NEW' })
+    await result.current.mutateAsync({ id: 'p1', stage: 'contacted', _prevStage: 'new' })
     await waitFor(() => expect(invalidated()).toHaveLength(3))
     expect(invalidated()).toEqual([
       prospectKeys.lists(),

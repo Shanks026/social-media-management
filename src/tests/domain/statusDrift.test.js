@@ -13,7 +13,6 @@ import * as task from '@/lib/domain/taskStatus'
 import * as invoice from '@/lib/domain/invoiceStatus'
 import * as client from '@/lib/domain/clientStatus'
 import * as transaction from '@/lib/domain/transactionStatus'
-import * as prospect from '@/lib/domain/prospectStatus'
 import * as proposal from '@/lib/domain/proposalStatus'
 import * as campaign from '@/lib/domain/campaignStatus'
 import * as document from '@/lib/domain/documentStatus'
@@ -63,7 +62,6 @@ const MIRRORS = [
   ['tasks_priority_check', task.PRIORITIES],
   ['invoices_status_check', invoice.STATUSES],
   ['clients_status_check', client.STATUSES],
-  ['prospects_status_check', prospect.STATUSES],
   ['proposals_status_check', proposal.STATUSES],
   ['campaigns_status_check', campaign.STATUSES],
   ['client_documents_status_check', document.STATUSES],
