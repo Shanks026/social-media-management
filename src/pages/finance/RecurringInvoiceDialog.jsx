@@ -56,7 +56,7 @@ function createValues(clientId) {
     clientId: clientId || '',
     description: '',
     amount: '',
-    category: 'Retainer',
+    category: 'other_income', // a System value: always there, never archived
     billingCycle: 'MONTHLY',
     nextInvoiceDate: new Date(),
     paymentTerms: '',
@@ -72,7 +72,7 @@ function valuesFromTemplate(template) {
     clientId: template.client_id || '',
     description: template.description || '',
     amount: template.amount ? String(template.amount) : '',
-    category: template.category || 'Retainer',
+    category: template.category || 'other_income',
     billingCycle: template.billing_cycle || 'MONTHLY',
     nextInvoiceDate: template.next_invoice_date ? parseISO(template.next_invoice_date) : new Date(),
     paymentTerms: template.payment_terms || '',

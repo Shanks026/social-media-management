@@ -1,4 +1,5 @@
 import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { useVocabularyLabel } from '@/api/vocabularies'
 import React, { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -80,6 +81,7 @@ function normalizeStatus(raw) {
 // Custom Y-Axis tick to render platform icons instead of text
 export default function OverviewTab({ client }) {
   const { formatCurrency } = useWorkspaceMoney()
+  const categoryLabel = useVocabularyLabel('finance_category')
   const [activeEngagementTab, setActiveEngagementTab] = useState('notes')
   const { finance } = usePermissions()
   const { user } = useAuth()
@@ -648,7 +650,7 @@ export default function OverviewTab({ client }) {
                         </div>
                         <div className="min-w-0 pr-2">
                           <p className="font-medium text-[13px] group-hover:text-primary transition-colors truncate">
-                            {tx.description || tx.category}
+                            {tx.description || categoryLabel(tx.category)}
                           </p>
                           <p className="text-[11px] text-muted-foreground mt-0.5">
                             {format(new Date(tx.date), 'MMM d, yyyy')}
@@ -794,7 +796,7 @@ export default function OverviewTab({ client }) {
                         </div>
                         <div className="min-w-0 pr-2">
                           <p className="font-medium text-[13px] group-hover:text-primary transition-colors truncate">
-                            {tx.description || tx.category}
+                            {tx.description || categoryLabel(tx.category)}
                           </p>
                           <p className="text-[11px] text-muted-foreground mt-0.5">
                             {format(new Date(tx.date), 'MMM d, yyyy')}

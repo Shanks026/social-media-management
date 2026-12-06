@@ -18,6 +18,7 @@ import {
   useUpdateExpense,
 } from '@/api/expenses'
 import { useClients } from '@/api/clients'
+import { useVocabularyLabel } from '@/api/vocabularies'
 
 // Components
 import { Button } from '@/components/ui/button'
@@ -49,6 +50,7 @@ import { ClientLogo } from '@/components/ClientLogo'
 
 export default function SubscriptionsTab() {
   const { formatCurrency } = useWorkspaceMoney()
+  const categoryLabel = useVocabularyLabel('finance_category')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState(null)
   const [filterMode, setFilterMode] = useState('ALL')
@@ -149,7 +151,7 @@ export default function SubscriptionsTab() {
       header: 'Category',
       width: '15%',
       cellClassName: 'text-muted-foreground',
-      key: 'category',
+      render: (e) => categoryLabel(e.category) || null,
     },
     {
       header: 'Assigned To',
