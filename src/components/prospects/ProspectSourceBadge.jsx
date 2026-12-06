@@ -1,20 +1,13 @@
 import { Badge } from '@/components/ui/badge'
+import { useVocabularies } from '@/api/vocabularies'
 import { cn } from '@/lib/utils'
 
-const SOURCE_CONFIG = {
-  manual:        { label: 'Manual' },
-  apollo:        { label: 'Apollo' },
-  apify:         { label: 'Apify' },
-  google_maps:   { label: 'Google Maps' },
-  referral:      { label: 'Referral' },
-  cold_outreach: { label: 'Cold Outreach' },
-  instagram:     { label: 'Instagram' },
-  linkedin:      { label: 'LinkedIn' },
-  other:         { label: 'Other' },
-}
-
+// A Prospect's source, labelled from the workspace's prospect_source
+// Vocabulary (archived values keep their Label; #308).
 export function ProspectSourceBadge({ source, className }) {
-  const config = SOURCE_CONFIG[source] ?? { label: source ?? 'Manual' }
+  const { data: vocabularies } = useVocabularies()
+  const label = vocabularies?.label('prospect_source', source) || source
+  if (!label) return null
   return (
     <Badge
       variant="outline"
@@ -23,7 +16,7 @@ export function ProspectSourceBadge({ source, className }) {
         className
       )}
     >
-      {config.label}
+      {label}
     </Badge>
   )
 }
