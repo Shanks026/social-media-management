@@ -6,6 +6,7 @@
 //
 // With SQL_TEST_DB_URL set (CI), it runs psql against that URL instead of
 // `docker exec` into supabase_db_tercero.
+/* global process, console */
 import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
