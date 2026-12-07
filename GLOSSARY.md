@@ -218,6 +218,28 @@ _Avoid_: Prospect status, pipeline step
 A field a workspace adds to its Clients, Prospects or Deliverables beyond the ones Tercero provides, such as a contract renewal date or a brief link.
 _Avoid_: Custom property, attribute, extra field
 
+## Connected apps
+
+**Connected app**:
+An outside AI app (Claude, ChatGPT, an agent) that a Member has allowed to act in Tercero on their behalf, with only what their Role allows.
+_Avoid_: Integration, OAuth client (outside technical docs), connector, bot
+
+**Grant**:
+A Member's approval of one Connected app, naming the Scopes it may use. It lasts until the Member revokes it.
+_Avoid_: Authorization, consent, connection, token
+
+**Scope**:
+One kind of power a Grant gives a Connected app: read, write, finance, outbound (anything that emails or reaches a Client) or destructive (archive, void, delete).
+_Avoid_: Permission (that is a Role's), capability
+
+**Confirmation**:
+A second step a Connected app must take before an outbound or destructive action happens: it is shown exactly what will happen and must repeat the request to carry it out.
+_Avoid_: Approval (that is a Client's decision), consent
+
+**MCP tool**:
+One action Tercero offers to Connected apps, named for what the agency wants done (send a Deliverable for Client approval), not for the data it touches.
+_Avoid_: Endpoint, function, command
+
 ## Running Tercero
 
 **Superadmin**:
