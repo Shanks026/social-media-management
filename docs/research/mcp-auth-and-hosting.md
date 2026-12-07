@@ -288,6 +288,11 @@ Not researched: Atlassian, Notion, Sentry and Cloudflare. I made no claims about
 11. **Protocol eras.** Support 2025-11-25 (hosted Claude) and 2026-07-28 from one handler. Who tests which client?
 12. **Directory listing.** Custom connector only, or submit to the Claude directory (annotations, test account) and ChatGPT?
 
+**Settled in discussion with the Owner (2026-12-07), to confirm in the ADR:**
+
+- **No CLI and no local (stdio) package.** The server is remote: clients connect by URL (Claude connectors, `claude mcp add --transport http`, ChatGPT developer mode), as GitHub, Linear, Stripe and Supabase do. Static tokens stay a later fallback for scripts.
+- **TypeScript, not Python.** Edge Functions run Deno/TypeScript only. The tool core is shared with the in-app assistant and reuses `src/lib/domain`, and the official TypeScript SDK v2 implements 2026-07-28 first.
+
 ## Could not verify
 
 - Whether Supabase's live AS metadata advertises `client_id_metadata_document_supported`, `code_challenge_methods_supported` or `registration_endpoint`. Fetch `/.well-known/oauth-authorization-server/auth/v1` on the local stack.
