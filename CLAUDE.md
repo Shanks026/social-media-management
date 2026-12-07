@@ -15,7 +15,10 @@ npx supabase db reset # Rebuild the local DB from migrations + supabase/seed.sql
 npm run build         # Production build
 npm run lint          # ESLint
 npm test              # Vitest once; tests live in src/tests/, one file: npx vitest run src/tests/<dir>/<file>
+npm run test:sql      # SQL tests in supabase/tests/ against the local stack; one: npm run test:sql -- <name>
 ```
+
+GitHub Actions (`.github/workflows/checks.yml`) runs lint, Vitest and the SQL tests (on a stack rebuilt from migrations and seed) on every pull request and push to `main`. A machine without Docker can't run the local stack: write the migrations and SQL tests there, and let the pull request's checks verify them before merging.
 
 `.env` holds production values (`build`, `dev:prod`); `.env.development.local` overrides it for `npm run dev`. Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_URL` (base URL for invite links).
 
