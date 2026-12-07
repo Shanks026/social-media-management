@@ -293,12 +293,41 @@ Not researched: Atlassian, Notion, Sentry and Cloudflare. I made no claims about
 - **No CLI and no local (stdio) package.** The server is remote: clients connect by URL (Claude connectors, `claude mcp add --transport http`, ChatGPT developer mode), as GitHub, Linear, Stripe and Supabase do. Static tokens stay a later fallback for scripts.
 - **TypeScript, not Python.** Edge Functions run Deno/TypeScript only. The tool core is shared with the in-app assistant and reuses `src/lib/domain`, and the official TypeScript SDK v2 implements 2026-07-28 first.
 
+## Checked on the local stack (2026-12-07)
+
+CLI 3.5.0, auth (GoTrue) v2.197.0, with `[auth.oauth_server] enabled = true, allow_dynamic_registration = true` set for the test only and reverted afterwards. The probe ran a full flow: DCR, authorize, consent as the seeded Owner, code exchange with PKCE and `resource`, then PostgREST.
+
+**Discovery document** (`/auth/v1/.well-known/oauth-authorization-server`, identical at `/auth/v1/.well-known/openid-configuration`):
+
+- It advertises `registration_endpoint` (`/auth/v1/oauth/clients/register`), `code_challenge_methods_supported: ["S256","plain"]`, `token_endpoint_auth_methods_supported: ["client_secret_basic","client_secret_post","none"]`, `grant_types_supported: ["authorization_code","refresh_token"]`, `scopes_supported: ["openid","profile","email","phone","offline_access"]`, and `jwks_uri`.
+- **No `client_id_metadata_document_supported`**, so Claude and ChatGPT will use DCR.
+- **No `authorization_response_iss_parameter_supported`**, so ChatGPT will use its per-connector callback URL.
+- The RFC 8414 path-insertion URLs (`/.well-known/oauth-authorization-server/auth/v1`, `/.well-known/openid-configuration/auth/v1`) return 404 locally. Only the path-appended form answers. MCP clients try path-appending last, so discovery should still succeed. Hosted Supabase documents the path-insertion URL; this is a local-only difference to recheck on hosted.
+- The local JWKS holds one ES256 key, and OAuth access tokens are ES256-signed.
+
+**Token claims** from the OAuth flow:
+
+- `aud: "authenticated"`, even though `resource` was sent on authorize and token. Confirmed: `resource` is validated but not bound to `aud`.
+- `client_id` and `scope: "openid email"` are present, and `amr[0].method` is `oauth_provider/authorization_code`.
+- The browser session token has none of these, so RLS and functions can tell the two apart.
+
+**PostgREST and the audience:**
+
+- The OAuth token read `clients` as the Owner (RLS applied).
+- Tokens with `aud` set to `authenticated`, to `["authenticated", <mcp url>]`, or to the MCP URL alone were all accepted. Local PostgREST has no `PGRST_JWT_AUD`, so it does not check `aud`.
+- Hosted is still unconfirmed. A hook that keeps `authenticated` in the `aud` array is safe either way.
+
+**Loopback redirects under DCR:**
+
+- Supabase matches redirect URIs exactly, port included. A client registered with `http://localhost:33418/callback` was refused (`invalid redirect_uri`) for `http://localhost:40999/callback` and for `http://127.0.0.1:33418/callback`.
+- So Claude Code works only if it registers a fresh client with the port it is about to use, or is pinned with `--callback-port`. Re-authorising on a new port with a cached registration would fail. Claude Code's exact behaviour is still to test end to end.
+
 ## Could not verify
 
-- Whether Supabase's live AS metadata advertises `client_id_metadata_document_supported`, `code_challenge_methods_supported` or `registration_endpoint`. Fetch `/.well-known/oauth-authorization-server/auth/v1` on the local stack.
-- Whether hosted PostgREST sets `jwt-aud`, and so whether a hook-rewritten `aud` without `authenticated` is rejected.
+- Whether hosted PostgREST sets `jwt-aud`. Local doesn't, and keeping `authenticated` in the array makes it moot.
+- Whether hosted Supabase answers the path-insertion discovery URL; local returns 404.
 - Whether claude.ai renders form elicitation. Whether ChatGPT reliably honours `readOnlyHint`.
-- How Supabase DCR handles Claude Code's per-session loopback ports.
+- Whether Claude Code re-registers through DCR when its callback port changes (see the loopback findings above).
 - Whether a standby (not active) imported signing key can mint tokens Supabase accepts.
 - Atlassian, Notion, Sentry and Cloudflare MCP auth and scopes (not researched).
 - No dates on the Claude connector docs, the OpenAI Apps SDK docs or most Supabase guides. All were read on 2026-12-07 and may change.
