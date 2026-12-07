@@ -21,6 +21,7 @@ import { SubscriptionReminder } from '../SubscriptionReminder'
 import { DeletionBanner } from '../DeletionBanner'
 import { useMeetingReminders } from '../../hooks/useMeetingReminders'
 
+import { SettingsWindow } from '@/components/settings/SettingsWindow'
 export function AppShell({ user }) {
   const refreshSubscription = useRefreshSubscription()
   const { canEditWorkspace } = usePermissions()
@@ -186,6 +187,8 @@ export function AppShell({ user }) {
                 />
               </Suspense>
             </AppBody>
+            {/* Settings open over any page from ?settings=<section> */}
+            <SettingsWindow agencySettings={agencySettings} refreshAgency={checkAgencyStatus} />
           </div>
 
           {/* Background Subscription Reminder Service */}

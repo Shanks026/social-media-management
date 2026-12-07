@@ -42,7 +42,7 @@ const CHECKLIST_STEPS = [
     icon: Building2,
     label: 'Set up your agency',
     description: 'Your name, branding and contact details.',
-    to: '/settings?tab=agency',
+    to: '?settings=agency',
     // Always true by the time the dashboard renders — onboarding wrote it. It's
     // here so the checklist opens with a win rather than at 0%.
     isDone: ({ sub }) => !!sub?.agency_name?.trim(),
@@ -53,7 +53,7 @@ const CHECKLIST_STEPS = [
     label: 'Add your logos',
     description:
       'Square for the sidebar and avatars, horizontal for invoices and proposals.',
-    to: '/settings?tab=agency',
+    to: '?settings=agency',
     // Both are optional during onboarding and used in different places, so this
     // only ticks once the workspace has each of them.
     isDone: ({ sub }) => !!sub?.logo_url && !!sub?.logo_horizontal_url,
@@ -63,7 +63,7 @@ const CHECKLIST_STEPS = [
     icon: PenLine,
     label: 'Add your invoice signatory',
     description: 'Signs off every invoice you send.',
-    to: '/settings?tab=invoice',
+    to: '?settings=invoicing',
     isDone: ({ sub }) => !!sub?.signatory_name || !!sub?.signature_url,
   },
   {

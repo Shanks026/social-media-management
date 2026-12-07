@@ -1,7 +1,7 @@
 import { formatDate } from '@/lib/format'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { AlertTriangle, Loader2, CalendarClock } from 'lucide-react'
+import { CalendarClock, Loader2, Trash2 } from 'lucide-react'
 
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/api/useSubscription'
@@ -9,6 +9,7 @@ import { useRequestWorkspaceDeletion, useCancelWorkspaceDeletion } from '@/api/t
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SettingsCard, SettingsRow } from '@/components/settings/SettingsSection'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +21,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
+/** Settings window → Danger zone: schedule or cancel workspace deletion. */
 export default function DangerZone() {
   const { user, workspaceUserId } = useAuth()
   const { data: sub } = useSubscription()
@@ -49,49 +51,34 @@ export default function DangerZone() {
 
   if (!isOwner) {
     return (
-      <div className="rounded-xl border border-border/60 bg-muted/20 p-6">
-        <p className="text-sm text-muted-foreground">
-          Only the workspace owner can delete the workspace.
-        </p>
-      </div>
+      <p className="text-[13px] text-muted-foreground">
+        Only the workspace owner can delete the workspace.
+      </p>
     )
   }
 
   // ── Pending deletion: show the scheduled state + cancel ──
   if (isPending) {
     return (
-      <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 space-y-4 max-w-2xl">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 text-destructive">
-            <CalendarClock className="size-5" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-foreground">
-              Scheduled for permanent deletion
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              This workspace and everything in it will be permanently erased on{' '}
-              <strong className="text-foreground">{formatDate(scheduledAt)}</strong>.
-              Until then you still have full access. Export anything you need to keep,
-              or cancel below to call it off.
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => cancel.mutate()}
-          disabled={cancel.isPending}
+      <SettingsCard className="border-destructive/40">
+        <SettingsRow
+          icon={CalendarClock}
+          label={`Deletion scheduled for ${formatDate(scheduledAt)}`}
+          description="Everything in this workspace is erased on that date. Until then you keep full access, so export what you need or call it off."
+          className="[&_svg]:text-destructive"
         >
-          {cancel.isPending ? (
-            <>
-              <Loader2 className="size-4 mr-2 animate-spin" />
-              Cancelling…
-            </>
-          ) : (
-            'Cancel deletion'
-          )}
-        </Button>
-      </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-[13px]"
+            onClick={() => cancel.mutate()}
+            disabled={cancel.isPending}
+          >
+            {cancel.isPending && <Loader2 className="size-3.5 animate-spin" />}
+            Cancel deletion
+          </Button>
+        </SettingsRow>
+      </SettingsCard>
     )
   }
 
@@ -99,35 +86,27 @@ export default function DangerZone() {
   const canConfirm = confirmText.trim() === agencyName
 
   return (
-    <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 space-y-4 max-w-2xl">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 text-destructive">
-          <AlertTriangle className="size-5" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-foreground">
-            Delete this workspace
-          </h3>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Schedules permanent deletion of <strong>everything</strong> — all clients,
-            deliverables, campaigns, finance records, documents, proposals, and every
-            uploaded file in storage. Team members lose access (and their accounts are
-            removed if this is their only workspace), and your own account is closed.
-            You get a <strong>14-day grace period</strong> to cancel; after that it
-            cannot be undone and nothing is preserved.
-          </p>
-        </div>
-      </div>
-
-      <Button
-        variant="destructive"
-        onClick={() => {
-          setConfirmText('')
-          setOpen(true)
-        }}
-      >
-        Schedule deletion
-      </Button>
+    <>
+      <SettingsCard className="border-destructive/40">
+        <SettingsRow
+          icon={Trash2}
+          label="Delete this workspace"
+          description="Schedules permanent deletion of every client, deliverable, campaign, finance record, document, proposal and uploaded file. Team members lose access and your account is closed. You have 14 days to cancel; after that nothing can be recovered."
+          className="items-start [&_svg]:text-destructive"
+        >
+          <Button
+            variant="destructive"
+            size="sm"
+            className="h-8 text-[13px]"
+            onClick={() => {
+              setConfirmText('')
+              setOpen(true)
+            }}
+          >
+            Schedule deletion
+          </Button>
+        </SettingsRow>
+      </SettingsCard>
 
       <AlertDialog open={open} onOpenChange={(v) => !schedule.isPending && setOpen(v)}>
         <AlertDialogContent>
@@ -175,6 +154,6 @@ export default function DangerZone() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   )
 }

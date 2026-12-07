@@ -3,7 +3,6 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { format, isBefore, parseISO, startOfDay } from 'date-fns'
-import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FileText, Lock, Pencil, Settings2 } from 'lucide-react'
 import { useCreateInvoice, useInvoice, useNextInvoiceNumber, useUpdateInvoice } from '@/api/invoices'
@@ -36,6 +35,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 // Radix Select cannot hold an empty value, so "no campaign" is this sentinel in
 // the dropdown and '' in the form. It never reaches the database.
 const NONE = '__none__'
@@ -155,7 +155,7 @@ export function InvoiceDialog({
   disableClientSelect = false,
 }) {
   const isEdit = !!invoiceId
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
   const { data: invoice, isLoading: invoiceLoading } = useInvoice(invoiceId)
   const { data: nextNumber } = useNextInvoiceNumber()
   const { data: clientData } = useClients()
@@ -544,7 +544,7 @@ export function InvoiceDialog({
                       variant="ghost"
                       onClick={() => {
                         onOpenChange(false)
-                        navigate('/settings?tab=invoice')
+                        openSettings('invoicing')
                       }}
                       className="gap-1.5 text-muted-foreground"
                     >

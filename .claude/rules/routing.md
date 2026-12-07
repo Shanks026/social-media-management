@@ -24,6 +24,7 @@ Signed in, inside TrialGuardedShell (AppShell; sends locked plans to the expiry 
 /dashboard, /chat, /clients, /campaigns, /campaigns/:campaignId,
 /deliverables, /tasks, /tasks/:taskId, /operations/notes, /operations/notes/:noteId,
 /operations/meetings, /calendar, /settings, /team, /help
+/settings                                         (redirects to /dashboard?settings=<section>; old ?tab= values map to sections)
 /myorganization                                   (setup page; once the Internal client exists it redirects to /myorganization/overview, or to the section named by an old ?tab=)
 /myorganization/:section                          (the Internal client's realm: same sections as a Client, never billing)
 /clients/:clientId                                (Client realm: redirects to overview, or to the section named by an old ?tab=)
@@ -36,7 +37,7 @@ Signed in, inside TrialGuardedShell (AppShell; sends locked plans to the expiry 
 /approvals                                        (canSendDeliverables)
 /documents                                        (hasDocuments)
 /reports                                          (reports)
-/billing                                          (canBilling)
+/billing                                          (canBilling; redirects to /dashboard?settings=billing; old scroll=true opens the plan change request)
 /finance                                          (finance) → FinanceLayout
   /finance/overview, /finance/subscriptions, /finance/ledger, /finance/invoices
   /finance redirects to /finance/overview

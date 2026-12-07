@@ -65,7 +65,7 @@ Never use `alert()` or custom notification state — always use `sonner`.
 ## Theme & Dark Mode
 
 - `next-themes` is configured; use CSS variable tokens (`text-foreground`, `bg-background`, etc.) rather than hard-coded colors
-- `mode-toggle.jsx` is already wired up in the header
+- The theme is chosen in Settings → Appearance (`src/components/settings/AppearanceSettings.jsx`), not in the header
 
 ## Page Layout
 

@@ -1,20 +1,25 @@
 import { useState, useRef, useEffect } from 'react'
 import { useSubscription } from '@/api/useSubscription'
-import { useNavigate } from 'react-router-dom'
 import { useSaveInvoiceSignatory, uploadBrandingAsset, removeBrandingAsset } from '@/api/agency'
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Loader2, PenLine, Save, X, ArrowRight } from 'lucide-react'
+import {
+  SettingsCard,
+  SettingsField,
+  SettingsGroup,
+  SettingsRow,
+  SETTINGS_INPUT,
+} from '@/components/settings/SettingsSection'
+import { ArrowRight, Building2, Loader2, PenLine, Upload } from 'lucide-react'
 
-
+/** Settings window → Invoicing: who signs the agency's invoices. Owner only. */
 export default function InvoiceSettings() {
   const { data: subscription, isLoading } = useSubscription()
   const { mutateAsync: saveInvoiceSignatory } = useSaveInvoiceSignatory()
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
   const signatureInputRef = useRef(null)
   const hasInitialized = useRef(false)
 
@@ -34,6 +39,12 @@ export default function InvoiceSettings() {
     }
   }, [subscription])
 
+  const hasChanges =
+    !!subscription &&
+    (signatoryName !== (subscription.signatory_name || '') ||
+      signatoryDesignation !== (subscription.signatory_designation || '') ||
+      signatureUrl !== (subscription.signature_url || null))
+
   const handleSignatureUpload = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -43,7 +54,7 @@ export default function InvoiceSettings() {
       if (signatureUrl) await removeBrandingAsset(signatureUrl)
 
       setSignatureUrl(publicUrl)
-      toast.success('Signature uploaded. Click Save to apply.')
+      toast.success('Signature uploaded. Save to apply it.')
     } catch (err) {
       console.error(err)
       toast.error(err?.key ? err.message : 'Failed to upload signature')
@@ -78,120 +89,104 @@ export default function InvoiceSettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      <div className="flex h-40 items-center justify-center">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
       </div>
     )
   }
 
   return (
-    <div className="max-w-2xl space-y-8">
-      {/* Where agency details come from */}
-      <div className="flex items-start gap-4 rounded-xl border border-border bg-muted/20 px-5 py-4 text-sm">
-        <div className="flex-1 space-y-0.5">
-          <p className="font-medium text-foreground">
-            Agency name, address, email & website come from your agency profile
-          </p>
-          <p className="text-muted-foreground">
-            These appear automatically on every invoice. Update them in the Agency tab.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate('/settings?tab=agency')}
-          className="shrink-0 mt-0.5 flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+    <div className="space-y-8">
+      {/* Where the rest of the invoice header comes from */}
+      <SettingsCard>
+        <SettingsRow
+          icon={Building2}
+          label="Agency details"
+          description="Name, address, email and website come from your agency profile."
         >
-          Agency profile <ArrowRight className="size-3" />
-        </button>
-      </div>
+          <Button variant="ghost" size="sm" className="h-8 text-[13px]" onClick={() => openSettings('agency')}>
+            Open Agency
+            <ArrowRight className="size-3.5" />
+          </Button>
+        </SettingsRow>
+      </SettingsCard>
 
-      {/* Signatory */}
-      <section className="space-y-6">
-        <div className="space-y-1">
-          <h3 className="text-lg font-medium">Signatory</h3>
-          <p className="text-sm text-muted-foreground">
-            The person whose name and signature appear on invoices.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>Full Name</Label>
+      <SettingsGroup title="Signatory" description="The person whose name and signature appear on every invoice.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SettingsField label="Full name" htmlFor="signatory-name">
             <Input
+              id="signatory-name"
+              className={SETTINGS_INPUT}
               value={signatoryName}
               onChange={(e) => setSignatoryName(e.target.value)}
-              placeholder="e.g. Chris Austin A"
+              placeholder="e.g. Priya Sharma"
             />
-          </div>
-          <div className="space-y-2">
-            <Label>Designation</Label>
+          </SettingsField>
+          <SettingsField label="Designation" htmlFor="signatory-designation">
             <Input
+              id="signatory-designation"
+              className={SETTINGS_INPUT}
               value={signatoryDesignation}
               onChange={(e) => setSignatoryDesignation(e.target.value)}
               placeholder="e.g. Founder"
             />
-          </div>
+          </SettingsField>
         </div>
 
-        <div className="space-y-3">
-          <Label>Signature</Label>
-          {signatureUrl ? (
-            <div className="relative inline-block">
-              <div className="rounded-lg border border-border bg-muted/20 p-4 pr-10">
-                <img
-                  src={signatureUrl}
-                  alt="Signature preview"
-                  className="h-16 max-w-55 object-contain"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={removeSignature}
-                className="absolute -top-1.5 -right-1.5 rounded-full bg-destructive p-1 text-white shadow"
-              >
-                <X className="size-3" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => signatureInputRef.current?.click()}
-              disabled={isUploadingSignature}
-              className={cn(
-                'flex items-center gap-3 rounded-lg border-2 border-dashed border-border px-5 py-4 text-sm text-muted-foreground',
-                'hover:border-primary/40 hover:text-foreground transition-colors cursor-pointer w-fit',
+        <SettingsCard>
+          <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+            <div className="flex h-12 w-36 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/30">
+              {signatureUrl ? (
+                <img src={signatureUrl} alt="Signature" className="max-h-10 max-w-32 object-contain" />
+              ) : (
+                <PenLine className="size-4 text-muted-foreground" />
               )}
-            >
-              {isUploadingSignature
-                ? <Loader2 className="size-4 animate-spin" />
-                : <PenLine className="size-4" />
-              }
-              {isUploadingSignature ? 'Uploading...' : 'Upload signature image'}
-            </button>
-          )}
-          <input
-            ref={signatureInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleSignatureUpload}
-            disabled={isUploadingSignature}
-          />
-          <p className="text-xs text-muted-foreground">
-            PNG with transparent background works best.
-          </p>
-        </div>
-      </section>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium text-foreground">Signature</p>
+              <p className="text-[13px] text-muted-foreground">A PNG with a transparent background works best.</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {signatureUrl && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-[13px] text-muted-foreground"
+                  onClick={removeSignature}
+                  disabled={isUploadingSignature}
+                >
+                  Remove
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-[13px]"
+                onClick={() => signatureInputRef.current?.click()}
+                disabled={isUploadingSignature}
+              >
+                {isUploadingSignature ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+                {signatureUrl ? 'Replace' : 'Upload'}
+              </Button>
+            </div>
+            <input
+              ref={signatureInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleSignatureUpload}
+              disabled={isUploadingSignature}
+            />
+          </div>
+        </SettingsCard>
 
-      <div className="flex justify-end pt-2">
-        <Button onClick={handleSave} disabled={isSaving} className="gap-2">
-          {isSaving
-            ? <Loader2 className="size-4 animate-spin" />
-            : <Save className="size-4" />
-          }
-          Save Invoice Settings
-        </Button>
-      </div>
+        <div className="flex justify-end pt-1">
+          <Button size="sm" className="h-8 text-[13px]" onClick={handleSave} disabled={!hasChanges || isSaving}>
+            {isSaving && <Loader2 className="size-3.5 animate-spin" />}
+            Save changes
+          </Button>
+        </div>
+      </SettingsGroup>
     </div>
   )
 }

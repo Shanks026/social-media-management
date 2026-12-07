@@ -5,12 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { useNavigate } from 'react-router-dom'
 import { useSubscription } from '../../api/useSubscription'
 import { cn } from '@/lib/utils'
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 
 export function SidebarSubCard() {
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
   const { state } = useSidebar()
   const { data: sub, isLoading } = useSubscription()
 
@@ -194,7 +194,7 @@ export function SidebarSubCard() {
             size="sm"
             className="w-full h-7 text-xs font-medium mt-1"
             variant="default"
-            onClick={() => navigate('/billing?tab=subscription&scroll=true')}
+            onClick={() => openSettings('billing', { upgrade: 'true' })}
           >
             Upgrade
           </Button>

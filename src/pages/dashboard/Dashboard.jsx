@@ -1,6 +1,5 @@
 import { formatDate } from '@/lib/format'
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useHeader } from '@/components/misc/header-context'
@@ -17,9 +16,10 @@ import FinancialSnapshot from './FinancialSnapshot'
 import DashboardInvoiceTable from './DashboardInvoiceTable'
 import ClientHealthGrid from './ClientHealthGrid'
 import SetupChecklistCard from '@/components/onboarding/SetupChecklistCard'
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 
 function TrialExpiryBanner({ phase, daysRemaining, endsAt }) {
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
   const endDateStr = endsAt ? formatDate(endsAt) : null
 
   let message
@@ -37,7 +37,7 @@ function TrialExpiryBanner({ phase, daysRemaining, endsAt }) {
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <p className="text-sm font-medium">{message}</p>
       </div>
-      <Button variant="destructive" size="sm" onClick={() => navigate('/billing?tab=subscription&scroll=true')} className="shrink-0">
+      <Button variant="destructive" size="sm" onClick={() => openSettings('billing', { upgrade: 'true' })} className="shrink-0">
         Upgrade Now
       </Button>
     </div>
@@ -45,7 +45,7 @@ function TrialExpiryBanner({ phase, daysRemaining, endsAt }) {
 }
 
 function SubExpiryBanner({ phase, daysRemaining, endsAt, planName }) {
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
   const endDateStr = endsAt ? formatDate(endsAt) : null
   const plan = planName ? planName.charAt(0).toUpperCase() + planName.slice(1) : 'Your'
 
@@ -64,7 +64,7 @@ function SubExpiryBanner({ phase, daysRemaining, endsAt, planName }) {
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <p className="text-sm font-medium">{message}</p>
       </div>
-      <Button variant="destructive" size="sm" onClick={() => navigate('/billing?tab=subscription&scroll=true')} className="shrink-0">
+      <Button variant="destructive" size="sm" onClick={() => openSettings('billing', { upgrade: 'true' })} className="shrink-0">
         Renew Now
       </Button>
     </div>

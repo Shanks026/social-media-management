@@ -1,6 +1,5 @@
 import { formatDate, initials } from '@/lib/format'
 import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
-import { ModeToggle } from './mode-toggle'
 import { useHeader } from './header-context'
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { useSubscription } from '@/api/useSubscription'
@@ -8,9 +7,10 @@ import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useUrgentClients } from '@/api/clients'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 
 function TrialStatusPill({ phase, daysRemaining, endsAt }) {
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
 
   const colorClass = {
     active:   'bg-muted text-muted-foreground hover:bg-muted/80',
@@ -39,7 +39,7 @@ function TrialStatusPill({ phase, daysRemaining, endsAt }) {
 
   return (
     <button
-      onClick={() => navigate('/billing')}
+      onClick={() => openSettings('billing')}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer border-0 outline-none focus-visible:ring-2 focus-visible:ring-ring',
         colorClass,
@@ -55,7 +55,7 @@ function TrialStatusPill({ phase, daysRemaining, endsAt }) {
 }
 
 function SubStatusPill({ phase, daysRemaining, endsAt }) {
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
 
   const colorClass = {
     warning:  'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:hover:bg-amber-900',
@@ -83,7 +83,7 @@ function SubStatusPill({ phase, daysRemaining, endsAt }) {
 
   return (
     <button
-      onClick={() => navigate('/billing')}
+      onClick={() => openSettings('billing')}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer border-0 outline-none focus-visible:ring-2 focus-visible:ring-ring',
         colorClass,
@@ -227,7 +227,6 @@ export function AppHeader({ agencySettings }) {
         {header.actions}
         <UrgencyAlertIndicator />
         <NotificationBell />
-        <ModeToggle />
 
         {/* --- MOBILE SIDEBAR TRIGGER --- */}
         <div className="md:hidden ml-2">

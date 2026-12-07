@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom'
 import { Zap } from 'lucide-react'
 import {
   Dialog,
@@ -9,9 +8,10 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 
 export function ProposalsUpgradePrompt({ open, onOpenChange, limit = 5 }) {
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -33,7 +33,7 @@ export function ProposalsUpgradePrompt({ open, onOpenChange, limit = 5 }) {
           <Button
             onClick={() => {
               onOpenChange(false)
-              navigate('/billing')
+              openSettings('billing')
             }}
           >
             Upgrade Plan

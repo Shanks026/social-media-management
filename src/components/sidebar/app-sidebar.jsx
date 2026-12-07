@@ -30,7 +30,7 @@ export function AppSidebar({ user, agencySettings }) {
 
   return (
     <Sidebar
-        className="border-r flex flex-col overflow-x-hidden"
+        className="bg-sidebar border-r flex flex-col overflow-x-hidden"
         collapsible="icon"
         variant="custom"
       >

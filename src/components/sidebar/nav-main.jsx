@@ -21,11 +21,8 @@ import {
   CreditCard,
   ListOrdered,
   Rocket,
-  Users,
-  Settings,
-  Settings2,
-  LifeBuoy,
   ClipboardCheck,
+  Users,
   PencilRuler,
   MessageCircle,
 } from 'lucide-react'
@@ -132,28 +129,19 @@ const BASE_NAV_ITEMS = [
       { title: 'Invoices', url: '/finance/invoices', icon: FileText },
     ],
   },
-  {
-    title: 'Settings',
-    url: '/settings',
-    icon: Settings,
-    items: [
-      { title: 'General', url: '/settings', icon: Settings2 },
-      { title: 'Billing & Usage', url: '/billing', icon: CreditCard, requiresPermission: 'canBilling' },
-      { title: 'Help & Info', url: '/help', icon: LifeBuoy },
-    ],
-  },
 ]
 
 // Sidebar groups, in order. Every item in BASE_NAV_ITEMS appears in exactly one.
+// Settings, Billing, Help and feedback live in the account menu
+// (nav-user.jsx) and the settings window, not here.
 const NAV_GROUPS = [
   { label: 'Overview', titles: ['Dashboard', 'Chat'] },
-  { label: 'Clients', titles: ['Outreach', 'Clients'] },
+  { label: 'Clients', titles: ['Outreach', 'Clients', 'My Organization'] },
   {
     label: 'Delivery',
     titles: ['Deliverables', 'Submissions', 'Approvals', 'Campaigns', 'Tasks & Todos', 'Calendar'],
   },
-  { label: 'Business', titles: ['Operations', 'Finance'] },
-  { label: 'Workspace', titles: ['My Organization', 'Team', 'Settings'] },
+  { label: 'Business', titles: ['Operations', 'Finance', 'Team'] },
 ]
 
 function SubItemsList({ items, sub, isLoading, onNavigate }) {

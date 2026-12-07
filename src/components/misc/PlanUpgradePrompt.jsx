@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 
 // Generic inline "you don't have this on your plan" block — replaces a page's
 // (or a nested route's) content area entirely, rather than a dialog: arriving
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 // count limit) — this is for landing on a destination you don't have access
 // to at all.
 export function PlanUpgradePrompt({ title, description }) {
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
   return (
     <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
       <div className="p-3 rounded-full bg-muted">
@@ -20,7 +20,7 @@ export function PlanUpgradePrompt({ title, description }) {
         <p className="font-semibold text-foreground">{title}</p>
         <p className="text-sm text-muted-foreground mt-1 max-w-sm">{description}</p>
       </div>
-      <Button variant="outline" size="sm" onClick={() => navigate('/billing')}>
+      <Button variant="outline" size="sm" onClick={() => openSettings('billing')}>
         View Plans
       </Button>
     </div>

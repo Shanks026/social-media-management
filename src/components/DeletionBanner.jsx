@@ -1,5 +1,4 @@
 import { formatDate } from '@/lib/format'
-import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 
@@ -8,6 +7,7 @@ import { useSubscription } from '@/api/useSubscription'
 import { useCancelWorkspaceDeletion } from '@/api/team'
 import { Button } from '@/components/ui/button'
 
+import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 /**
  * Full-width warning shown on every page while the workspace is scheduled for
  * permanent deletion. Everyone in the workspace sees it; only the owner can
@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 export function DeletionBanner() {
   const { data: sub } = useSubscription()
   const { user, workspaceUserId } = useAuth()
-  const navigate = useNavigate()
+  const { open: openSettings } = useSettingsWindow()
 
   const isOwner = !!user?.id && user.id === workspaceUserId
 
@@ -61,7 +61,7 @@ export function DeletionBanner() {
             size="sm"
             variant="ghost"
             className="h-7 text-muted-foreground"
-            onClick={() => navigate('/settings?tab=danger')}
+            onClick={() => openSettings('danger')}
           >
             Details
           </Button>

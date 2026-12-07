@@ -1,14 +1,22 @@
-import { useRef, useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Check,
   X,
   ArrowRight,
-  Info,
   Send,
+  Users,
+  Database,
+  UserPlus,
+  FileText,
+  Megaphone,
+  Lock,
+  ExternalLink,
 } from 'lucide-react'
-import { allPlanMeta, plans } from './planMeta'
+import { allPlanMeta, plans, PRICING_URL } from './planMeta'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
 import {
   Dialog,
   DialogContent,
@@ -19,56 +27,61 @@ import {
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { SettingsCard, SettingsGroup } from '@/components/settings/SettingsSection'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { requestPlanChange } from '@/api/agency'
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/api/useSubscription'
 import { PlanOverview } from './PlanOverview'
+import { getStatusConfig } from './utils'
 
 // ── Upgrade Request Dialog ──
 
+/**
+ * Payments are manual, so changing plan is a request to the Tercero team.
+ * With `targetPlan` the plan is fixed (the expired page's plan cards);
+ * without it the dialog lets the person pick one.
+ */
 export const UpgradeRequestDialog = ({
   open,
   onOpenChange,
   targetPlan,
   currentPlanName,
-  requestType = 'upgrade',  // 'upgrade' | 'renewal'
+  requestType = 'upgrade', // 'upgrade' | 'renewal'
 }) => {
   const { user } = useAuth()
   const { data: sub } = useSubscription()
   const [additionalNotes, setAdditionalNotes] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [pickedId, setPickedId] = useState(null)
 
   const isRenewal = requestType === 'renewal'
+  const choices = plans.filter((p) => p.name !== currentPlanName)
+  const plan = targetPlan ?? choices.find((p) => p.id === pickedId) ?? null
 
-  if (!isRenewal && !targetPlan) return null
+  const planPrice = (p) => (p.price === 'Custom' ? 'Custom pricing' : `₹${p.price}/mo`)
 
-  const targetPlanPrice = targetPlan && (
-    targetPlan.price === 'Custom' ? 'Custom pricing' : `₹${targetPlan.price}/mo`
-  )
-
-  const prefilledMessage = isRenewal
-    ? `Dear Tercero Admin,\n\nI would like to renew my ${currentPlanName} subscription.\n\nKindly process this renewal at your earliest convenience. I understand that the team will review and update my account access shortly.\n\nThank you.`
-    : `Dear Tercero Admin,\n\nI would like to request a plan upgrade for my agency account.\n\nCurrent Plan: ${currentPlanName}\nRequested Plan: ${targetPlan.name} (${targetPlanPrice})\n\nKindly process this upgrade at your earliest convenience. I understand that the team will review and apply the changes to my account.\n\nThank you.`
 
   const handleSubmit = async () => {
+    if (!isRenewal && !plan) return
     setIsSubmitting(true)
     try {
       await requestPlanChange({
-          requestType: isRenewal ? 'renewal' : 'upgrade',
-          agencyName: sub?.agency_name || 'Unknown Agency',
-          agencyEmail: user?.email || '',
-          currentPlan: currentPlanName,
-          requestedPlan: isRenewal ? undefined : targetPlan.name,
-          additionalNotes: additionalNotes.trim() || null,
+        requestType: isRenewal ? 'renewal' : 'upgrade',
+        agencyName: sub?.agency_name || 'Unknown Agency',
+        agencyEmail: user?.email || '',
+        currentPlan: currentPlanName,
+        requestedPlan: isRenewal ? undefined : plan.name,
+        additionalNotes: additionalNotes.trim() || null,
       })
       setAdditionalNotes('')
+      setPickedId(null)
       onOpenChange(false)
       toast.success(isRenewal ? 'Renewal request sent' : 'Upgrade request sent', {
         description: isRenewal
           ? 'Our team will process your renewal and update your account shortly.'
-          : 'Your plan will be upgraded shortly. Our team will reach out if any additional information is needed.',
+          : 'Our team will switch your plan shortly and reach out if they need anything.',
       })
     } catch (err) {
       toast.error('Failed to send request', {
@@ -81,76 +94,103 @@ export const UpgradeRequestDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {!isRenewal && targetPlan && (
-              <targetPlan.icon className={cn('size-5', targetPlan.accent.text)} />
-            )}
-            {isRenewal ? `Renew ${currentPlanName}` : `Upgrade to ${targetPlan.name}`}
+          <DialogTitle className="flex items-center gap-2 text-base">
+            {!isRenewal && targetPlan && <targetPlan.icon className={cn('size-4', targetPlan.accent.text)} />}
+            {isRenewal ? `Renew ${currentPlanName}` : targetPlan ? `Upgrade to ${targetPlan.name}` : 'Request a plan change'}
           </DialogTitle>
-          <DialogDescription>
-            {isRenewal
-              ? 'Submit your renewal request and our team will reactivate your account shortly.'
-              : `Submit your upgrade request to move from ${currentPlanName} to ${targetPlan.name}. Our team will apply the change shortly.`}
+          <DialogDescription className="text-[13px]">
+            Payments aren&apos;t automated yet. We email your request to the Tercero team, who
+            {isRenewal ? ' renew' : ' switch'} your workspace by hand.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-start gap-2.5 rounded-lg border border-blue-100 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-900/30 px-3.5 py-3">
-          <Send className="size-3.5 text-blue-500 shrink-0 mt-0.5" />
-          <p className="text-xs text-blue-700 dark:text-blue-400 leading-relaxed">
-            {isRenewal
-              ? 'Your request will be sent to the Tercero team via email. They will manually process the renewal and update your account access.'
-              : 'Your request will be sent to the Tercero team via email. They will manually process the upgrade and update your account access.'}
-          </p>
-        </div>
-
-        <div className="space-y-4 py-2">
-          {/* Pre-filled message — read only */}
-          <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">
-              Upgrade Request
-            </Label>
-            <div className="rounded-lg border bg-muted/30 p-4 text-[13px] leading-relaxed text-muted-foreground whitespace-pre-line font-normal">
-              {prefilledMessage}
+        <div className="space-y-4">
+          {/* Plan picker, when no plan was chosen beforehand */}
+          {!isRenewal && !targetPlan && (
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">Plan</Label>
+              <div className="divide-y rounded-lg border" role="radiogroup" aria-label="Plan">
+                {choices.map((p) => {
+                  const active = p.id === pickedId
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setPickedId(p.id)}
+                      className={cn(
+                        'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40',
+                        active && 'bg-muted/50',
+                      )}
+                    >
+                      <p.icon className={cn('size-3.5 shrink-0', p.accent.text)} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-medium text-foreground">{p.name}</p>
+                        <p className="text-xs text-muted-foreground">{p.bestFor}</p>
+                      </div>
+                      <span className="text-[13px] tabular-nums text-muted-foreground">{planPrice(p)}</span>
+                      <span
+                        className={cn(
+                          'flex size-4 shrink-0 items-center justify-center rounded-full border',
+                          active && 'border-foreground bg-foreground text-background',
+                        )}
+                      >
+                        {active && <Check className="size-3" />}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <a
+                href={PRICING_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                Compare every plan <ExternalLink className="size-3" />
+              </a>
             </div>
-          </div>
+          )}
 
-          {/* Additional notes — editable */}
-          <div className="space-y-2">
-            <Label
-              htmlFor="additional-notes"
-              className="text-xs text-muted-foreground"
-            >
-              Additional Notes{' '}
-              <span className="text-muted-foreground/50">(optional)</span>
+          {(isRenewal || plan) && (
+            <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-[13px]">
+              <span className="text-muted-foreground">{currentPlanName}</span>
+              <ArrowRight className="size-3.5 text-muted-foreground" />
+              <span className="font-medium text-foreground">
+                {isRenewal ? `Renew ${currentPlanName}` : `${plan.name} · ${planPrice(plan)}`}
+              </span>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="additional-notes" className="text-[13px]">
+              Notes <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Textarea
               id="additional-notes"
-              placeholder="Add any specific requirements or questions here..."
+              placeholder="Anything the team should know"
               value={additionalNotes}
               onChange={(e) => setAdditionalNotes(e.target.value)}
-              className="min-h-[80px] resize-none text-sm"
+              className="min-h-[72px] resize-none text-[13px]"
             />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" size="sm" className="h-8 text-[13px]" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
+            size="sm"
+            className="h-8 text-[13px]"
             onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="gap-2"
+            disabled={isSubmitting || (!isRenewal && !plan)}
           >
-            {isSubmitting ? (
-              'Sending...'
-            ) : (
-              <>
-                <Send className="size-4" /> Submit Request
-              </>
-            )}
+            <Send className="size-3.5" />
+            {isSubmitting ? 'Sending…' : 'Send request'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -158,389 +198,253 @@ export const UpgradeRequestDialog = ({
   )
 }
 
-// ── Sub-components ──
+// ── Plan card (the expired-plan page lists these) ──
 
-const FeatureValue = ({ feature, accentClass, isPopular }) => {
-  const textColor = isPopular ? 'text-background/80' : 'text-muted-foreground'
-  const mutedTextColor = isPopular
-    ? 'text-background/40'
-    : 'text-muted-foreground/40'
-
-  if (feature.included === false) {
-    return (
-      <div className="flex items-start gap-3">
-        <X className={cn('size-4 shrink-0 mt-0.5', mutedTextColor)} />
-        <span className={cn('text-[13px] font-normal', mutedTextColor)}>
-          {feature.value}
-        </span>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex items-start gap-3">
-      {/* Subtle touch of color on the checkmark */}
-      <Check className={cn('size-4 shrink-0 mt-0.5', accentClass)} />
-      <span className={cn('text-[13px] font-normal', textColor)}>
-        {feature.value}
-      </span>
-    </div>
-  )
-}
-
-export const PlanCard = ({ plan, isCurrentPlan, onContactTeam }) => {
-  const isPopular = plan.popular
-
-  // Invert colors for the "Popular" card to match the dark/light contrast inspiration
-  const cardClasses = isPopular
-    ? 'bg-foreground text-background border-transparent shadow-xl'
-    : 'bg-card text-foreground border dark:border-none'
-
-  const dividerClasses = isPopular ? 'bg-background/15' : 'bg-border/40'
-  const descClasses = isPopular
-    ? 'text-background/60'
-    : 'text-muted-foreground/80'
-
-  const buttonClasses = isPopular
-    ? 'bg-background text-foreground hover:bg-background/90'
-    : 'bg-foreground text-background hover:bg-foreground/90'
-
-  return (
-    <div
+const FeatureValue = ({ feature, accentClass }) => (
+  <div className="flex items-start gap-2">
+    {feature.included === false ? (
+      <X className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/40" />
+    ) : (
+      <Check className={cn('mt-0.5 size-3.5 shrink-0', accentClass)} />
+    )}
+    <span
       className={cn(
-        'relative rounded-2xl border p-8 lg:p-10 flex flex-col transition-transform duration-300 hover:-translate-y-1',
-        cardClasses,
+        'text-[13px]',
+        feature.included === false ? 'text-muted-foreground/50' : 'text-muted-foreground',
       )}
     >
-      {/* Recommended badge — top center overlay */}
-      {isPopular && (
-        <div className="absolute -top-3.5 left-0 right-0 flex justify-center">
-          <span className="bg-background text-foreground text-xs font-medium tracking-wider px-3 py-1 rounded-full shadow-sm border border-border/10">
-            Recommended
-          </span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="mb-6 space-y-1">
-        <div className="text-xl font-normal flex items-center gap-2 bricolage">
-          <plan.icon className={cn('size-4', plan.accent.text)} />
-          {plan.name}
-        </div>
-        <p className={cn('text-sm font-normal', descClasses)}>
-          For {plan.bestFor.toLowerCase()}
-        </p>
-      </div>
-
-      {/* Price */}
-      <div className="mb-8 space-y-3">
-        <div className="flex items-baseline gap-1">
-          {plan.price === 'Custom' ? (
-            <span className="text-5xl font-normal tracking-tight">Custom</span>
-          ) : (
-            <>
-              <span className="text-5xl font-normal tracking-tight">
-                ₹{plan.price}
-              </span>
-              <span className={cn('text-sm font-normal', descClasses)}>/ mo</span>
-            </>
-          )}
-        </div>
-        <p className={cn('text-xs font-normal', descClasses)}>
-          {plan.price === 'Custom'
-            ? 'Pricing tailored to your agency'
-            : `+₹${plan.extraClientPrice}/client · +₹${plan.extraSeatPrice}/seat`}
-        </p>
-      </div>
-
-      {/* Divider */}
-      <div className={cn('w-full h-px mb-8', dividerClasses)} />
-
-      {/* Features */}
-      <div className="space-y-4 mb-10 flex-1">
-        {plan.includesBase && (
-          <p className={cn('text-[13px] font-normal', descClasses)}>
-            Everything in {plan.includesBase}, plus:
-          </p>
-        )}
-        {plan.features.map((feature, i) => (
-          <FeatureValue
-            key={i}
-            feature={feature}
-            accentClass={plan.accent.text}
-            isPopular={isPopular}
-          />
-        ))}
-      </div>
-
-      {/* CTA Button */}
-      <Button
-        className={cn(
-          'w-full h-12 rounded-lg font-medium text-[15px] transition-all gap-2',
-          isCurrentPlan && 'opacity-50 cursor-not-allowed',
-          buttonClasses,
-        )}
-        disabled={isCurrentPlan}
-        onClick={() => onContactTeam?.(plan)}
-      >
-        {isCurrentPlan ? (
-          'Current Plan'
-        ) : (
-          <>
-            Contact Team <ArrowRight size={16} />
-          </>
-        )}
-      </Button>
-    </div>
-  )
-}
-
-// ── Loading skeleton ──
-
-const LoadingSkeleton = () => (
-  <div className="space-y-8">
-    <div className="h-36 bg-muted/30 animate-pulse rounded-2xl" />
-    <div className="grid gap-6 lg:gap-8 md:grid-cols-3">
-      {[...Array(3)].map((_, i) => (
-        <div
-          key={i}
-          className="h-[550px] bg-muted/30 animate-pulse rounded-2xl"
-        />
-      ))}
-    </div>
+      {feature.value}
+    </span>
   </div>
 )
 
-// ── Main Component ──
+export const PlanCard = ({ plan, isCurrentPlan, onContactTeam }) => (
+  <div
+    className={cn(
+      'flex flex-col rounded-lg border bg-card p-4',
+      plan.popular && 'border-foreground/30 ring-1 ring-foreground/10',
+    )}
+  >
+    <div className="flex items-center gap-2">
+      <plan.icon className={cn('size-3.5', plan.accent.text)} />
+      <p className="text-[13px] font-semibold text-foreground">{plan.name}</p>
+      {plan.popular && (
+        <Badge size="sm" variant="outline" className="ml-auto">
+          Recommended
+        </Badge>
+      )}
+    </div>
+    <p className="mt-0.5 text-[13px] text-muted-foreground">For {plan.bestFor.toLowerCase()}</p>
 
+    <div className="mt-4 flex items-baseline gap-1">
+      <span className="text-2xl font-semibold tracking-tight tabular-nums">
+        {plan.price === 'Custom' ? 'Custom' : `₹${plan.price}`}
+      </span>
+      {plan.price !== 'Custom' && <span className="text-[13px] text-muted-foreground">/ mo</span>}
+    </div>
+    <p className="text-xs text-muted-foreground">
+      {plan.price === 'Custom'
+        ? 'Priced for your agency'
+        : `+₹${plan.extraClientPrice}/client · +₹${plan.extraSeatPrice}/seat`}
+    </p>
+
+    <div className="my-4 h-px bg-border" />
+
+    <div className="flex-1 space-y-2">
+      {plan.includesBase && (
+        <p className="text-[13px] text-muted-foreground">Everything in {plan.includesBase}, plus:</p>
+      )}
+      {plan.features.map((feature, i) => (
+        <FeatureValue key={i} feature={feature} accentClass={plan.accent.text} />
+      ))}
+    </div>
+
+    <Button
+      variant={plan.popular ? 'default' : 'outline'}
+      size="sm"
+      className="mt-4 h-8 w-full text-[13px]"
+      disabled={isCurrentPlan}
+      onClick={() => onContactTeam?.(plan)}
+    >
+      {isCurrentPlan ? 'Current plan' : (
+        <>
+          Contact team <ArrowRight className="size-3.5" />
+        </>
+      )}
+    </Button>
+  </div>
+)
+
+// ── Billing section ──
+
+/** One limit row: the usage bar when it's counted, else just the allowance. */
+function LimitRow({ icon: Icon, label, used, limit, percent, note }) {
+  const unlimited = limit == null
+  const counted = used != null && !unlimited
+  const status = getStatusConfig(percent ?? 0)
+  return (
+    <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+        <Icon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-foreground">{label}</p>
+          {!(unlimited && used == null) && (
+            <p className="text-[13px] text-muted-foreground">
+              {counted ? `${used} of ${limit}` : unlimited ? `${used} used` : `Up to ${limit}`}
+              {note && <> · {note}</>}
+            </p>
+          )}
+        </div>
+      </div>
+      {counted ? (
+        <div className="flex w-44 shrink-0 items-center gap-3">
+          <Progress value={Math.min(percent, 100)} className="h-1.5 flex-1 bg-muted" indicatorClassName={status.progress} />
+          <span className={cn('w-9 text-right text-xs tabular-nums', percent >= 80 ? status.text : 'text-muted-foreground')}>
+            {Math.round(percent)}%
+          </span>
+        </div>
+      ) : (
+        unlimited && <span className="text-xs text-muted-foreground">Unlimited</span>
+      )}
+    </div>
+  )
+}
+
+// Plan features, read from the workspace's own flags.
+const FEATURES = [
+  { flag: 'finance_recurring_invoices', label: 'Recurring invoices' },
+  { flag: 'finance_subscriptions', label: 'Expense subscriptions' },
+  { flag: 'finance_accrual', label: 'Accrual accounting' },
+  { flag: 'reports', label: 'Client reports' },
+  { flag: 'calendar_export', label: 'Calendar PDF export' },
+  { flag: 'documents_collections', label: 'Document collections' },
+  { flag: 'chat', label: 'Workspace chat' },
+  { flag: 'branding_agency_sidebar', label: 'Your logo in the sidebar' },
+  { flag: 'full_whitelabel_enabled', label: 'No Tercero branding' },
+]
+
+const LoadingSkeleton = () => (
+  <div className="space-y-6">
+    <div className="h-16 animate-pulse rounded-lg border bg-muted/30" />
+    <div className="h-40 animate-pulse rounded-lg border bg-muted/30" />
+  </div>
+)
+
+/**
+ * Settings window → Billing: the workspace's plan, when it ends, what it
+ * includes and how much of it is used. Changing plan is a request (payments
+ * are manual); the full comparison lives on the pricing page. `?upgrade=true`
+ * opens the request dialog (a renewal when the plan is ending).
+ */
 export const SubscriptionTab = ({ sub, isLoading }) => {
   const [searchParams, setSearchParams] = useSearchParams()
+  const [request, setRequest] = useState(null) // null | 'upgrade' | 'renewal'
 
-  // 1. Create a reference for the pricing section
-  const plansSectionRef = useRef(null)
+  const currentPlanName = sub?.plan_name?.toLowerCase() || 'ignite'
+  const currentPlan = allPlanMeta[currentPlanName] || allPlanMeta.ignite
+  const ending = !sub?.is_trial && ['warning', 'critical', 'grace', 'expired'].includes(sub?.sub_phase)
+  const isTop = currentPlanName === 'quantum'
 
-  // Upgrade request dialog state
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false)
-  const [selectedPlan, setSelectedPlan] = useState(null)
-
-  // 2. Scroll function attached to the "Upgrade Plan" button
-  const scrollToPlans = () => {
-    plansSectionRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    })
-  }
-
-  // Handle scroll parameter on mount
-  useEffect(() => {
-    if (isLoading || !sub) return
-
-    if (searchParams.get('scroll') === 'true') {
-      // Small timeout to ensure everything is rendered
-      const timer = setTimeout(() => {
-        scrollToPlans()
-
-        // Remove scroll param
-        setSearchParams(
-          (prev) => {
-            const nextParams = new URLSearchParams(prev)
-            nextParams.delete('scroll')
-            return nextParams
-          },
-          { replace: true },
-        )
-      }, 300)
-
-      return () => clearTimeout(timer)
+  // ?upgrade=true (from the dashboard banners, the sidebar card) opens the
+  // request straight away: a renewal when the plan is ending.
+  const fromUrl = searchParams.get('upgrade') === 'true' ? (ending ? 'renewal' : 'upgrade') : null
+  const openRequest = request ?? fromUrl
+  const closeRequest = () => {
+    setRequest(null)
+    if (fromUrl) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.delete('upgrade')
+          return next
+        },
+        { replace: true },
+      )
     }
-  }, [searchParams, setSearchParams, isLoading, sub])
+  }
 
   if (isLoading) return <LoadingSkeleton />
   if (!sub) return null
 
-  const currentPlanName = sub.plan_name?.toLowerCase() || 'ignite'
+  const storage = sub.storage_display
+  const clientPercent = sub.max_clients ? (sub.client_count / sub.max_clients) * 100 : 0
 
-  // Resolve plan meta (includes trial); falls back to ignite for unknowns
-  const currentPlan = allPlanMeta[currentPlanName] || allPlanMeta.ignite
-
-  const handleContactTeam = (plan) => {
-    setSelectedPlan(plan)
-    setUpgradeDialogOpen(true)
-  }
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PlanOverview
         sub={sub}
         currentPlan={currentPlan}
-        onUpgradeClick={scrollToPlans}
+        price={plans.find((p) => p.id === currentPlanName)?.price}
+        action={
+          ending ? (
+            <Button size="sm" className="h-8 text-[13px]" onClick={() => setRequest('renewal')}>
+              Request renewal
+            </Button>
+          ) : !isTop ? (
+            <Button size="sm" className="h-8 text-[13px]" onClick={() => setRequest('upgrade')}>
+              Request upgrade
+            </Button>
+          ) : null
+        }
       />
 
-      {/* 4. Attach the ref here so it knows where to scroll to */}
-      <div className="space-y-8 scroll-mt-8" ref={plansSectionRef}>
-        <div className="flex items-start gap-4 p-5 rounded-2xl border border-blue-100 bg-blue-50/50 dark:bg-blue-900/10 dark:border-blue-900/20">
-          <Info className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-blue-900 dark:text-blue-200">
-              Subscription Management Notice
-            </p>
-            <p className="w-[70%] text-sm text-blue-800/80 dark:text-blue-400/80 leading-relaxed">
-              Automated payment processing is currently unavailable. To upgrade
-              your tier, please select
-              <strong> "Contact Sales"</strong> on your preferred plan. This
-              will notify our team, who will manually process your request and
-              update your account access shortly.
-            </p>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <h3 className="text-2xl font-normal tracking-tight bricolage">
-            Choose your plan
-          </h3>
-          <p className="text-sm text-muted-foreground font-normal">
-            Simple, transparent pricing tailored to your scale.
-          </p>
-        </div>
+      <SettingsGroup title="Limits and usage">
+        <SettingsCard>
+          <LimitRow icon={Users} label="Clients" used={sub.client_count} limit={sub.max_clients} percent={clientPercent} />
+          <LimitRow
+            icon={Database}
+            label="Storage"
+            used={`${storage.usage_value} ${storage.usage_unit}`}
+            limit={`${storage.max_value} ${storage.max_unit}`}
+            percent={storage.percent}
+            note={storage.remaining_label}
+          />
+          <LimitRow icon={UserPlus} label="Team seats" limit={sub.max_team_members} />
+          <LimitRow
+            icon={FileText}
+            label="Proposals"
+            limit={sub.proposals_limit != null ? `${sub.proposals_limit} active` : null}
+          />
+          <LimitRow
+            icon={Megaphone}
+            label="Campaigns"
+            limit={sub.campaigns_limit != null ? `${sub.campaigns_limit} active` : null}
+          />
+        </SettingsCard>
+      </SettingsGroup>
 
-        <div className="grid gap-6 lg:gap-8 md:grid-cols-3">
-          {plans.map((plan) => (
-            <PlanCard
-              key={plan.id}
-              plan={plan}
-              isCurrentPlan={currentPlanName === plan.name.toLowerCase()}
-              onContactTeam={handleContactTeam}
-            />
-          ))}
-        </div>
-      </div>
+      <SettingsGroup
+        title="Features"
+        action={
+          <Button variant="ghost" size="sm" className="h-8 text-[13px]" asChild>
+            <a href={PRICING_URL} target="_blank" rel="noopener noreferrer">
+              Compare plans <ExternalLink className="size-3.5" />
+            </a>
+          </Button>
+        }
+      >
+        <SettingsCard className="grid divide-y-0 sm:grid-cols-2">
+          {FEATURES.map((f) => {
+            const on = !!sub[f.flag]
+            return (
+              <div key={f.flag} className="flex items-center gap-2.5 px-4 py-2.5">
+                {on ? (
+                  <Check className="size-3.5 shrink-0 text-emerald-500" />
+                ) : (
+                  <Lock className="size-3.5 shrink-0 text-muted-foreground/60" />
+                )}
+                <span className={cn('text-[13px]', on ? 'text-foreground' : 'text-muted-foreground')}>{f.label}</span>
+                {!on && <span className="ml-auto text-xs text-muted-foreground">Not on your plan</span>}
+              </div>
+            )
+          })}
+        </SettingsCard>
+      </SettingsGroup>
 
-      {/* Comparison Table */}
-      <div className="border-border/30">
-        <div className="mb-6">
-          <h3 className="text-2xl font-normal tracking-tight bricolage">
-            Full Feature Comparison
-          </h3>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/40">
-                <th className="text-left px-4 py-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/60">
-                  Feature
-                </th>
-                {plans.map((plan) => (
-                  <th
-                    key={plan.id}
-                    className="text-left px-4 py-4 text-[11px] font-semibold uppercase tracking-wider"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <plan.icon className={cn('size-4', plan.accent.text)} />
-                      {plan.name}
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                {
-                  label: 'Clients',
-                  values: ['Up to 5', 'Up to 15', 'Up to 30'],
-                },
-                {
-                  label: 'Storage',
-                  values: ['20 GB', '100 GB', '300 GB'],
-                },
-                {
-                  label: 'Team Seats',
-                  values: ['2', '5', 'Unlimited'],
-                },
-                {
-                  label: 'Prospects (CRM)',
-                  values: ['Unlimited', 'Unlimited', 'Unlimited'],
-                },
-                {
-                  label: 'Proposals',
-                  values: ['5 active', 'Unlimited', 'Unlimited'],
-                },
-                {
-                  label: 'Campaigns',
-                  values: ['Up to 5', 'Unlimited', 'Unlimited'],
-                },
-                {
-                  label: 'Internal Workspace',
-                  values: [true, true, true],
-                },
-                {
-                  label: 'Invoicing & Finance',
-                  values: [true, true, true],
-                },
-                {
-                  label: 'Accrual Accounting',
-                  values: [false, true, true],
-                },
-                {
-                  label: 'Recurring Invoices',
-                  values: [false, true, true],
-                },
-                {
-                  label: 'Expense Subscriptions',
-                  values: [false, true, true],
-                },
-                {
-                  label: 'Calendar Export (PDF)',
-                  values: [false, true, true],
-                },
-                {
-                  label: 'Document Collections',
-                  values: [false, true, true],
-                },
-                {
-                  label: 'Agency Branding',
-                  values: [false, 'Sidebar logo & name', 'Full whitelabel'],
-                },
-                {
-                  label: 'Support',
-                  values: ['Email', 'Priority Chat', 'VIP Concierge'],
-                },
-                {
-                  label: 'Extra Client Add-on',
-                  values: ['₹500 / client', '₹500 / client', '₹500 / client'],
-                },
-              ].map((row) => (
-                <tr
-                  key={row.label}
-                  className="border-b border-border/20 transition-colors hover:bg-muted/10"
-                >
-                  <td className="px-4 py-4 text-[13px] font-medium text-muted-foreground">
-                    {row.label}
-                  </td>
-                  {row.values.map((val, i) => (
-                    <td
-                      key={i}
-                      className="text-left px-4 py-4 text-[13px] font-normal"
-                    >
-                      {val === true ? (
-                        <Check className="size-4 text-emerald-500" />
-                      ) : val === false ? (
-                        <X className="size-4 text-muted-foreground/30" />
-                      ) : (
-                        <span>{val}</span>
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Upgrade Request Dialog */}
       <UpgradeRequestDialog
-        open={upgradeDialogOpen}
-        onOpenChange={setUpgradeDialogOpen}
-        targetPlan={selectedPlan}
+        open={!!openRequest && !isLoading && !!sub}
+        onOpenChange={(o) => !o && closeRequest()}
+        requestType={openRequest ?? 'upgrade'}
         currentPlanName={currentPlan.name}
       />
     </div>

@@ -1,5 +1,9 @@
 import { Sparkles, Zap, Rocket, Atom } from 'lucide-react'
 
+// The public pricing page, where every plan is compared. Billing links here
+// instead of repeating the comparison in the app.
+export const PRICING_URL = 'https://tercerospace.com/#pricing'
+
 export const allPlanMeta = {
   trial:    { name: 'Trial',    icon: Sparkles, bestFor: 'Evaluating Tercero',          accent: { text: 'text-sky-500',    bg: 'bg-sky-500/10'    } },
   ignite:   { name: 'Ignite',   icon: Zap,      bestFor: 'Freelancers & Small Agencies', accent: { text: 'text-amber-500',  bg: 'bg-amber-500/10'  } },

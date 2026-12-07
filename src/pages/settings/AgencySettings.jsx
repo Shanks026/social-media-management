@@ -1,10 +1,9 @@
 import { useState, useRef } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
-import { useOutletContext, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
-import { cn } from '@/lib/utils'
 
 // API
 import { useInternalClient } from '@/api/clients'
@@ -18,7 +17,9 @@ import OnboardingPage from '@/pages/onboarding/Onboarding'
 
 // UI
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
+import { ClientLogo } from '@/components/ClientLogo'
+import { SettingsCard, SettingsGroup, SettingsRow } from '@/components/settings/SettingsSection'
 import {
   Dialog,
   DialogContent,
@@ -32,31 +33,37 @@ import {
 import {
   Mail,
   CalendarDays,
-  Trash2,
   Loader2,
   ArrowRight,
-  Sparkles,
+  Building2,
   Zap,
-  Layout,
-  Camera,
-  ImagePlus,
-  Save,
   Globe,
-  X,
   Phone,
   ShieldCheck,
   ExternalLink,
   Pencil,
+  Tag,
+  Upload,
+  Layers,
 } from 'lucide-react'
 
 import { platformById, platformLogo } from '@/lib/domain/platforms'
+import { INDUSTRY_OPTIONS } from '@/lib/industries'
+
+// The database stores the short industry value; show its label.
+const industryLabel = (value) =>
+  value ? INDUSTRY_OPTIONS.find((o) => o.value === value)?.label ?? value : 'Internal'
 import HorizontalLogoCropDialog from '@/components/HorizontalLogoCropDialog'
 
-
-export default function AgencySettings() {
+/**
+ * Settings window → Agency. The window passes the shell's agency row and its
+ * refresher (`agencySettings`, `refreshAgency`), since it sits outside the
+ * route outlet. Three states: the Internal workspace exists (logos, details,
+ * platforms); the brand is set but the workspace isn't created; nothing yet.
+ */
+export default function AgencySettings({ agencySettings, refreshAgency }) {
   const { user } = useAuth()
   const { canEditWorkspace } = usePermissions()
-  const { agencySettings, refreshAgency } = useOutletContext() || {}
   // The agency hooks refresh the subscription row and the internal client.
   const { mutateAsync: activateInternalWorkspace } = useActivateInternalWorkspace()
   const { mutateAsync: saveAgencyLogo } = useSaveAgencyLogo()
@@ -79,8 +86,7 @@ export default function AgencySettings() {
   const [savedHorizontalLogoUrl, setSavedHorizontalLogoUrl] = useState(
     () => agencySettings?.logo_horizontal_url || '',
   )
-  const [isUploadingHorizontalLogo, setIsUploadingHorizontalLogo] =
-    useState(false)
+  const [isUploadingHorizontalLogo, setIsUploadingHorizontalLogo] = useState(false)
   const [isSavingHorizontalLogo, setIsSavingHorizontalLogo] = useState(false)
   const horizontalLogoInputRef = useRef(null)
 
@@ -115,14 +121,14 @@ export default function AgencySettings() {
 
   const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
 
     try {
       setIsUploadingLogo(true)
       const publicUrl = await uploadBrandingAsset(file, 'branding')
-
       setAgencyLogoUrl(publicUrl)
-      toast.success('Logo uploaded! Click Save to apply.')
+      toast.success('Logo uploaded. Save to apply it.')
     } catch (error) {
       console.error(error)
       toast.error(error?.key ? error.message : 'Failed to upload logo')
@@ -144,7 +150,7 @@ export default function AgencySettings() {
       })
       if (refreshAgency) await refreshAgency()
       setAgencyLogoUrl(null)
-      toast.success('Agency logo updated!')
+      toast.success('Agency logo updated')
     } catch {
       toast.error('Failed to save logo.')
     } finally {
@@ -169,7 +175,7 @@ export default function AgencySettings() {
     try {
       const publicUrl = await uploadBrandingAsset(blob, 'branding', 'png')
       setHorizontalLogoUrl(publicUrl)
-      toast.success('Horizontal logo cropped! Click Save to apply.')
+      toast.success('Horizontal logo cropped. Save to apply it.')
     } finally {
       setIsUploadingHorizontalLogo(false)
       // objectURL cleanup happens in handleCropDialogOpenChange when dialog closes,
@@ -199,7 +205,7 @@ export default function AgencySettings() {
       setSavedHorizontalLogoUrl(dbUrl || '')
       setHorizontalLogoUrl(null)
       if (refreshAgency) refreshAgency()
-      toast.success('Horizontal logo updated!')
+      toast.success('Horizontal logo updated')
     } catch {
       toast.error('Failed to save horizontal logo.')
     } finally {
@@ -207,757 +213,393 @@ export default function AgencySettings() {
     }
   }
 
-  // ── Full-screen setup wizard ──
+  // ── Setup wizard ──
   if (isSetupModalOpen) {
     return (
-      <div className="h-full bg-background overflow-y-auto selection:bg-primary/10 animate-in fade-in duration-500">
-        <OnboardingPage
-          user={user}
-          includeActivation={false}
-          onComplete={async () => {
-            if (refreshAgency) await refreshAgency()
-            setIsSetupModalOpen(false)
-          }}
-          onSkip={() => setIsSetupModalOpen(false)}
-        />
-      </div>
+      <OnboardingPage
+        user={user}
+        includeActivation={false}
+        onComplete={async () => {
+          if (refreshAgency) await refreshAgency()
+          setIsSetupModalOpen(false)
+        }}
+        onSkip={() => setIsSetupModalOpen(false)}
+      />
     )
   }
 
   // ── Loading ──
   if (isClientLoading || isActivating) {
     return (
-      <div className="flex h-60 items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-primary" />
+      <div className="flex h-40 items-center justify-center">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
       </div>
     )
   }
 
-  // ── PATH A: Workspace exists — show agency profile ──
+  // The horizontal logo is editable in both states that have a brand.
+  const horizontalLogo = (fallback = '') => {
+    const url = horizontalLogoUrl !== null ? horizontalLogoUrl : savedHorizontalLogoUrl || fallback
+    return (
+      <LogoRow
+        label="Horizontal logo"
+        description="On invoices, proposals and documents."
+        preview={
+          <div className="flex h-12 w-36 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/30">
+            {url ? (
+              <img src={url} alt="Horizontal logo" className="max-h-10 max-w-32 object-contain" />
+            ) : (
+              <Layers className="size-4 text-muted-foreground" />
+            )}
+          </div>
+        }
+        hasImage={!!url}
+        uploading={isUploadingHorizontalLogo}
+        pending={horizontalLogoUrl !== null}
+        saving={isSavingHorizontalLogo}
+        saveLabel={horizontalLogoUrl === '' ? 'Save removal' : 'Save'}
+        onUpload={() => horizontalLogoInputRef.current?.click()}
+        onRemove={() => setHorizontalLogoUrl('')}
+        onCancel={() => setHorizontalLogoUrl(null)}
+        onSave={handleSaveHorizontalLogo}
+        input={
+          <input
+            ref={horizontalLogoInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleHorizontalLogoUpload}
+            disabled={isUploadingHorizontalLogo}
+          />
+        }
+      />
+    )
+  }
+
+  const cropDialog = (
+    <HorizontalLogoCropDialog
+      open={isCropOpen}
+      onOpenChange={handleCropDialogOpenChange}
+      imageSrc={cropSrc || ''}
+      onCropComplete={handleCropApplied}
+    />
+  )
+
+  // ── Workspace exists: logos, details, platforms ──
   if (internalClient) {
-    const displayLogoUrl =
-      agencyLogoUrl !== null ? agencyLogoUrl : internalClient.logo_url
-    const displayHorizontalLogoUrl =
-      horizontalLogoUrl !== null ? horizontalLogoUrl : savedHorizontalLogoUrl
-    const platforms = internalClient.platforms || []
+    const displayLogoUrl = agencyLogoUrl !== null ? agencyLogoUrl : internalClient.logo_url
 
     return (
-      <div className="max-w-4xl space-y-8 mx-auto animate-in fade-in duration-700">
-        {/* Section: Branding & Identity */}
-        <section className="space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-2xl font-normal tracking-tight bricolage">
-                Agency Profile
-              </h2>
-              <p className="text-sm text-muted-foreground font-normal">
-                Your internal agency identity and workspace details.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate(`/clients/${internalClient.id}/edit`)}
-              className="gap-2 w-fit shrink-0"
-            >
-              <Pencil size={14} />
-              Edit Profile
-            </Button>
-          </div>
-
-          {/* Row 1: Logo uploads + save actions */}
-          <div className="flex items-start gap-6 flex-wrap">
-            {/* Square logo */}
-            <div
-              onClick={() => logoInputRef.current?.click()}
-              className={cn(
-                'group relative flex size-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed transition-all hover:bg-muted/50 shrink-0',
-                displayLogoUrl ? 'border-primary/40' : 'border-border',
-              )}
-            >
-              {displayLogoUrl ? (
-                <div className="relative size-full overflow-hidden rounded-2xl border-2 border-border bg-background shadow-sm">
-                  <img
-                    src={displayLogoUrl}
-                    alt={internalClient.name}
-                    className="size-full object-cover transition-transform group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:opacity-100">
-                    <Camera className="size-6 text-white" />
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-1 text-muted-foreground transition-colors group-hover:text-foreground">
-                  {isUploadingLogo ? (
-                    <Loader2 className="size-5 animate-spin text-primary" />
-                  ) : (
-                    <ImagePlus className="size-5" />
-                  )}
-                  <span className="text-xs font-medium">Logo</span>
-                </div>
-              )}
-              <input
-                ref={logoInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleLogoUpload}
-                disabled={isUploadingLogo}
-              />
-            </div>
-
-            {/* Horizontal logo */}
-            <div className="shrink-0 space-y-1.5">
-              <div
-                onClick={() => horizontalLogoInputRef.current?.click()}
-                className={cn(
-                  'group relative cursor-pointer rounded-xl border-2 border-dashed transition-all hover:bg-muted/50',
-                  displayHorizontalLogoUrl
-                    ? 'border-primary/40 overflow-hidden'
-                    : 'border-border flex h-28 w-52 items-center justify-center',
-                )}
-              >
-                {displayHorizontalLogoUrl ? (
-                  <>
-                    <img
-                      src={displayHorizontalLogoUrl}
-                      alt="Horizontal logo"
-                      className="block max-h-28 max-w-[280px] w-auto rounded-[10px]"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:opacity-100 rounded-xl">
-                      <Camera className="size-5 text-white" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setHorizontalLogoUrl('')
-                      }}
-                      className="absolute top-1.5 right-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive"
-                    >
-                      <X size={11} />
-                    </button>
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center gap-1 text-muted-foreground transition-colors group-hover:text-foreground">
-                    {isUploadingHorizontalLogo ? (
-                      <Loader2 className="size-5 animate-spin text-primary" />
-                    ) : (
-                      <ImagePlus className="size-5" />
-                    )}
-                    <span className="text-xs font-medium">Horizontal Logo</span>
-                  </div>
-                )}
+      <div className="space-y-8">
+        <SettingsGroup title="Logos">
+          <SettingsCard>
+            <LogoRow
+              label="Square logo"
+              description="In the sidebar, avatars and client-facing links."
+              preview={
+                <ClientLogo
+                  client={{ ...internalClient, logo_url: displayLogoUrl }}
+                  size="size-12"
+                  className="rounded-md border"
+                />
+              }
+              hasImage={!!displayLogoUrl}
+              uploading={isUploadingLogo}
+              pending={agencyLogoUrl !== null}
+              saving={isSavingAgency}
+              saveLabel="Save"
+              onUpload={() => logoInputRef.current?.click()}
+              onCancel={() => setAgencyLogoUrl(null)}
+              onSave={handleSaveAgencyLogo}
+              input={
                 <input
-                  ref={horizontalLogoInputRef}
+                  ref={logoInputRef}
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={handleHorizontalLogoUpload}
-                  disabled={isUploadingHorizontalLogo}
+                  onChange={handleLogoUpload}
+                  disabled={isUploadingLogo}
                 />
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                For invoices & documents.
-              </p>
-            </div>
+              }
+            />
+            {horizontalLogo()}
+          </SettingsCard>
+          {cropDialog}
+        </SettingsGroup>
 
-            {/* Save actions — aligned left of the same row */}
-            {(agencyLogoUrl !== null || horizontalLogoUrl !== null) && (
-              <div className="flex flex-col gap-2 self-end pb-0.5">
-                {agencyLogoUrl !== null && (
-                  <Button
-                    size="sm"
-                    className="gap-2"
-                    onClick={handleSaveAgencyLogo}
-                    disabled={isSavingAgency}
-                  >
-                    {isSavingAgency ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <Save size={14} />
-                    )}
-                    Save Logo
-                  </Button>
-                )}
-                {horizontalLogoUrl !== null && (
-                  <Button
-                    size="sm"
-                    className="gap-2"
-                    onClick={handleSaveHorizontalLogo}
-                    disabled={isSavingHorizontalLogo}
-                  >
-                    {isSavingHorizontalLogo ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <Save size={14} />
-                    )}
-                    {horizontalLogoUrl === ''
-                      ? 'Remove Horizontal Logo'
-                      : 'Save Horizontal Logo'}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
+        <SettingsGroup
+          title="Details"
+          action={
+            canEditWorkspace && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-[13px]"
+                onClick={() => navigate(`/clients/${internalClient.id}/edit`)}
+              >
+                <Pencil className="size-3.5" />
+                Edit details
+              </Button>
+            )
+          }
+        >
+          <SettingsCard>
+            <SettingsRow icon={Building2} label="Name">
+              <span>{internalClient.name}</span>
+            </SettingsRow>
+            <SettingsRow icon={Tag} label="Industry">
+              <span className="text-muted-foreground">{industryLabel(internalClient.industry)}</span>
+            </SettingsRow>
+            <SettingsRow icon={ShieldCheck} label="Status">
+              <Badge size="sm" tone={internalClient.status === 'ACTIVE' ? 'green' : 'amber'} dot>
+                {internalClient.status === 'ACTIVE' ? 'Active' : 'Paused'}
+              </Badge>
+            </SettingsRow>
+            <ContactRows record={internalClient} />
+          </SettingsCard>
+        </SettingsGroup>
 
-          {/* Horizontal Logo Crop Dialog */}
-          <HorizontalLogoCropDialog
-            open={isCropOpen}
-            onOpenChange={handleCropDialogOpenChange}
-            imageSrc={cropSrc || ''}
-            onCropComplete={handleCropApplied}
-          />
-
-          {/* Row 2: Details */}
-          <div className="space-y-6">
-            <div className="space-y-1">
-              <h3 className="text-xl font-medium tracking-tight bricolage">
-                {internalClient.name}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {internalClient.industry || 'Internal'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
-              <InfoRow
-                icon={<ShieldCheck size={16} />}
-                label="Account Status"
-                value={
-                  <span
-                    className={
-                      internalClient.status === 'ACTIVE'
-                        ? 'text-green-600 font-medium'
-                        : 'text-amber-600 font-medium'
-                    }
-                  >
-                    {internalClient.status === 'ACTIVE' ? 'Active' : 'Paused'}
-                  </span>
-                }
-              />
-              <InfoRow
-                icon={<ShieldCheck size={16} />}
-                label="Account Tier"
-                value={
-                  <span className="font-medium text-primary">
-                    {internalClient.tier || 'INTERNAL'}
-                  </span>
-                }
-              />
-              <InfoRow
-                icon={<Mail size={16} />}
-                label="Agency Email"
-                value={internalClient.email || '—'}
-              />
-              <InfoRow
-                icon={<Phone size={16} />}
-                label="Contact Number"
-                value={internalClient.mobile_number || '—'}
-              />
-              <InfoRow
-                icon={<Globe size={16} />}
-                label="Official Website"
-                value={
-                  internalClient.website ? (
-                    <a
-                      href={
-                        internalClient.website.startsWith('http')
-                          ? internalClient.website
-                          : `https://${internalClient.website}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-primary transition-colors flex items-center gap-1 group truncate"
-                    >
-                      <span className="truncate">
-                        {internalClient.website.replace(/(^\w+:|^)\/\//, '')}
-                      </span>
-                      <ExternalLink className="size-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                    </a>
-                  ) : (
-                    '—'
-                  )
-                }
-              />
-              <InfoRow
-                icon={<CalendarDays size={16} />}
-                label="Created"
-                value={
-                  internalClient.created_at
-                    ? format(
-                        new Date(internalClient.created_at),
-                        'MMMM d, yyyy',
-                      )
-                    : '—'
-                }
-              />
-            </div>
-          </div>
-        </section>
-
-        <Separator className="opacity-50" />
-
-        {/* Section: Platforms */}
-        <section className="space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-2xl font-normal tracking-tight bricolage">Platforms</h2>
-            <p className="text-sm text-muted-foreground font-normal">
-              Social platforms linked to your agency workspace.
-            </p>
-          </div>
-
-          {platforms.length > 0 ? (
-            <div className="flex flex-wrap gap-3">
-              {platforms.map((pId) => {
-                const platform = platformById(pId)
-                if (!platform) return null
-                return (
-                  <div
-                    key={pId}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card/50"
-                  >
-                    <img
-                      src={platformLogo(platform.id)}
-                      alt={platform.label}
-                      className="size-4 object-contain"
-                    />
-                    <span className="text-sm font-medium">
-                      {platform.label}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="flex items-center gap-3 text-sm text-muted-foreground py-4">
-              <Globe size={16} />
-              No platforms configured yet.
-            </div>
-          )}
-        </section>
-
-        <Separator className="opacity-50" />
-
-        {/* Section: Danger Zone */}
-        <section className="space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-2xl font-normal text-destructive tracking-tight bricolage">
-              Danger Zone
-            </h2>
-            <p className="text-sm text-muted-foreground font-normal">
-              Agency-level destructive actions.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-destructive/20 bg-destructive/5 px-5 py-4">
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-foreground">
-                Delete Agency
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Remove agency workspace and all client data.
-              </p>
-            </div>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled
-              className="gap-2 opacity-50 cursor-not-allowed"
-              title="Contact support to delete your agency"
-            >
-              <Trash2 size={14} />
-              Contact Support
-            </Button>
-          </div>
-        </section>
+        <PlatformsGroup platforms={internalClient.platforms || []} />
       </div>
     )
   }
 
-  // ── PATH B: Brand done, no workspace ──
+  // ── Brand set, workspace not created ──
   if (agencySettings?.agency_name) {
-    const displayHorizontalLogoUrl =
-      horizontalLogoUrl !== null
-        ? horizontalLogoUrl
-        : savedHorizontalLogoUrl || agencySettings?.logo_horizontal_url || ''
-    const bPlatforms = agencySettings.platforms || []
-
     return (
       <>
-        <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in duration-700">
-          {/* Compact workspace banner */}
-          <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-2">
-                <Zap size={13} fill="currentColor" />
-                Workspace not initialized
-              </p>
-              <p className="text-xs text-amber-700/70 dark:text-amber-400/70 font-normal">
-                Activate your operational workspace to manage your agency&apos;s
-                social media.
-              </p>
+        <div className="space-y-8">
+          <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5">
+              <Zap className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
+              <div>
+                <p className="text-[13px] font-medium text-foreground">Workspace not created yet</p>
+                <p className="text-[13px] text-muted-foreground">
+                  Create your agency&apos;s own workspace to run its content like a Client&apos;s.
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex shrink-0 items-center gap-2">
               {canEditWorkspace && (
-                <button
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"
-                  onClick={handleOpenSetup}
-                >
+                <Button variant="ghost" size="sm" className="h-8 text-[13px]" onClick={handleOpenSetup}>
                   Reconfigure
-                </button>
+                </Button>
               )}
               <Button
                 size="sm"
+                className="h-8 text-[13px]"
                 disabled={isActivating}
                 onClick={() => setIsConfirmModalOpen(true)}
-                className="gap-2"
               >
-                {isActivating ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <ArrowRight size={14} />
-                )}
-                Create Workspace
+                {isActivating ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowRight className="size-3.5" />}
+                Create workspace
               </Button>
             </div>
           </div>
 
-          {/* Section: Branding & Identity */}
-          <section className="space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h2 className="text-2xl font-normal tracking-tight bricolage">
-                  Agency Profile
-                </h2>
-                <p className="text-sm text-muted-foreground font-normal">
-                  Your internal agency identity and workspace details.
-                </p>
-              </div>
-              {canEditWorkspace && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleOpenSetup}
-                  className="gap-2 w-fit shrink-0"
-                >
-                  <Pencil size={14} />
-                  Edit Profile
+          <SettingsGroup title="Logos">
+            <SettingsCard>
+              <SettingsRow label="Square logo" description="Change it with Edit details.">
+                <ClientLogo
+                  client={{ name: agencySettings.agency_name, logo_url: agencySettings.logo_url }}
+                  size="size-12"
+                  className="rounded-md border"
+                />
+              </SettingsRow>
+              {horizontalLogo(agencySettings.logo_horizontal_url || '')}
+            </SettingsCard>
+            {cropDialog}
+          </SettingsGroup>
+
+          <SettingsGroup
+            title="Details"
+            action={
+              canEditWorkspace && (
+                <Button variant="outline" size="sm" className="h-8 text-[13px]" onClick={handleOpenSetup}>
+                  <Pencil className="size-3.5" />
+                  Edit details
                 </Button>
-              )}
-            </div>
+              )
+            }
+          >
+            <SettingsCard>
+              <SettingsRow icon={Building2} label="Name">
+                <span>{agencySettings.agency_name}</span>
+              </SettingsRow>
+              <SettingsRow icon={Tag} label="Industry">
+                <span className="text-muted-foreground">{industryLabel(agencySettings.industry)}</span>
+              </SettingsRow>
+              <ContactRows record={agencySettings} />
+            </SettingsCard>
+          </SettingsGroup>
 
-            {/* Row 1: Logos */}
-            <div className="flex items-start gap-6 flex-wrap">
-              {/* Square logo — display only; edit via Edit Profile */}
-              <div className="shrink-0">
-                {agencySettings.logo_url ? (
-                  <div className="size-28 rounded-2xl border border-border overflow-hidden bg-background shadow-sm">
-                    <img
-                      src={agencySettings.logo_url}
-                      alt={agencySettings.agency_name}
-                      className="size-full object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div className="size-28 rounded-2xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-muted-foreground">
-                    <ImagePlus size={20} />
-                    <span className="text-xs">No logo</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Horizontal logo — editable (saves directly to agency_profile) */}
-              <div className="shrink-0 space-y-1.5">
-                <div
-                  onClick={() => horizontalLogoInputRef.current?.click()}
-                  className={cn(
-                    'group relative cursor-pointer rounded-xl border-2 border-dashed transition-all hover:bg-muted/50',
-                    displayHorizontalLogoUrl
-                      ? 'border-primary/40 overflow-hidden'
-                      : 'border-border flex h-28 w-52 items-center justify-center',
-                  )}
-                >
-                  {displayHorizontalLogoUrl ? (
-                    <>
-                      <img
-                        src={displayHorizontalLogoUrl}
-                        alt="Horizontal logo"
-                        className="block max-h-28 max-w-[280px] w-auto rounded-[10px]"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:opacity-100 rounded-xl">
-                        <Camera className="size-5 text-white" />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setHorizontalLogoUrl('')
-                        }}
-                        className="absolute top-1.5 right-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive"
-                      >
-                        <X size={11} />
-                      </button>
-                    </>
-                  ) : (
-                    <div className="flex flex-col items-center gap-1 text-muted-foreground transition-colors group-hover:text-foreground">
-                      {isUploadingHorizontalLogo ? (
-                        <Loader2 className="size-5 animate-spin text-primary" />
-                      ) : (
-                        <ImagePlus className="size-5" />
-                      )}
-                      <span className="text-xs font-medium">
-                        Horizontal Logo
-                      </span>
-                    </div>
-                  )}
-                  <input
-                    ref={horizontalLogoInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleHorizontalLogoUpload}
-                    disabled={isUploadingHorizontalLogo}
-                  />
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  For invoices &amp; documents.
-                </p>
-              </div>
-
-              {/* Save horizontal logo */}
-              {horizontalLogoUrl !== null && (
-                <div className="flex flex-col gap-2 self-end pb-0.5">
-                  <Button
-                    size="sm"
-                    className="gap-2"
-                    onClick={handleSaveHorizontalLogo}
-                    disabled={isSavingHorizontalLogo}
-                  >
-                    {isSavingHorizontalLogo ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <Save size={14} />
-                    )}
-                    {horizontalLogoUrl === ''
-                      ? 'Remove Horizontal Logo'
-                      : 'Save Horizontal Logo'}
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            {/* Horizontal Logo Crop Dialog */}
-            <HorizontalLogoCropDialog
-              open={isCropOpen}
-              onOpenChange={handleCropDialogOpenChange}
-              imageSrc={cropSrc || ''}
-              onCropComplete={handleCropApplied}
-            />
-
-            {/* Row 2: Details */}
-            <div className="space-y-6">
-              <div className="space-y-1">
-                <h3 className="text-2xl font-normal tracking-tight bricolage">
-                  {agencySettings.agency_name}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {agencySettings.industry || 'Internal'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
-                <InfoRow
-                  icon={<Mail size={16} />}
-                  label="Agency Email"
-                  value={agencySettings.email || '—'}
-                />
-                <InfoRow
-                  icon={<Phone size={16} />}
-                  label="Contact Number"
-                  value={agencySettings.mobile_number || '—'}
-                />
-                <InfoRow
-                  icon={<CalendarDays size={16} />}
-                  label="Created"
-                  value={
-                    agencySettings.created_at
-                      ? format(
-                          new Date(agencySettings.created_at),
-                          'MMMM d, yyyy',
-                        )
-                      : '—'
-                  }
-                />
-              </div>
-            </div>
-          </section>
-
-          <Separator className="opacity-50" />
-
-          {/* Section: Platforms */}
-          <section className="space-y-6">
-            <div className="space-y-1">
-              <h2 className="text-2xl font-normal tracking-tight bricolage">Platforms</h2>
-              <p className="text-sm text-muted-foreground font-normal">
-                Social platforms linked to your agency workspace.
-              </p>
-            </div>
-
-            {bPlatforms.length > 0 ? (
-              <div className="flex flex-wrap gap-3">
-                {bPlatforms.map((pId) => {
-                  const platform = platformById(pId)
-                  if (!platform) return null
-                  return (
-                    <div
-                      key={pId}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card/50"
-                    >
-                      <img
-                        src={platformLogo(platform.id)}
-                        alt={platform.label}
-                        className="size-4 object-contain"
-                      />
-                      <span className="text-sm font-medium">
-                        {platform.label}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 text-sm text-muted-foreground py-4">
-                <Globe size={16} />
-                No platforms configured yet.
-              </div>
-            )}
-          </section>
+          <PlatformsGroup platforms={agencySettings.platforms || []} />
         </div>
 
-        {/* Activation Confirmation */}
         <ActivationDialog
           open={isConfirmModalOpen}
           onOpenChange={setIsConfirmModalOpen}
-          agencyName={agencySettings?.agency_name}
+          agencyName={agencySettings.agency_name}
           onActivate={handleOneClickActivation}
         />
       </>
     )
   }
 
-  // ── PATH C: Nothing set up ──
+  // ── Nothing set up ──
   return (
-    <div className="max-w-2xl mx-auto animate-in fade-in duration-1000">
-      <div className="flex flex-col items-center text-center gap-6 rounded-2xl border border-border/60 bg-muted/10 px-8 py-14">
-        <span className="text-5xl">🚀</span>
-        <div className="space-y-2">
-          <h2 className="text-2xl font-normal tracking-tight bricolage">
-            Set up your agency
-          </h2>
-          <p className="text-sm text-muted-foreground font-normal leading-relaxed max-w-md">
-            {canEditWorkspace
-              ? "Four quick steps — your branding, contact details, invoice signatory and platforms. We'll provision your internal agency workspace at the same time."
-              : 'The workspace owner needs to complete agency setup before this page has anything to show.'}
-          </p>
-        </div>
-        {canEditWorkspace && (
-          <Button onClick={handleOpenSetup} className="gap-2">
-            Get started <ArrowRight size={14} />
-          </Button>
-        )}
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-8 py-12 text-center">
+      <span className="text-4xl">🚀</span>
+      <div className="space-y-1">
+        <p className="text-[13px] font-semibold text-foreground">Set up your agency</p>
+        <p className="mx-auto max-w-sm text-[13px] text-muted-foreground">
+          {canEditWorkspace
+            ? 'Four quick steps: branding, contact details, invoice signatory and platforms. Your agency workspace is created at the same time.'
+            : 'The workspace owner needs to finish agency setup first.'}
+        </p>
       </div>
+      {canEditWorkspace && (
+        <Button size="sm" className="h-8 text-[13px]" onClick={handleOpenSetup}>
+          Get started <ArrowRight className="size-3.5" />
+        </Button>
+      )}
     </div>
   )
 }
 
 // ─── Sub-components ───
 
-function InfoRow({ icon, label, value }) {
+/** A logo row: preview on the left, upload / remove, then save once changed. */
+function LogoRow({
+  label,
+  description,
+  preview,
+  hasImage,
+  uploading,
+  pending,
+  saving,
+  saveLabel,
+  onUpload,
+  onRemove,
+  onCancel,
+  onSave,
+  input,
+}) {
   return (
-    <div className="flex items-start gap-4">
-      <div className="mt-0.5 h-9 w-9 shrink-0 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground">
-        {icon}
+    <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+      {preview}
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-medium text-foreground">{label}</p>
+        <p className="text-[13px] text-muted-foreground">{description}</p>
       </div>
-      <div className="space-y-1 min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {label}
-        </p>
-        <div className="text-sm text-foreground truncate max-w-[200px] sm:max-w-xs">
-          {value}
-        </div>
+      <div className="flex shrink-0 items-center gap-2">
+        {pending ? (
+          <>
+            <Button variant="ghost" size="sm" className="h-8 text-[13px]" onClick={onCancel} disabled={saving}>
+              Cancel
+            </Button>
+            <Button size="sm" className="h-8 text-[13px]" onClick={onSave} disabled={saving}>
+              {saving && <Loader2 className="size-3.5 animate-spin" />}
+              {saveLabel}
+            </Button>
+          </>
+        ) : (
+          <>
+            {hasImage && onRemove && (
+              <Button variant="ghost" size="sm" className="h-8 text-[13px] text-muted-foreground" onClick={onRemove}>
+                Remove
+              </Button>
+            )}
+            <Button variant="outline" size="sm" className="h-8 text-[13px]" onClick={onUpload} disabled={uploading}>
+              {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+              {hasImage ? 'Replace' : 'Upload'}
+            </Button>
+          </>
+        )}
       </div>
+      {input}
     </div>
   )
 }
 
+/** Email, phone, website and created date, shared by both brand states. */
+function ContactRows({ record }) {
+  const site = record.website
+  return (
+    <>
+      <SettingsRow icon={Mail} label="Email">
+        <span className="text-muted-foreground">{record.email}</span>
+      </SettingsRow>
+      <SettingsRow icon={Phone} label="Phone">
+        <span className="text-muted-foreground">{record.mobile_number}</span>
+      </SettingsRow>
+      {'website' in record && (
+        <SettingsRow icon={Globe} label="Website">
+          {site && (
+            <a
+              href={site.startsWith('http') ? site : `https://${site}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex max-w-56 items-center gap-1 text-muted-foreground hover:text-foreground"
+            >
+              <span className="truncate">{site.replace(/(^\w+:|^)\/\//, '')}</span>
+              <ExternalLink className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+            </a>
+          )}
+        </SettingsRow>
+      )}
+      <SettingsRow icon={CalendarDays} label="Created">
+        <span className="text-muted-foreground">
+          {record.created_at ? format(new Date(record.created_at), 'd MMM yyyy') : null}
+        </span>
+      </SettingsRow>
+    </>
+  )
+}
+
+function PlatformsGroup({ platforms }) {
+  const known = platforms.map(platformById).filter(Boolean)
+  return (
+    <SettingsGroup title="Platforms" description="The social platforms your agency publishes to.">
+      {known.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {known.map((platform) => (
+            <span
+              key={platform.id}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border bg-card px-2 text-[13px]"
+            >
+              <img src={platformLogo(platform.id)} alt="" className="size-3.5 object-contain" />
+              {platform.label}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">No platforms yet.</p>
+      )}
+    </SettingsGroup>
+  )
+}
 
 function ActivationDialog({ open, onOpenChange, agencyName, onActivate }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none shadow-2xl bg-background rounded-[32px]">
-        <div className="p-10 space-y-8">
-          <DialogHeader className="text-left space-y-4">
-            <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
-              <Sparkles size={28} />
-            </div>
-            <div className="space-y-1.5">
-              <DialogTitle className="text-3xl font-semibold tracking-tight">
-                Activate Agency Hub
-              </DialogTitle>
-              <DialogDescription className="text-base font-normal leading-relaxed text-muted-foreground">
-                Initialize a dedicated operational environment for{' '}
-                <span className="text-foreground font-medium">
-                  {agencyName}
-                </span>
-                .
-              </DialogDescription>
-            </div>
-          </DialogHeader>
-
-          <div className="grid grid-cols-1 gap-6 py-2">
-            <BenefitDetail
-              icon={<Layout size={20} />}
-              title="Workflow Management"
-              desc="Access custom approval pipelines designed for your brand's strategy."
-            />
-            <BenefitDetail
-              icon={<Zap size={20} />}
-              title="Full Creative Suite"
-              desc="Unlock insights and scheduling tools usually reserved for clients."
-            />
-          </div>
-
-          <DialogFooter className="flex-col sm:flex-row gap-3 pt-2">
-            <Button
-              variant="ghost"
-              className="flex-1 h-14 rounded-full text-muted-foreground"
-              onClick={() => onOpenChange(false)}
-            >
-              Maybe Later
-            </Button>
-            <Button className="flex-1 h-14 rounded-full" onClick={onActivate}>
-              Activate Now
-            </Button>
-          </DialogFooter>
-        </div>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-base">Create your agency workspace</DialogTitle>
+          <DialogDescription className="text-[13px]">
+            <span className="font-medium text-foreground">{agencyName}</span> gets its own workspace
+            with the same approval pipeline, scheduling and insights your Clients have.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="ghost" size="sm" className="h-8 text-[13px]" onClick={() => onOpenChange(false)}>
+            Not now
+          </Button>
+          <Button size="sm" className="h-8 text-[13px]" onClick={onActivate}>
+            Create workspace
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function BenefitDetail({ icon, title, desc }) {
-  return (
-    <div className="flex gap-4">
-      <div className="mt-1 h-10 w-10 shrink-0 rounded-xl bg-secondary/50 flex items-center justify-center text-primary">
-        {icon}
-      </div>
-      <div className="space-y-1 text-sm font-normal">
-        <h4 className="font-semibold text-foreground tracking-tight">
-          {title}
-        </h4>
-        <p className="text-muted-foreground leading-relaxed">{desc}</p>
-      </div>
-    </div>
   )
 }
