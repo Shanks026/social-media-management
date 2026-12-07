@@ -46,4 +46,5 @@ When a change moves, renames or deletes code that `CLAUDE.md`, `.claude/CLAUDE.m
 ## Learned rules
 - Use Attio as the design and UI/UX reference and inspiration for this project.
 - Use the installed /mattpocock-skills commands such as to-spec and to-tickets instead of writing specs and tickets by hand.
+- Treat Tercero's INR plan prices as provisional and plan to switch billing to USD once features are finalized and rolled out.
 <!-- end claude-reflect -->
