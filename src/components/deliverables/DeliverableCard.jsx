@@ -55,29 +55,9 @@ import DraftPostForm from '@/pages/posts/DraftPostForm'
 import { toast } from 'sonner'
 import { AssignCampaignDialog } from '@/components/campaigns/AssignCampaignDialog'
 import { useSubscription } from '@/api/useSubscription'
+import { useVocabularies } from '@/api/vocabularies'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-
-const DELIVERABLE_TYPE_LABELS = {
-  reel_short_video: 'Reel',
-  long_form_video: 'Long-form Video',
-  video_editing: 'Video Edit',
-  ad_creative: 'Ad Creative',
-  motion_graphic: 'Motion Graphic',
-  static_graphic: 'Static',
-  carousel: 'Carousel',
-  story: 'Story',
-  photography: 'Photography',
-  ugc: 'UGC',
-  brand_identity: 'Brand Identity',
-  infographic: 'Infographic',
-  presentation: 'Deck',
-  website_design: 'Website / UI',
-  blog_copy: 'Blog / Copy',
-  email_campaign: 'Email Campaign',
-  podcast: 'Podcast',
-  other: 'Other',
-}
 
 const isVideoSource = (url) => {
   if (!url) return false
@@ -166,6 +146,8 @@ export function DeliverableCard({ post, client }) {
   const [assignCampaignOpen, setAssignCampaignOpen] = useState(false)
 
   const { data: sub } = useSubscription()
+  const { data: vocabularies } = useVocabularies()
+  const typeLabel = vocabularies?.label('deliverable_type', post.deliverable_type) ?? ''
   const { data: members = [] } = useTeamMembers()
   const { data: removedMembers = [] } = useRemovedMembers()
   // post.id is the parent posts.id, which is what task_posts links against.
@@ -293,9 +275,7 @@ export function DeliverableCard({ post, client }) {
 
           {/* What it is */}
           <div className="min-w-0 flex-1 pt-0.5">
-            {post.deliverable_type && DELIVERABLE_TYPE_LABELS[post.deliverable_type] && (
-              <p className="mb-1 text-xs text-muted-foreground">{DELIVERABLE_TYPE_LABELS[post.deliverable_type]}</p>
-            )}
+            {typeLabel && <p className="mb-1 text-xs text-muted-foreground">{typeLabel}</p>}
             <h3 className="flex min-w-0 items-baseline gap-2">
               <span className="truncate text-sm leading-6 font-medium text-foreground">
                 {post.title || 'Untitled draft'}

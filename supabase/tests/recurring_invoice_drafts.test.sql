@@ -14,14 +14,14 @@ CREATE TEMP TABLE t_ids (name text PRIMARY KEY, id uuid);
 
 WITH x AS (
   INSERT INTO recurring_invoices (user_id, client_id, amount, category, description, billing_cycle, next_invoice_date, payment_terms)
-  VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 1000, 'Retainer', 'Monthly retainer', 'MONTHLY', CURRENT_DATE, 'Net 15')
+  VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 1000, 'retainer', 'Monthly retainer', 'MONTHLY', CURRENT_DATE, 'Net 15')
   RETURNING id
 )
 INSERT INTO t_ids SELECT 'due_today', id FROM x;
 
 WITH x AS (
   INSERT INTO recurring_invoices (user_id, client_id, amount, category, description, billing_cycle, next_invoice_date, payment_terms)
-  VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 500, 'Retainer', 'Content add-on', 'MONTHLY', (CURRENT_DATE - INTERVAL '2 months')::date, 'Net 30')
+  VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 500, 'retainer', 'Content add-on', 'MONTHLY', (CURRENT_DATE - INTERVAL '2 months')::date, 'Net 30')
   RETURNING id
 )
 INSERT INTO t_ids SELECT 'three_behind', id FROM x;

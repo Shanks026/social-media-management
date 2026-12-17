@@ -506,7 +506,7 @@ export default function ProposalReview() {
             title="Proposal PDF"
           />
         ) : (
-          <ProposalPreview proposal={previewProposal} agency={agencyForPreview} />
+          <ProposalPreview proposal={previewProposal} agency={agencyForPreview} money={proposal.money} />
         )}
       </div>
 

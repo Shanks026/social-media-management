@@ -8,7 +8,7 @@ import { postKeys } from '@/api/queryKeys'
  * Builds a Supabase query for global posts with dynamic filters.
  */
 function buildPostsQuery(userId, filters = {}) {
-  const { search, status, clientId, platform, dateRange, campaignId } = filters
+  const { search, status, clientId, platform, dateRange, campaignId, deliverableType } = filters
 
   let query = supabase
     .from('posts')
@@ -18,6 +18,7 @@ function buildPostsQuery(userId, filters = {}) {
       client_id,
       campaign_id,
       created_by,
+      custom_fields,
       campaigns!campaign_id ( id, name ),
       clients!inner (
         id,
@@ -86,6 +87,11 @@ function buildPostsQuery(userId, filters = {}) {
     query = query.eq('campaign_id', campaignId)
   }
 
+  // --- Deliverable type (a Key of the workspace's Vocabulary) ---
+  if (deliverableType) {
+    query = query.eq('post_versions.deliverable_type', deliverableType)
+  }
+
   // Newest Deliverable first. Rows created in one transaction (seed data, a
   // bulk import) share created_at, and Postgres returns ties in no fixed
   // order, so an edit could move a card to the end; the id breaks the tie.
@@ -128,6 +134,8 @@ function normalizePosts(data) {
         created_by: v.created_by || null,
         // Original deliverable creator (posts.created_by) — authorizes deletion.
         deliverable_creator_id: row.created_by || null,
+        // The Deliverable's Custom fields, for the table's optional columns (#324).
+        custom_fields: row.custom_fields ?? {},
       }
     })
 }
@@ -135,7 +143,7 @@ function normalizePosts(data) {
 /**
  * Hook: Fetch all posts across every client with dynamic filters.
  *
- * @param {Object} filters - { search, status, clientId, platform, dateRange }
+ * @param {Object} filters - { search, status, clientId, platform, dateRange, campaignId, deliverableType }
  */
 export function useGlobalPosts(filters = {}) {
   const { workspaceUserId } = useAuth()

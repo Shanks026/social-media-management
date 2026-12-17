@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useState, useMemo } from 'react'
 import { format } from 'date-fns'
 import {
@@ -57,6 +57,7 @@ import {
   fetchInvoiceItems,
 } from '@/api/invoices'
 import { useClients } from '@/api/clients'
+import { useVocabularyLabel } from '@/api/vocabularies'
 import { cn } from '@/lib/utils'
 import { CustomTable } from '@/components/CustomTable'
 import { InvoiceDialog } from '@/components/invoices/InvoiceDialog'
@@ -84,6 +85,8 @@ const STATUS_OPTIONS = [
 ]
 
 export default function InvoicesTab() {
+  const { formatCurrency, money } = useWorkspaceMoney()
+  const categoryLabel = useVocabularyLabel('finance_category')
   const [activeTab, setActiveTab] = useState('one-off')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editInvoiceId, setEditInvoiceId] = useState(null)
@@ -172,7 +175,7 @@ export default function InvoicesTab() {
   const handleDownloadPDF = async (invoice) => {
     try {
       const fullInvoice = { ...invoice, items: await fetchInvoiceItems(invoice.id) }
-      await downloadInvoicePDF(fullInvoice, subscription || {})
+      await downloadInvoicePDF(fullInvoice, subscription || {}, money)
       toast.success('Invoice PDF downloaded')
     } catch (err) {
       console.error('PDF generation error:', err)
@@ -195,7 +198,7 @@ export default function InvoicesTab() {
     const toastId = toast.loading('Generating & sending invoice…')
     try {
       const fullInvoice = { ...invoice, items: await fetchInvoiceItems(invoice.id) }
-      await emailInvoicePDF(fullInvoice, subscription || {}, {
+      await emailInvoicePDF(fullInvoice, subscription || {}, money, {
         recipientEmail,
         recipientName: invoice.client?.name,
         agencyUserId: workspaceUserId,
@@ -272,7 +275,7 @@ export default function InvoicesTab() {
       header: 'Category',
       width: '130px',
       cellClassName: 'text-muted-foreground',
-      render: (inv) => inv.category || null,
+      render: (inv) => categoryLabel(inv.category) || null,
     },
     {
       header: 'Status',
@@ -390,7 +393,7 @@ export default function InvoicesTab() {
       header: 'Description',
       width: '25%',
       
-      render: (inv) => inv.description || inv.category,
+      render: (inv) => inv.description || categoryLabel(inv.category),
     },
     {
       header: 'Amount',
@@ -529,12 +532,12 @@ export default function InvoicesTab() {
         (inv) =>
           inv.client?.name?.toLowerCase().includes(lower) ||
           inv.description?.toLowerCase().includes(lower) ||
-          inv.category?.toLowerCase().includes(lower),
+          categoryLabel(inv.category).toLowerCase().includes(lower),
       )
     }
 
     return data
-  }, [recurringInvoices, filterClient, searchTerm])
+  }, [recurringInvoices, filterClient, searchTerm, categoryLabel])
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500">

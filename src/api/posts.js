@@ -202,6 +202,7 @@ export async function fetchPostDetails(id) {
       client_id,
       created_by,
       campaign_id,
+      custom_fields,
       campaigns!campaign_id ( name ),
       clients ( name, logo_url, email, social_links, industry, is_internal ),
       post_versions!fk_current_version ( * )
@@ -218,6 +219,8 @@ export async function fetchPostDetails(id) {
       // Original deliverable creator (posts.created_by) — distinct from the
       // spread version's created_by. Used to gate delete (creator or admin).
       deliverable_creator_id: parentData.created_by,
+      // The Deliverable's Custom fields, shared by every Version (#322).
+      custom_fields: parentData.custom_fields ?? {},
       clients: parentData.clients,
       campaign: parentData.campaign_id
         ? { id: parentData.campaign_id, name: parentData.campaigns?.name }
@@ -236,6 +239,7 @@ export async function fetchPostDetails(id) {
         client_id,
         created_by,
         campaign_id,
+        custom_fields,
         campaigns!campaign_id ( name ),
         clients ( name, logo_url, email, social_links, industry, is_internal )
       )
@@ -252,6 +256,7 @@ export async function fetchPostDetails(id) {
       platforms: versionData.platform || [],
       actual_post_id: versionData.posts.id,
       deliverable_creator_id: versionData.posts.created_by,
+      custom_fields: versionData.posts.custom_fields ?? {},
       clients: versionData.posts.clients,
       campaign: versionData.posts.campaign_id
         ? { id: versionData.posts.campaign_id, name: versionData.posts.campaigns?.name }

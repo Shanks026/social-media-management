@@ -110,7 +110,7 @@ export async function uploadDocument({ clientId, prospectId, file, displayName, 
       storage_path: storagePath,
       file_size_bytes: file.size,
       mime_type: file.type || 'application/octet-stream',
-      category: category || 'Other',
+      ...(category ? { category } : {}), // a document_category Key; the database defaults to 'other'
       is_confidential: isConfidential ?? false,
       ...(notes ? { notes } : {}),
       ...(collectionId ? { collection_id: collectionId } : {}),

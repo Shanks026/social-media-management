@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { filterControl, pickFilter, pickStatus } from '../toolbarHelpers'
 
@@ -33,10 +33,10 @@ import {
 beforeAll(shimRadix)
 
 const DOCS = [
-  doc('contract', { display_name: 'Master contract', category: 'Contract' }),
-  doc('brief', { display_name: 'Spring brief', category: 'Creative Brief', collection_id: 'col-1' }),
-  doc('logo', { display_name: 'Logo pack', category: 'Brand Assets' }),
-  doc('old', { display_name: 'Old terms', category: 'Contract', status: 'ARCHIVED' }),
+  doc('contract', { display_name: 'Master contract', category: 'contract' }),
+  doc('brief', { display_name: 'Spring brief', category: 'creative_brief', collection_id: 'col-1' }),
+  doc('logo', { display_name: 'Logo pack', category: 'brand_assets' }),
+  doc('old', { display_name: 'Old terms', category: 'contract', status: 'ARCHIVED' }),
 ]
 
 function answerClient({ docs = DOCS, collections = [collection('col-1')], plan = {} } = {}) {
@@ -128,14 +128,32 @@ describe('a Client’s Documents tab: filters', () => {
     expect(screen.getByText('Master contract')).toBeInTheDocument()
   })
 
-  it('filters by the Client categories', async () => {
+  it('shows each document’s category by its Label, archived ones too', async () => {
+    answerClient({
+      docs: [
+        doc('shots', { display_name: 'Shoot plan', category: 'shot_list' }),
+        doc('legacy', { display_name: 'Legacy file', category: 'old_kind' }),
+      ],
+    })
+    renderTab()
+    await screen.findByText('Shoot plan')
+
+    expect(screen.getByText('Shot List')).toBeInTheDocument()
+    expect(screen.getByText('Old kind')).toBeInTheDocument()
+    expect(screen.queryByText('shot_list')).not.toBeInTheDocument()
+  })
+
+  it('filters by the workspace’s document categories', async () => {
     answerClient()
     renderTab()
     await screen.findByText('Master contract')
 
     await userEvent.click(await filterControl('Category'))
     expect(await screen.findByRole('option', { name: 'Brand Guidelines' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'Pitch Deck' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Pitch Deck' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Shot List' })).toBeInTheDocument()
+    // Archived categories stay filterable: old documents still hold them.
+    expect(screen.getByRole('option', { name: 'Old kind' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('option', { name: 'Contract' }))
 
     expect(screen.getByText('Master contract')).toBeInTheDocument()
@@ -214,6 +232,78 @@ describe('a Client’s Documents tab: toolbar', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Document actions' })[0])
     const menu = await screen.findByRole('menu')
     expect(within(menu).getByRole('menuitem', { name: /Archive/ })).toBeInTheDocument()
+  })
+})
+
+describe('a Client’s Documents tab: uploading', () => {
+  async function openUpload() {
+    await userEvent.click(screen.getByRole('button', { name: /Upload Document/ }))
+    const input = await waitFor(() => {
+      const el = document.querySelector('input[type="file"]')
+      expect(el).not.toBeNull()
+      return el
+    })
+    await userEvent.upload(input, new File(['%PDF'], 'terms.pdf', { type: 'application/pdf' }))
+    return screen.findByRole('dialog')
+  }
+
+  it('offers the workspace’s active categories and starts on Other, not confidential', async () => {
+    answerClient()
+    renderTab()
+    await screen.findByText('Master contract')
+    const dialog = await openUpload()
+
+    const picker = within(dialog).getByRole('combobox', { name: 'Category', hidden: true })
+    expect(picker).toHaveTextContent('Other')
+    expect(within(dialog).getByRole('switch', { hidden: true })).not.toBeChecked()
+
+    await userEvent.click(picker)
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
+    expect(options).toEqual([
+      'Contract', 'Brand Guidelines', 'Creative Brief', 'Brand Assets',
+      'Pitch Deck', 'Discovery Notes', 'Shot List', 'Other',
+    ])
+  })
+
+  it('pre-ticks Confidential for a confidential-by-default category, and it stays changeable', async () => {
+    answerClient()
+    sb.answer('client_documents', 'insert', { data: { id: 'new' }, error: null })
+    renderTab()
+    await screen.findByText('Master contract')
+    const dialog = await openUpload()
+
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Category', hidden: true }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Contract' }))
+    const confidential = within(dialog).getByRole('switch', { hidden: true })
+    expect(confidential).toBeChecked()
+
+    await userEvent.click(confidential)
+    expect(confidential).not.toBeChecked()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Upload', hidden: true }))
+
+    await waitFor(() => expect(sb.writes('client_documents', 'insert')).toHaveLength(1))
+    expect(sb.writes('client_documents', 'insert')[0].args[0]).toMatchObject({
+      client_id: 'client-a',
+      category: 'contract',
+      is_confidential: false,
+    })
+  })
+
+  it('clears the pre-tick when the category changes to one that is not confidential by default', async () => {
+    answerClient()
+    renderTab()
+    await screen.findByText('Master contract')
+    const dialog = await openUpload()
+    const picker = within(dialog).getByRole('combobox', { name: 'Category', hidden: true })
+    const confidential = within(dialog).getByRole('switch', { hidden: true })
+
+    await userEvent.click(picker)
+    await userEvent.click(await screen.findByRole('option', { name: 'Contract' }))
+    expect(confidential).toBeChecked()
+
+    await userEvent.click(picker)
+    await userEvent.click(await screen.findByRole('option', { name: 'Brand Assets' }))
+    expect(confidential).not.toBeChecked()
   })
 })
 

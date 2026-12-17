@@ -53,10 +53,10 @@ VALUES
 
 INSERT INTO public.clients (id, user_id, name, email, status, tier, industry, platforms, is_internal, client_type)
 VALUES
-  ('c0000000-0000-4000-8000-000000000000', '11111111-1111-4111-8111-111111111111', 'Northwind Social (Internal)', 'delivered+internal@resend.dev', 'ACTIVE', 'INTERNAL', NULL, '{instagram,linkedin}', true,  NULL),
-  ('c1111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111111', 'Acme Coffee',        'delivered+acme@resend.dev',       'ACTIVE', 'PRO',   'Food & Beverage', '{instagram,facebook}', false, 'monthly_retainer'),
-  ('c2222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', 'Brightline Fitness', 'delivered+brightline@resend.dev', 'ACTIVE', 'BASIC', 'Health',          '{instagram,youtube}',  false, 'project_based'),
-  ('c3333333-3333-4333-8333-333333333333', '11111111-1111-4111-8111-111111111111', 'Harbor Dental',      'delivered+harbor@resend.dev',     'PAUSED', 'VIP',   'Healthcare',      '{facebook,google_business}', false, 'monthly_retainer');
+  ('c0000000-0000-4000-8000-000000000000', '11111111-1111-4111-8111-111111111111', 'Northwind Social (Internal)', 'delivered+internal@resend.dev', 'ACTIVE', 'internal', 'internal', '{instagram,linkedin}', true,  NULL),
+  ('c1111111-1111-4111-8111-111111111111', '11111111-1111-4111-8111-111111111111', 'Acme Coffee',        'delivered+acme@resend.dev',       'ACTIVE', 'pro',   'food', '{instagram,facebook}', false, 'monthly_retainer'),
+  ('c2222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', 'Brightline Fitness', 'delivered+brightline@resend.dev', 'ACTIVE', 'basic', 'health', '{instagram,youtube}',  false, 'project_based'),
+  ('c3333333-3333-4333-8333-333333333333', '11111111-1111-4111-8111-111111111111', 'Harbor Dental',      'delivered+harbor@resend.dev',     'PAUSED', 'vip',   'health', '{facebook,google_business}', false, 'monthly_retainer');
 
 -- ── Deliverables across the main statuses ──────────────────────────────────
 -- Versions start as DRAFT unless a transition function writes them (ADR 0004,

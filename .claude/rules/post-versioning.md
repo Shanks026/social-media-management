@@ -84,6 +84,8 @@ await supabase.rpc('create_post_draft_v3', {
 
 `createDraftPost` in `src/api/posts.js` is the caller; `created_by` is stamped by the database.
 
+`deliverable_type` (nullable) is a Key of the workspace's `deliverable_type` Vocabulary (#306, ADR 0014), checked by the `check_deliverable_type` trigger; pick it with `VocabularyPicker` and show it with `useVocabularies().label('deliverable_type', key)`. A revision keeps its type even when archived. Types never decide the approval path: platforms do.
+
 ## Creating a Revision
 
 Use `create_revision_version` when the Client asked for revisions. It archives the current NEEDS_REVISION Version, copies it into a new DRAFT Version created by the caller, and updates `posts.current_version_id` (`createRevision` in `src/api/posts.js`):

@@ -2,6 +2,7 @@ import { initials } from '@/lib/format'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, AlertCircle, ArrowRight, UserRoundPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useVocabularies } from '@/api/vocabularies'
 import {
   Dialog,
   DialogContent,
@@ -31,6 +32,7 @@ const REQUIRED_ON_CLIENT = [
 
 export function ConvertToClientDialog({ open, onOpenChange, prospect }) {
   const navigate = useNavigate()
+  const { data: vocabularies } = useVocabularies()
 
   if (!prospect) return null
 
@@ -54,7 +56,10 @@ export function ConvertToClientDialog({ open, onOpenChange, prospect }) {
 
   const transfers = TRANSFER_FIELDS.map((f) => ({
     ...f,
-    value: prospect[f.prospectKey] || null,
+    // The industry is a Key of the workspace's Vocabulary: show its Label.
+    value: f.prospectKey === 'industry' && prospect.industry
+      ? (vocabularies?.label('industry', prospect.industry) ?? prospect.industry)
+      : prospect[f.prospectKey] || null,
   }))
 
   const filled   = transfers.filter((f) => f.value)

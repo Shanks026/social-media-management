@@ -58,6 +58,37 @@ describe('readRefusal', () => {
     )
   })
 
+  // #303: a Vocabulary value records still use is archived, not deleted.
+  it('tells the Owner to archive a Vocabulary value that is in use', () => {
+    const r = readRefusal(refused('vocabulary_value_in_use', 'Records still use "Apollo". Archive it instead.'))
+    expect(r.key).toBe('vocabulary_value_in_use')
+    expect(r.message).toBe('Records still use "Apollo". Archive it instead.')
+    expect(readRefusal(refused('vocabulary_value_in_use')).message).toBe(
+      'Records still use this value. Archive it instead.',
+    )
+  })
+
+  // #305: a record may only hold a Key its workspace's Vocabulary offers.
+  it('reads a Key the workspace’s Vocabulary does not offer', () => {
+    const r = readRefusal(refused('invalid_vocabulary_value', 'This document category is archived. Pick another one.'))
+    expect(r.key).toBe('invalid_vocabulary_value')
+    expect(r.message).toBe('This document category is archived. Pick another one.')
+    expect(readRefusal(refused('invalid_vocabulary_value')).message).toBe(
+      "That choice isn't in this workspace's list. Pick another one.",
+    )
+  })
+
+  it('reads a Custom field refusal (#320)', () => {
+    const shape = readRefusal(refused('invalid_custom_field_value', 'Posts per month needs a number.'))
+    expect(shape.key).toBe('invalid_custom_field_value')
+    expect(shape.message).toBe('Posts per month needs a number.')
+    expect(readRefusal(refused('invalid_custom_field_value')).message).toBe("That value doesn't fit this field.")
+    const held = readRefusal(refused('custom_field_in_use', 'Records still hold "Old id". Archive it instead.'))
+    expect(held.key).toBe('custom_field_in_use')
+    expect(held.message).toBe('Records still hold "Old id". Archive it instead.')
+    expect(readRefusal(refused('custom_field_in_use')).message).toBe('Records still hold values for this field. Archive it instead.')
+  })
+
   it('falls back to a plain message when a key comes without text', () => {
     expect(readRefusal(refused('invalid_transition')).message).toBe("This can't change from its current status.")
     expect(readRefusal(refused('not_allowed')).message).toBe("You don't have permission to do that.")

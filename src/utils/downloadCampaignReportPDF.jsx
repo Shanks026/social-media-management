@@ -9,8 +9,9 @@ import { downloadPdf, pdfFileName, resolvePdfImage, showPoweredBy } from '@/lib/
  * @param {object} opts.analytics – useCampaignAnalytics() data
  * @param {object[]} opts.posts   – the campaign's Deliverables
  * @param {object} opts.agency    – { agency_name, logo_url, branding_powered_by }
+ * @param {object} opts.money     – { currency, locale }, from useWorkspaceMoney()
  */
-export async function downloadCampaignReportPDF({ campaign, analytics, posts, agency = {} }) {
+export async function downloadCampaignReportPDF({ campaign, analytics, posts, agency = {}, money }) {
   const agencyLogoUrl = await resolvePdfImage(agency.logo_url)
 
   await downloadPdf(
@@ -20,6 +21,7 @@ export async function downloadCampaignReportPDF({ campaign, analytics, posts, ag
       posts={posts}
       agencyName={agency.agency_name ?? 'Tercero'}
       agencyLogoUrl={agencyLogoUrl}
+      money={money}
       poweredBy={showPoweredBy(agency)}
     />,
     pdfFileName('Campaign', campaign.name),

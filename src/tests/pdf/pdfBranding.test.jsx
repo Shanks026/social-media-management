@@ -6,6 +6,7 @@ import ClientReportPDF from '@/components/reports/ClientReportPDF'
 import CalendarReportPDF from '@/pages/calendar/CalendarReportPDF'
 import CampaignReportPDF from '@/components/campaigns/CampaignReportPDF'
 import { PoweredBy, showPoweredBy } from '@/lib/pdf'
+import { DEFAULT_MONEY } from '@/lib/format'
 
 // The documents are plain function components, so calling one returns its
 // react-pdf element tree without rendering a PDF.
@@ -21,10 +22,10 @@ const QUANTUM = { agency_name: 'Agency', branding_powered_by: false, full_whitel
 // Each PDF as its download helper builds it, for an agency on a given plan.
 const DOCUMENTS = {
   Invoice: (agency) =>
-    InvoicePDF({ invoice: { invoice_number: 'INV-1', items: [], client: { name: 'Acme' } }, agency }),
-  Proposal: (agency) => ProposalPDF({ proposal: { title: 'Retainer', line_items: [] }, agency }),
+    InvoicePDF({ invoice: { invoice_number: 'INV-1', items: [], client: { name: 'Acme' } }, agency, money: DEFAULT_MONEY }),
+  Proposal: (agency) => ProposalPDF({ proposal: { title: 'Retainer', line_items: [] }, agency, money: DEFAULT_MONEY }),
   'Client report': (agency) =>
-    ClientReportPDF({ report: { client: { name: 'Acme' } }, agencyName: 'Agency', poweredBy: showPoweredBy(agency) }),
+    ClientReportPDF({ report: { client: { name: 'Acme' } }, agencyName: 'Agency', money: DEFAULT_MONEY, poweredBy: showPoweredBy(agency) }),
   'Calendar report': (agency) =>
     CalendarReportPDF({
       reportData: { days: [], summary: { total: 0, byStatus: {}, byPlatform: {} } },
@@ -35,6 +36,7 @@ const DOCUMENTS = {
     CampaignReportPDF({
       campaign: { name: 'Spring launch', status: 'ACTIVE', start_date: '2026-03-01', end_date: '2026-03-31' },
       analytics: { total_posts: 0, published_posts: 0, on_time_posts: 0, platform_distribution: {}, budget: null, total_invoiced: 0 },
+      money: DEFAULT_MONEY,
       poweredBy: showPoweredBy(agency),
     }),
 }

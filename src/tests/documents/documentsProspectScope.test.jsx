@@ -41,9 +41,9 @@ const prospectDoc = (id, extra = {}) =>
   })
 
 const DOCS = [
-  prospectDoc('deck', { display_name: 'Pitch v1', category: 'Pitch Deck' }),
-  prospectDoc('notes', { display_name: 'Discovery call', category: 'Discovery Notes' }),
-  prospectDoc('old', { display_name: 'Superseded deck', category: 'Pitch Deck', status: 'ARCHIVED' }),
+  prospectDoc('deck', { display_name: 'Pitch v1', category: 'pitch_deck' }),
+  prospectDoc('notes', { display_name: 'Discovery call', category: 'discovery_notes' }),
+  prospectDoc('old', { display_name: 'Superseded deck', category: 'pitch_deck', status: 'ARCHIVED' }),
 ]
 
 function answerProspect(docs = DOCS) {
@@ -88,14 +88,14 @@ describe('a Prospect’s Documents tab', () => {
     expect(sb.calls.filter((c) => c.table === 'document_collections')).toHaveLength(0)
   })
 
-  it('offers the Prospect categories', async () => {
+  it('offers the same document categories as a Client', async () => {
     answerProspect()
     renderTab()
     await screen.findByText('Pitch v1')
 
     await userEvent.click(await filterControl('Category'))
     expect(await screen.findByRole('option', { name: 'Pitch Deck' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'Brand Guidelines' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Brand Guidelines' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('option', { name: 'Discovery Notes' }))
 
     expect(screen.getByText('Discovery call')).toBeInTheDocument()
@@ -157,7 +157,7 @@ describe('a Prospect’s Documents tab', () => {
 
     await waitFor(() => expect(sb.writes('client_documents', 'insert')).toHaveLength(1))
     const row = sb.writes('client_documents', 'insert')[0].args[0]
-    expect(row).toMatchObject({ prospect_id: 'prospect-1', is_confidential: true })
+    expect(row).toMatchObject({ prospect_id: 'prospect-1', category: 'other', is_confidential: true })
     expect(row).not.toHaveProperty('client_id')
     expect(sb.storageCalls[0].path).toContain('/prospects/prospect-1/')
     expect(container).toBeTruthy()

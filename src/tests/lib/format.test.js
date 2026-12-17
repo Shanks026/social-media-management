@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  CURRENCY,
+  DEFAULT_MONEY,
+  currencySymbol,
   formatCurrency,
   formatCompactCurrency,
   formatAxisCurrency,
@@ -14,53 +15,113 @@ import {
 // Intl uses a non-breaking space between the symbol/code and the number.
 const norm = (s) => s.replace(/\s/g, ' ')
 
-describe('CURRENCY', () => {
-  it('is INR with the en-IN locale', () => {
-    expect(CURRENCY).toEqual({ CODE: 'INR', LOCALE: 'en-IN', SYMBOL: '₹' })
+const INR = { currency: 'INR', locale: 'en-IN' }
+const USD = { currency: 'USD', locale: 'en-US' }
+const EUR_DE = { currency: 'EUR', locale: 'de-DE' }
+const AED = { currency: 'AED', locale: 'en-AE' }
+
+describe('DEFAULT_MONEY', () => {
+  it('is INR with the en-IN number format', () => {
+    expect(DEFAULT_MONEY).toEqual(INR)
   })
 })
 
 describe('formatCurrency', () => {
   it('uses the symbol and no decimals by default', () => {
-    expect(norm(formatCurrency(1234567))).toBe('₹12,34,567')
+    expect(norm(formatCurrency(1234567, INR))).toBe('₹12,34,567')
+    expect(norm(formatCurrency(1234567, USD))).toBe('$1,234,567')
+  })
+
+  it('follows the number format, not the currency, for grouping', () => {
+    expect(norm(formatCurrency(1234567, EUR_DE))).toBe('1.234.567 €')
+    expect(norm(formatCurrency(1234567, { currency: 'USD', locale: 'en-IN' }))).toBe('$12,34,567')
   })
 
   it('rounds to the requested decimals', () => {
-    expect(norm(formatCurrency(1200, { decimals: 2 }))).toBe('₹1,200.00')
-    expect(norm(formatCurrency(1200.5, { decimals: 2 }))).toBe('₹1,200.50')
+    expect(norm(formatCurrency(1200, INR, { decimals: 2 }))).toBe('₹1,200.00')
+    expect(norm(formatCurrency(1200.5, USD, { decimals: 2 }))).toBe('$1,200.50')
   })
 
   it('can show the ISO code for PDFs', () => {
-    expect(norm(formatCurrency(1234, { display: 'code' }))).toBe('INR 1,234')
+    expect(norm(formatCurrency(1234, INR, { display: 'code' }))).toBe('INR 1,234')
+    expect(norm(formatCurrency(1234, USD, { display: 'code' }))).toBe('USD 1,234')
   })
 
   it('treats null, undefined and NaN as 0', () => {
-    expect(norm(formatCurrency(null))).toBe('₹0')
-    expect(norm(formatCurrency(undefined))).toBe('₹0')
-    expect(norm(formatCurrency(Number.NaN))).toBe('₹0')
+    expect(norm(formatCurrency(null, INR))).toBe('₹0')
+    expect(norm(formatCurrency(undefined, USD))).toBe('$0')
+    expect(norm(formatCurrency(Number.NaN, INR))).toBe('₹0')
   })
 
   it('accepts numeric strings', () => {
-    expect(norm(formatCurrency('2500'))).toBe('₹2,500')
+    expect(norm(formatCurrency('2500', INR))).toBe('₹2,500')
   })
 })
 
 describe('formatCompactCurrency', () => {
-  it('uses K, L and Cr', () => {
-    expect(formatCompactCurrency(950)).toBe('₹950')
-    expect(formatCompactCurrency(1500)).toBe('₹2K')
-    expect(formatCompactCurrency(250000)).toBe('₹2.5L')
-    expect(formatCompactCurrency(25000000)).toBe('₹2.5Cr')
+  it('reads lakh and crore for en-IN', () => {
+    expect(formatCompactCurrency(950, INR)).toBe('₹950')
+    expect(formatCompactCurrency(1500, INR)).toBe('₹1.5K')
+    expect(formatCompactCurrency(250000, INR)).toBe('₹2.5L')
+    expect(formatCompactCurrency(25000000, INR)).toBe('₹2.5Cr')
+    expect(formatCompactCurrency(-250000, INR)).toBe('-₹2.5L')
+  })
+
+  it('reads K and M for en-US', () => {
+    expect(formatCompactCurrency(950, USD)).toBe('$950')
+    expect(formatCompactCurrency(2500, USD)).toBe('$2.5K')
+    expect(formatCompactCurrency(2500000, USD)).toBe('$2.5M')
+  })
+
+  it('treats null as 0', () => {
+    expect(formatCompactCurrency(null, USD)).toBe('$0')
+  })
+
+  // The unit follows the rounded amount: 99,950 rounds to 100K, which is 1L.
+  it('moves up a unit when rounding reaches it, for en-IN', () => {
+    expect(formatCompactCurrency(999.4, INR)).toBe('₹999')
+    expect(formatCompactCurrency(999.5, INR)).toBe('₹1K')
+    expect(formatCompactCurrency(99949, INR)).toBe('₹99.9K')
+    expect(formatCompactCurrency(99950, INR)).toBe('₹1L')
+    expect(formatCompactCurrency(9994999, INR)).toBe('₹99.9L')
+    expect(formatCompactCurrency(9995000, INR)).toBe('₹1Cr')
+    expect(formatCompactCurrency(-99950, INR)).toBe('-₹1L')
+  })
+
+  it('moves up a unit when rounding reaches it, for en-US', () => {
+    expect(formatCompactCurrency(999.4, USD)).toBe('$999')
+    expect(formatCompactCurrency(999.5, USD)).toBe('$1K')
+    expect(formatCompactCurrency(999949, USD)).toBe('$999.9K')
+    expect(formatCompactCurrency(999950, USD)).toBe('$1M')
+  })
+
+  it('shows whole amounts below 1,000, never "-0"', () => {
+    expect(formatCompactCurrency(12.34, USD)).toBe('$12')
+    expect(formatCompactCurrency(-0.4, USD)).toBe('$0')
+    expect(formatCompactCurrency(-0.4, INR)).toBe('₹0')
   })
 })
 
 describe('formatAxisCurrency', () => {
-  it('trims to whole rupees then k', () => {
-    expect(formatAxisCurrency(0)).toBe('₹0')
-    expect(formatAxisCurrency(750)).toBe('₹750')
-    expect(formatAxisCurrency(1500)).toBe('₹1.5k')
-    expect(formatAxisCurrency(-120000)).toBe('-₹120k')
-    expect(formatAxisCurrency(null)).toBe('₹0')
+  it('shows whole amounts below 1,000, then the compact form', () => {
+    expect(formatAxisCurrency(0, INR)).toBe('₹0')
+    expect(formatAxisCurrency(750, INR)).toBe('₹750')
+    expect(formatAxisCurrency(1500, INR)).toBe('₹1.5K')
+    expect(formatAxisCurrency(-120000, INR)).toBe('-₹1.2L')
+    expect(formatAxisCurrency(null, INR)).toBe('₹0')
+    expect(formatAxisCurrency(120000, USD)).toBe('$120K')
+    expect(formatAxisCurrency(0.001, USD)).toBe('$0')
+    expect(formatAxisCurrency(999.5, USD)).toBe('$1K')
+  })
+})
+
+describe('currencySymbol', () => {
+  it('is the symbol the number format shows for the currency', () => {
+    expect(currencySymbol(INR)).toBe('₹')
+    expect(currencySymbol(USD)).toBe('$')
+    expect(currencySymbol(EUR_DE)).toBe('€')
+    expect(currencySymbol({ currency: 'GBP', locale: 'en-GB' })).toBe('£')
+    expect(currencySymbol(AED)).toBe('AED')
   })
 })
 

@@ -143,7 +143,7 @@ export const prospectKeys = {
     'prospects',
     'list',
     workspaceId,
-    { search: filters.search ?? '', status: filters.status ?? 'all' },
+    { search: filters.search ?? '', stage: filters.stage ?? 'all' },
   ],
   detail: (id) => ['prospects', 'detail', id],
 }
@@ -265,4 +265,23 @@ export const appConfigKeys = {
 export const reportKeys = {
   all: ['reports'],
   client: (clientId) => ['reports', 'data', clientId],
+}
+
+// ─── Vocabularies ─────────────────────────────────────────────────────────────
+
+// A workspace's Vocabulary values (ADR 0014) and which of them records use.
+export const vocabularyKeys = {
+  all: ['vocabularies'],
+  list: (workspaceId) => ['vocabularies', 'list', workspaceId],
+  usage: (workspaceId) => ['vocabularies', 'usage', workspaceId],
+}
+
+// ─── Custom fields ────────────────────────────────────────────────────────────
+
+// A workspace's Custom field definitions (ADR 0014, spec #317).
+export const customFieldKeys = {
+  all: ['customFields'],
+  list: (workspaceId) => ['customFields', 'list', workspaceId],
+  usage: (workspaceId) => ['customFields', 'usage', workspaceId],
+  optionUsage: (workspaceId) => ['customFields', 'optionUsage', workspaceId],
 }

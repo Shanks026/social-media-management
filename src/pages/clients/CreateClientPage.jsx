@@ -7,6 +7,7 @@ import {
 } from '@/api/clients'
 import { useSubscription } from '@/api/useSubscription'
 import { useMarkProspectConverted } from '@/api/prospects'
+import { useVocabularies } from '@/api/vocabularies'
 import { useNavigate, useParams, useOutletContext, useLocation } from 'react-router-dom'
 
 // UI Components
@@ -40,7 +41,7 @@ import { cn } from '@/lib/utils'
 
 // Custom Components
 import PlatformSelector from './PlatformSelector'
-import { INDUSTRY_OPTIONS } from '../../lib/industries'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import { useHeader } from '@/components/misc/header-context'
 
 const CLIENT_TYPE_OPTIONS = [
@@ -66,7 +67,7 @@ const clientSchema = z.object({
     (v) => (v === '' || v === null ? undefined : v),
     z.enum(['monthly_retainer', 'project_based', 'campaign_based', 'one_off', 'advisory']).optional()
   ),
-  tier: z.enum(['BASIC', 'PRO', 'VIP', 'INTERNAL']),
+  tier: z.string().min(1, 'Tier is required'),
   logo_url: z.string().min(1, 'Client logo is required'),
   industry: z.string().min(1, 'Industry is required'),
   platforms: z.array(z.string()).min(1, 'Select at least one platform'),
@@ -124,7 +125,7 @@ export default function CreateClientPage({
       address: '',
       status: 'ACTIVE',
       client_type: undefined,
-      tier: 'BASIC',
+      tier: '',
       logo_url: '',
       platforms: [],
       industry: fromProspect.industry || '',
@@ -140,7 +141,7 @@ export default function CreateClientPage({
       address: '',
       status: 'ACTIVE',
       client_type: undefined,
-      tier: 'BASIC',
+      tier: '',
       logo_url: '',
       platforms: [],
       industry: '',
@@ -158,8 +159,18 @@ export default function CreateClientPage({
 
   const isInternalContext =
     standalone ||
-    defaultValues?.tier === 'INTERNAL' ||
-    form.getValues('tier') === 'INTERNAL'
+    defaultValues?.tier === 'internal' ||
+    form.getValues('tier') === 'internal'
+
+  // Industries and tiers are the workspace's Vocabularies (#307). Only the
+  // Internal client is Internal; a new Client starts on the first active tier.
+  const internalOnly = isInternalContext ? [] : ['internal']
+  const { data: vocabularies } = useVocabularies()
+  useEffect(() => {
+    if (isEditMode || !vocabularies || form.getValues('tier')) return
+    const first = vocabularies.active('client_tier').find((v) => v.key !== 'internal')
+    if (first) form.setValue('tier', first.key)
+  }, [vocabularies, isEditMode, form])
 
   const { data: existingClient, isLoading } = useClientById(clientId, {
     enabled: isEditMode,
@@ -450,34 +461,22 @@ export default function CreateClientPage({
                 </div>
 
                 <div className="space-y-2">
-                  <Label>
+                  <Label htmlFor="client-industry">
                     Industry <span className="text-destructive">*</span>
                   </Label>
                   <Controller
                     name="industry"
                     control={control}
                     render={({ field }) => (
-                      <Select
-                        onValueChange={field.onChange}
+                      <VocabularyPicker
+                        id="client-industry"
+                        vocabulary="industry"
+                        exclude={internalOnly}
                         value={field.value}
-                        key={field.value} // Key ensures re-render on value change
+                        onValueChange={field.onChange}
+                        placeholder="Select industry"
                         disabled={isInternalContext}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select industry" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {INDUSTRY_OPTIONS.map((opt) => {
-                            if (!isInternalContext && opt.value === 'Internal')
-                              return null
-                            return (
-                              <SelectItem key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </SelectItem>
-                            )
-                          })}
-                        </SelectContent>
-                      </Select>
+                      />
                     )}
                   />
                   {errors.industry && (
@@ -514,31 +513,25 @@ export default function CreateClientPage({
 
                   {/* FIXED: Service Tier Select using Controller */}
                   <div className="space-y-2">
-                    <Label>Service Tier</Label>
+                    <Label htmlFor="client-tier">Service Tier</Label>
                     <Controller
                       name="tier"
                       control={control}
                       render={({ field }) => (
-                        <Select
-                          onValueChange={field.onChange}
+                        <VocabularyPicker
+                          id="client-tier"
+                          vocabulary="client_tier"
+                          exclude={internalOnly}
                           value={field.value}
-                          key={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Select tier"
                           disabled={isInternalContext}
-                        >
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="BASIC">Basic</SelectItem>
-                            <SelectItem value="PRO">Pro</SelectItem>
-                            <SelectItem value="VIP">VIP</SelectItem>
-                            {isInternalContext && (
-                              <SelectItem value="INTERNAL">Internal</SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
+                        />
                       )}
                     />
+                    {errors.tier && (
+                      <p className="text-xs text-destructive">{errors.tier.message}</p>
+                    )}
                   </div>
                 </div>
 

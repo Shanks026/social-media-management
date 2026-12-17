@@ -14,10 +14,11 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { PROSPECT_STATUSES, PROSPECT_SOURCES } from '@/api/prospects'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
+import { useVocabularies } from '@/api/vocabularies'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { usePermissions } from '@/api/usePermissions'
+import { RecordCustomFields } from '@/components/customFields/RecordCustomFields'
 
 // ── InfoRow ───────────────────────────────────────────────────────────────────
 
@@ -41,12 +42,15 @@ function InfoRow({ icon: Icon, label, value }) {
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
+  const { data: vocabularies } = useVocabularies()
+  // Prospects are Owner/Admin records (their RLS), so are their Custom fields.
+  const { isAdmin } = usePermissions()
   const industryLabel = prospect.industry
-    ? (INDUSTRY_OPTIONS.find((o) => o.value === prospect.industry)?.label ?? prospect.industry)
+    ? (vocabularies?.label('industry', prospect.industry) ?? prospect.industry)
     : null
 
-  const statusLabel = PROSPECT_STATUSES.find((s) => s.value === prospect.status)?.label ?? prospect.status
-  const sourceLabel = PROSPECT_SOURCES.find((s) => s.value === prospect.source)?.label ?? null
+  const stageLabel = vocabularies?.label('prospect_stage', prospect.stage) ?? prospect.stage
+  const sourceLabel = vocabularies?.label('prospect_source', prospect.source) || null
 
   const websiteHref = prospect.website
     ? prospect.website.startsWith('http') ? prospect.website : `https://${prospect.website}`
@@ -180,7 +184,7 @@ export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <InfoRow icon={Tag} label="Status" value={statusLabel} />
+          <InfoRow icon={Tag} label="Stage" value={stageLabel} />
           <InfoRow icon={Tag} label="Source" value={sourceLabel} />
           <InfoRow icon={Building2} label="Industry" value={industryLabel} />
           <InfoRow
@@ -195,6 +199,17 @@ export default function ProspectOverviewTab({ prospect, onEdit, onDelete }) {
           />
         </div>
       </section>
+
+      {/* ── Custom fields (#322) ─────────────────────────────────────────── */}
+      <RecordCustomFields
+        recordType="prospect"
+        recordId={prospect.id}
+        values={prospect.custom_fields}
+        canEditRecord={isAdmin}
+        title="Details"
+        labelWidth={180}
+        className="max-w-xl space-y-2 border-t border-border/50 pt-8"
+      />
 
       {/* ── Notes ────────────────────────────────────────────────────────── */}
       {prospect.notes && (

@@ -46,10 +46,10 @@ GRANT ALL ON inv TO authenticated;
 SELECT pg_temp.act_as('22222222-2222-4222-8222-222222222222');
 SET LOCAL ROLE authenticated;
 INSERT INTO inv SELECT 'a', (public.create_invoice(
-  jsonb_build_object('client_id', 'c1111111-1111-4111-8111-111111111111', 'category', 'Retainer', 'due_date', (CURRENT_DATE + 15)::text),
+  jsonb_build_object('client_id', 'c1111111-1111-4111-8111-111111111111', 'category', 'retainer', 'due_date', (CURRENT_DATE + 15)::text),
   '[{"description": "Posts", "quantity": 2, "unit_price": 100}]'::jsonb)).id;
 INSERT INTO inv SELECT 'b', (public.create_invoice(
-  jsonb_build_object('client_id', 'c1111111-1111-4111-8111-111111111111', 'category', 'Retainer', 'due_date', (CURRENT_DATE + 15)::text),
+  jsonb_build_object('client_id', 'c1111111-1111-4111-8111-111111111111', 'category', 'retainer', 'due_date', (CURRENT_DATE + 15)::text),
   '[{"description": "Reels", "quantity": 1, "unit_price": 50}]'::jsonb)).id;
 DO $$ BEGIN
   IF (SELECT count(*) FROM invoice_items WHERE invoice_id = (SELECT id FROM inv WHERE k = 'a')) <> 1 THEN
@@ -95,7 +95,7 @@ SELECT pg_temp.expect_key(
 -- What stays open after sending.
 UPDATE invoices
 SET due_date = CURRENT_DATE + 45, payment_terms = 'Net 45', notes = 'sent notes',
-    category = 'Project Fee', campaign_id = NULL, updated_at = now()
+    category = 'project_fee', campaign_id = NULL, updated_at = now()
 WHERE id = (SELECT id FROM inv WHERE k = 'a');
 UPDATE invoices SET status = 'OVERDUE' WHERE id = (SELECT id FROM inv WHERE k = 'a');
 UPDATE invoices SET notes = 'overdue notes' WHERE id = (SELECT id FROM inv WHERE k = 'a');
@@ -127,7 +127,7 @@ SELECT pg_temp.expect_key(
 SELECT pg_temp.act_as('22222222-2222-4222-8222-222222222222');
 SET LOCAL ROLE authenticated;
 INSERT INTO inv SELECT 'c', (public.create_invoice(
-  jsonb_build_object('client_id', 'c1111111-1111-4111-8111-111111111111', 'category', 'Retainer', 'due_date', (CURRENT_DATE + 15)::text),
+  jsonb_build_object('client_id', 'c1111111-1111-4111-8111-111111111111', 'category', 'retainer', 'due_date', (CURRENT_DATE + 15)::text),
   '[{"description": "One", "quantity": 1, "unit_price": 1}]'::jsonb)).id;
 UPDATE invoices SET status = 'SENT' WHERE id = (SELECT id FROM inv WHERE k = 'c');
 DELETE FROM invoices WHERE id = (SELECT id FROM inv WHERE k = 'c');

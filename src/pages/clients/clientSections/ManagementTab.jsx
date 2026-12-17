@@ -6,8 +6,7 @@ import { usePermissions } from '@/api/usePermissions'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 
-// Constants & Helpers
-import { INDUSTRY_OPTIONS } from '../../../lib/industries'
+import { useVocabularies } from '@/api/vocabularies'
 
 // UI Components
 import { Button } from '@/components/ui/button'
@@ -69,13 +68,10 @@ export default function ManagementTab({ client }) {
     },
   })
 
-  // Helper to find the correct label from your industry options
-  const getIndustryLabel = (value) => {
-    const industry = INDUSTRY_OPTIONS.find((opt) => opt.value === value)
-    return industry ? industry.label : value || 'Not Specified'
-  }
-
-  const tier = client.tier?.toUpperCase() || 'BASIC'
+  // Industry and tier Labels from the workspace's Vocabularies (#307).
+  const { data: vocabularies } = useVocabularies()
+  const industryLabel = vocabularies?.label('industry', client.industry) || 'Not Specified'
+  const tier = vocabularies?.label('client_tier', client.tier) ?? ''
   const platforms = client.platforms || []
 
   return (
@@ -119,7 +115,7 @@ export default function ManagementTab({ client }) {
               {client.name}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {getIndustryLabel(client.industry)}
+              {industryLabel}
             </p>
           </div>
 

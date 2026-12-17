@@ -187,7 +187,7 @@ function addressLines(addr) {
 }
 
 /* ── PDF Document ── */
-export default function InvoicePDF({ invoice, agency = {}, terceroLogoDataUrl = null }) {
+export default function InvoicePDF({ invoice, agency = {}, money, terceroLogoDataUrl = null }) {
   const items = invoice.items || []
   const subtotal = items.reduce(
     (sum, item) => sum + (item.quantity || 0) * (item.unit_price || 0),
@@ -264,9 +264,9 @@ export default function InvoicePDF({ invoice, agency = {}, terceroLogoDataUrl = 
               {item.description || 'Line item'}
             </Text>
             <Text style={[s.numCell, s.colUnit]}>{item.quantity || 1}</Text>
-            <Text style={[s.numCell, s.colPrice]}>{formatCurrency(item.unit_price, { display: 'code' })}</Text>
+            <Text style={[s.numCell, s.colPrice]}>{formatCurrency(item.unit_price, money, { display: 'code' })}</Text>
             <Text style={[s.numCell, s.colAmount]}>
-              {formatCurrency((item.quantity || 1) * (item.unit_price || 0), { display: 'code' })}
+              {formatCurrency((item.quantity || 1) * (item.unit_price || 0), money, { display: 'code' })}
             </Text>
           </View>
         ))}
@@ -274,7 +274,7 @@ export default function InvoicePDF({ invoice, agency = {}, terceroLogoDataUrl = 
         {/* ─── Total ─── */}
         <View style={s.totalRow}>
           <Text style={s.totalLabel}>Total Amount</Text>
-          <Text style={s.totalValue}>{formatCurrency(total, { display: 'code' })}</Text>
+          <Text style={s.totalValue}>{formatCurrency(total, money, { display: 'code' })}</Text>
         </View>
 
         {/* ─── Notes ─── */}

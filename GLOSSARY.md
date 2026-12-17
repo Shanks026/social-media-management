@@ -45,7 +45,7 @@ A workspace whose trial or subscription has ended. Its Members can still see and
 _Avoid_: Expired workspace, suspended, frozen
 
 **Agency profile**:
-What a workspace says about its agency: name, logos, contact details and the invoice signatory. The Owner edits it; Admins, Members and a Superadmin do not.
+What a workspace says about its agency: name, logos, contact details, the invoice signatory, its Workspace currency and Workspace locale. The Owner edits it; Admins, Members and a Superadmin do not.
 _Avoid_: Agency settings, branding (as a record), subscription
 
 ## Clients & sales
@@ -77,6 +77,10 @@ _Avoid_: Demo, demo call
 **Proposal**:
 An offer of work sent to a Client or Prospect, which they can accept, decline or ask to change.
 _Avoid_: Quote, pitch, estimate
+
+**Client tier**:
+How important a Client is to the agency (for example Basic, Pro, VIP), from a list each workspace edits. The Internal client has its own fixed tier.
+_Avoid_: Tier (alone; that means the Plan), level, segment
 
 **Engagement type**:
 The commercial shape of the relationship with a Client: monthly retainer, project-based, campaign-based, one-off or advisory.
@@ -153,8 +157,12 @@ _Avoid_: Messages, inbox, comments
 ## Money
 
 **Workspace currency**:
-The one currency all of a workspace's money is recorded and shown in. Changing it relabels amounts; it never converts them.
+The one currency all of a workspace's money is recorded and shown in. The Owner chooses it; changing it relabels amounts, it never converts them. Tercero's own prices to the agency are not in it.
 _Avoid_: Default currency, base currency
+
+**Workspace locale**:
+How a workspace's numbers and money are written (digit grouping, decimal mark, compact forms such as lakh and crore). Dates are unaffected. Shown as "Number format".
+_Avoid_: Region, language
 
 **Invoice**:
 A request for payment sent to a Client.
@@ -175,6 +183,62 @@ _Avoid_: Cost, outgoing
 **Recurring expense**:
 An Expense the agency pays on a regular cycle, such as a software tool.
 _Avoid_: Subscription, recurring bill
+
+## Vocabularies
+
+**Vocabulary**:
+A list of choices a workspace edits for itself, such as its expense categories, Deliverable types, industries or Client tiers.
+_Avoid_: Dropdown, options, lookup, picklist
+
+**Vocabulary value**:
+One choice in a Vocabulary. It has a Key that never changes and a Label the workspace can rename; one still in use is archived, never deleted.
+_Avoid_: Option, item, entry
+
+**Key**:
+The permanent identifier of a Vocabulary value, stored on records and read by reports and MCP clients.
+_Avoid_: Code, slug, id
+
+**Label**:
+The name a workspace shows for a Vocabulary value; renaming it changes nothing stored on records.
+_Avoid_: Display name, title
+
+**Anchor**:
+The fixed meaning Tercero gives a Vocabulary value so its behaviour stays predictable, such as a finance category being income or expense, or a Stage counting as won.
+_Avoid_: Kind (when meaning the anchor), category, base type
+
+**System value**:
+A Vocabulary value Tercero itself depends on, which a workspace can't archive (for example the Internal industry, the Other finance category, or the Proposal sent stage).
+_Avoid_: Default value, built-in
+
+**Stage**:
+Where a Prospect stands in the agency's pipeline. Each workspace arranges its own stages around the system stages that Proposals move a Prospect to (Proposal sent, Changes requested, Proposal accepted, Won, Lost).
+_Avoid_: Prospect status, pipeline step
+
+**Custom field**:
+A field a workspace adds to its Clients, Prospects or Deliverables beyond the ones Tercero provides, such as a contract renewal date or a brief link.
+_Avoid_: Custom property, attribute, extra field
+
+## Connected apps
+
+**Connected app**:
+An outside AI app (Claude, ChatGPT, an agent) that a Member has allowed to act in Tercero on their behalf, with only what their Role allows.
+_Avoid_: Integration, OAuth client (outside technical docs), connector, bot
+
+**Grant**:
+A Member's approval of one Connected app, naming the Scopes it may use. It lasts until the Member revokes it.
+_Avoid_: Authorization, consent, connection, token
+
+**Scope**:
+One kind of power a Grant gives a Connected app: read, write, finance, outbound (anything that emails or reaches a Client) or destructive (archive, void, delete).
+_Avoid_: Permission (that is a Role's), capability
+
+**Confirmation**:
+A second step a Connected app must take before an outbound or destructive action happens: it is shown exactly what will happen and must repeat the request to carry it out.
+_Avoid_: Approval (that is a Client's decision), consent
+
+**MCP tool**:
+One action Tercero offers to Connected apps, named for what the agency wants done (send a Deliverable for Client approval), not for the data it touches.
+_Avoid_: Endpoint, function, command
 
 ## Running Tercero
 

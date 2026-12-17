@@ -43,7 +43,7 @@ SELECT set_config('tercero.proposal_transition', '', true);
 UPDATE agency_plan SET finance_recurring_invoices = true
 WHERE user_id = '11111111-1111-4111-8111-111111111111';
 INSERT INTO recurring_invoices (user_id, client_id, amount, category, description, billing_cycle, next_invoice_date, payment_terms)
-VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 1000, 'Retainer', 'Monthly retainer', 'MONTHLY', CURRENT_DATE, 'Net 15');
+VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 1000, 'retainer', 'Monthly retainer', 'MONTHLY', CURRENT_DATE, 'Net 15');
 WITH x AS (
   INSERT INTO invoices (user_id, client_id, invoice_number, due_date, status)
   VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 'INV-262', CURRENT_DATE - 5, 'SENT')

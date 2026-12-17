@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { AspectRatio } from '@/components/ui/aspect-ratio'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
+import { useVocabularies } from '@/api/vocabularies'
 
 /**
  * Enhanced Text Parser
@@ -47,6 +48,7 @@ const isVideoSource = (url) => {
 
 export default function InstagramPreview({ post, client }) {
   const [isExpanded, setIsExpanded] = useState(false)
+  const { data: vocabularies } = useVocabularies()
   const [isLiked, setIsLiked] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
   const [aspectRatio, setAspectRatio] = useState(1 / 1)
@@ -61,7 +63,9 @@ export default function InstagramPreview({ post, client }) {
 
   const handle = client?.social_links?.instagram?.handle || 'username'
   const logo = client?.logo_url
-  const location = client?.industry || 'Location'
+  // The industry's Label: resolved here when signed in; the public review
+  // link's read already returns the Label (#307).
+  const location = vocabularies?.label('industry', client?.industry) || client?.industry || 'Location'
 
   useEffect(() => {
     if (!safeCurrent) return

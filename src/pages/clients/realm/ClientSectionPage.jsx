@@ -11,6 +11,7 @@ import { ClientBillingTab } from '../ClientBillingTab'
 import ClientMetricsRow from '../ClientMetricsRow'
 import ManagementTab from '../clientSections/ManagementTab'
 import OverviewTab from '../clientSections/OverviewTab'
+import ClientDetailsPanel from '../clientSections/ClientDetailsPanel'
 import WorkflowTab from '../clientSections/WorkflowTab'
 
 // Title, one-line subtitle and the existing Client-scoped module per section.
@@ -19,7 +20,18 @@ const SECTION_PAGES = {
     title: 'Overview',
     subtitle: 'Where this client stands at a glance.',
     metrics: true,
-    render: ({ client }) => <OverviewTab client={client} />,
+    // The Details panel (built-in attributes and Custom fields, #320) sits
+    // beside the Overview on wide screens and below it on narrow ones.
+    render: ({ client }) => (
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+        <div className="min-w-0 flex-1">
+          <OverviewTab client={client} />
+        </div>
+        <div className="w-full shrink-0 xl:sticky xl:top-4 xl:w-80">
+          <ClientDetailsPanel client={client} />
+        </div>
+      </div>
+    ),
   },
   deliverables: {
     title: 'Deliverables',

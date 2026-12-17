@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { AlertTriangle, Bell, Building2, CreditCard, FileText, Lock, Palette, User } from 'lucide-react'
+import { AlertTriangle, Bell, Building2, CreditCard, FileText, ListChecks, Lock, Palette, SlidersHorizontal, User } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAuth } from '@/context/AuthContext'
 import { usePermissions } from '@/api/usePermissions'
+import { useSubscription } from '@/api/useSubscription'
 import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +14,8 @@ import DangerZone from '@/pages/settings/DangerZone'
 import AppearanceSettings from './AppearanceSettings'
 
 // The heavier sections load when first opened, not with the shell.
+const VocabularyListsSettings = lazy(() => import('@/pages/settings/VocabularyListsSettings'))
+const CustomFieldsSettings = lazy(() => import('@/pages/settings/CustomFieldsSettings'))
 const BillingSection = lazy(() =>
   import('@/pages/billingAndUsage/BillingUsage').then((m) => ({ default: m.BillingSection })),
 )
@@ -23,7 +26,8 @@ const BillingSection = lazy(() =>
  * any page (useSettingsWindow) or Ctrl/Cmd + comma. Sections a person may
  * not see are left out, the same rules the old Settings page used: Agency
  * for Admins (Owner edits, Admin views), Invoicing and Danger zone for the
- * Owner. Billing (plan, limits and usage) for whoever has canBilling;
+ * Owner. Everyone reads Lists and Fields; Owner and Admin edit them (#303,
+ * #319). Billing (plan, limits and usage) for whoever has canBilling;
  * /billing redirects here. Team is a full page (/team), not a section.
  */
 const SECTIONS = [
@@ -39,7 +43,9 @@ const SECTIONS = [
   {
     group: 'Workspace',
     items: [
-      { key: 'agency', label: 'Agency', icon: Building2, description: 'Your agency’s name, logos, contact details and platforms.', can: 'admin' },
+      { key: 'agency', label: 'Agency', icon: Building2, description: 'Your agency’s name, logos, contact details, currency and platforms.', can: 'admin' },
+      { key: 'lists', label: 'Lists', icon: ListChecks, description: 'The choices your team picks from. Renaming a value keeps every record that uses it.' },
+      { key: 'fields', label: 'Fields', icon: SlidersHorizontal, description: 'Custom fields your agency tracks on Clients, Prospects and Deliverables.' },
       { key: 'invoicing', label: 'Invoicing', icon: FileText, description: 'Who signs your invoices.', can: 'owner' },
     ],
   },
@@ -79,6 +85,10 @@ function SectionBody({ sectionKey, isOwner, agency }) {
           </fieldset>
         </>
       )
+    case 'lists':
+      return <VocabularyListsSettings />
+    case 'fields':
+      return <CustomFieldsSettings />
     case 'invoicing':
       return <InvoiceSettings />
     case 'billing':
@@ -97,6 +107,9 @@ export function SettingsWindow({ agencySettings, refreshAgency }) {
   const { user, workspaceUserId } = useAuth()
   const { isAdmin, canBilling } = usePermissions()
   const isOwner = !!user?.id && user.id === workspaceUserId
+  // Fields stays open to read; on a Plan without it the section shows a lock (#317).
+  const { data: sub } = useSubscription()
+  const fieldsLocked = !!sub && !sub.custom_fields
 
   const can = { owner: isOwner, admin: isAdmin, billing: canBilling }
   const allowed = (item) => !item.can || can[item.can]
@@ -146,6 +159,9 @@ export function SettingsWindow({ agencySettings, refreshAgency }) {
                     >
                       <item.icon className={cn('size-3.5 shrink-0', !item.danger && 'text-muted-foreground')} />
                       {item.label}
+                      {item.key === 'fields' && fieldsLocked && (
+                        <Lock className="ml-auto size-3 shrink-0 text-muted-foreground" aria-label="Available on Velocity & Quantum" />
+                      )}
                     </button>
                   )
                 })}

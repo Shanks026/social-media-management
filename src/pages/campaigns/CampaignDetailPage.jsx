@@ -1,4 +1,6 @@
-import { formatDate, formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { useVocabularyLabel } from '@/api/vocabularies'
+import { formatDate } from '@/lib/format'
 import { useState, useMemo, useEffect } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, Cell } from 'recharts'
@@ -93,6 +95,8 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from '@/
 
 import { ClientLogo } from '@/components/ClientLogo'
 export default function CampaignDetailPage() {
+  const { formatCurrency, money } = useWorkspaceMoney()
+  const categoryLabel = useVocabularyLabel('finance_category')
   const { campaignId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -195,6 +199,7 @@ export default function CampaignDetailPage() {
         analytics,
         posts: postsData ?? [],
         agency: sub ?? {},
+        money,
       })
       toast.success('PDF downloaded')
     } catch {
@@ -803,10 +808,10 @@ export default function CampaignDetailPage() {
                                 </div>
                                 <div className="min-w-0 pr-2">
                                   <p className="font-medium text-[13px] group-hover:text-primary transition-colors truncate">
-                                    {tx.description || tx.category}
+                                    {tx.description || categoryLabel(tx.category)}
                                   </p>
                                   <p className="text-[11px] text-muted-foreground mt-0.5">
-                                    {tx.category} · {format(new Date(tx.date), 'MMM d, yyyy')}
+                                    {categoryLabel(tx.category)} · {format(new Date(tx.date), 'MMM d, yyyy')}
                                   </p>
                                 </div>
                               </div>

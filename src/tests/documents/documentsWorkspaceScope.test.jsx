@@ -42,7 +42,7 @@ const PROSPECTS = [{ id: 'prospect-1', business_name: 'Initech' }]
 
 const DOCS = [
   doc('own', { display_name: 'Agency handbook', client_id: 'internal', clients: { name: 'Our agency', is_internal: true, logo_url: null } }),
-  doc('a1', { display_name: 'Acme contract', category: 'Contract' }),
+  doc('a1', { display_name: 'Acme contract', category: 'contract' }),
   doc('a2', { display_name: 'Acme brief', collection_id: 'col-a' }),
   doc('b1', {
     display_name: 'Globex brand kit',
@@ -53,7 +53,7 @@ const DOCS = [
     display_name: 'Initech pitch',
     client_id: null,
     prospect_id: 'prospect-1',
-    category: 'Pitch Deck',
+    category: 'pitch_deck',
     clients: null,
     prospects: { business_name: 'Initech' },
   }),
@@ -120,7 +120,7 @@ describe('the workspace Documents list', () => {
     expect(screen.queryByText('Globex brand kit')).not.toBeInTheDocument()
   })
 
-  it('on picking a Prospect, switches to Prospect categories and hides Collections and Ungrouped', async () => {
+  it('on picking a Prospect, keeps the one category list and hides Collections and Ungrouped', async () => {
     answerWorkspace()
     renderTab()
     await screen.findByText('Acme contract')
@@ -133,7 +133,7 @@ describe('the workspace Documents list', () => {
 
     await userEvent.click(await filterControl('Category'))
     expect(await screen.findByRole('option', { name: 'Pitch Deck' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'Brand Guidelines' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Brand Guidelines' })).toBeInTheDocument()
   })
 
   it('moves off the Collections tab when a Prospect is picked', async () => {

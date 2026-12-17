@@ -129,6 +129,8 @@ export async function fetchClients(filters = {}) {
     industry: c.industry,
     is_internal: c.is_internal,
     platforms: c.platforms || [],
+    // Custom field values, for the table's optional columns (#323).
+    custom_fields: c.custom_fields ?? {},
     active_campaigns: Number(c.active_campaigns ?? 0),
     avg_monthly_retainer: Number(c.avg_monthly_retainer ?? 0),
     profit_margin: c.profit_margin != null ? Number(c.profit_margin) : null,

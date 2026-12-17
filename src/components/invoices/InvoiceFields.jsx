@@ -1,7 +1,8 @@
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { INVOICE_CATEGORIES, PAYMENT_TERMS } from '@/utils/constants'
+import { PAYMENT_TERMS } from '@/utils/constants'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Label } from '@/components/ui/label'
@@ -52,20 +53,19 @@ export function InvoiceClientSelect({ clients, value, onChange, disabled, classN
   )
 }
 
+/** An income finance category (invoices and Recurring invoices store its Key). */
 export function InvoiceCategorySelect({ value, onChange, disabled }) {
   return (
-    <Select value={value} onValueChange={(v) => v && onChange(v)} disabled={disabled}>
-      <SelectTrigger aria-label="Category" className={cn('w-full', disabled && 'opacity-60')}>
-        <SelectValue placeholder="Select category" />
-      </SelectTrigger>
-      <SelectContent>
-        {INVOICE_CATEGORIES.map((cat) => (
-          <SelectItem key={cat} value={cat}>
-            {cat}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <VocabularyPicker
+      vocabulary="finance_category"
+      anchor="income"
+      value={value}
+      onValueChange={(v) => v && onChange(v)}
+      disabled={disabled}
+      placeholder="Select category"
+      aria-label="Category"
+      className={cn(disabled && 'opacity-60')}
+    />
   )
 }
 

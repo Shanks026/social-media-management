@@ -1,3 +1,4 @@
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -7,10 +8,10 @@ import { toast } from 'sonner'
 import { FileText, Lock, Pencil, Settings2 } from 'lucide-react'
 import { useCreateInvoice, useInvoice, useNextInvoiceNumber, useUpdateInvoice } from '@/api/invoices'
 import { useClients } from '@/api/clients'
+import { useVocabularies } from '@/api/vocabularies'
 import { useSubscription } from '@/api/useSubscription'
 import { useActiveCampaignsByClient } from '@/api/campaigns'
 import { editableFields } from '@/lib/domain/invoiceStatus'
-import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import StatusBadge from '@/components/StatusBadge'
 import HTMLInvoicePreview from '@/components/HTMLInvoicePreview'
@@ -64,10 +65,11 @@ const schema = z.object({
 
 const ymd = (date) => format(date, 'yyyy-MM-dd')
 
-function createValues({ clientId, campaignId, prefill }) {
-  // A transaction that needs an invoice opens this with its category and amount.
+function createValues({ clientId, campaignId, prefill, categoryLabel = '' }) {
+  // A transaction that needs an invoice opens this with its category (a Key)
+  // and amount; a row without a description reads the category's Label.
   const amount = toNumber(prefill?.amount)
-  const description = prefill?.description || prefill?.category || ''
+  const description = prefill?.description || categoryLabel || ''
   return {
     clientId: clientId || '',
     issueDate: new Date(),
@@ -154,12 +156,14 @@ export function InvoiceDialog({
   onSuccess,
   disableClientSelect = false,
 }) {
+  const { formatCurrency, money } = useWorkspaceMoney()
   const isEdit = !!invoiceId
   const { open: openSettings } = useSettingsWindow()
   const { data: invoice, isLoading: invoiceLoading } = useInvoice(invoiceId)
   const { data: nextNumber } = useNextInvoiceNumber()
   const { data: clientData } = useClients()
   const { data: subscription } = useSubscription()
+  const { data: vocabularies, isLoading: vocabulariesLoading } = useVocabularies()
   const { mutate: createInvoice, isPending: creating } = useCreateInvoice()
   const { mutate: updateInvoice, isPending: updating } = useUpdateInvoice()
   const isPending = creating || updating
@@ -194,12 +198,16 @@ export function InvoiceDialog({
       if (!invoice) return
       form.reset(valuesFromInvoice(invoice))
     } else {
+      // A prefilled category names the first row once its Label is known.
+      const needsLabel = !!prefill?.category && !prefill?.description
+      if (needsLabel && vocabulariesLoading) return
+      const categoryLabel = needsLabel ? (vocabularies?.label('finance_category', prefill.category) ?? '') : ''
       form.reset(
-        createValues({ clientId: preselectedClientId, campaignId: preselectedCampaignId, prefill }),
+        createValues({ clientId: preselectedClientId, campaignId: preselectedCampaignId, prefill, categoryLabel }),
       )
     }
     seededFor.current = key
-  }, [open, isEdit, invoiceId, invoice, preselectedClientId, preselectedCampaignId, prefill, form])
+  }, [open, isEdit, invoiceId, invoice, preselectedClientId, preselectedCampaignId, prefill, vocabularies, vocabulariesLoading, form])
 
   const clientId = values.clientId
   const { data: activeCampaigns = [] } = useActiveCampaignsByClient(clientId, { enabled: campaignsOn })
@@ -346,7 +354,7 @@ export function InvoiceDialog({
               </div>
               <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center custom-scrollbar">
                 <div className="w-full max-w-[700px] shrink-0">
-                  <HTMLInvoicePreview invoice={previewInvoice} agency={agency} />
+                  <HTMLInvoicePreview invoice={previewInvoice} agency={agency} money={money} />
                 </div>
               </div>
             </div>

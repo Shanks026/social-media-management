@@ -156,6 +156,7 @@ A `chat` boolean column was added to `agency_subscriptions` after the above revi
 | Document categories & archiving | ✓ | ✓ | ✓ |
 | Confidential document protection | ✓ | ✓ | ✓ |
 | Document collections (folders) | ✗ | ✓ | ✓ |
+| Custom fields on Clients, Prospects and Deliverables | ✗ | ✓ | ✓ |
 
 ### Teams & RBAC
 
@@ -226,8 +227,11 @@ A `chat` boolean column was added to `agency_subscriptions` after the above revi
 | `reports` | TRUE | FALSE | TRUE | TRUE |
 | `campaigns` *(deprecated — ignored)* | TRUE | TRUE | TRUE | TRUE |
 | `chat` | TRUE | FALSE | TRUE | TRUE |
+| `custom_fields` | TRUE | FALSE | TRUE | TRUE |
 
 > **`chat` added post-Phase-2** (Workspace Chat feature, `documentation/features/feature-workspace-chat.md`) — same Trial-mirrors-Quantum precedent as every other Velocity+ flag. As of this update it is also enforced **in the database**, not just the UI: `ensure_workspace_channel()`, `get_or_create_dm_channel()`, and the `chat_messages` insert policy all call `is_chat_enabled_for_workspace()`, which reads the `chat` column directly (not `plan_name`) — so `chat` remains an independent, override-capable flag (a superadmin can grant/revoke it per workspace via `admin_update_subscription()` regardless of plan) rather than something purely derived at read time. The Admin portal sets it per workspace through `admin_update_subscription()`. `set_agency_plan()`, which used to apply the table above on a plan change, was dropped in #221 because nothing called it.
+
+> **`custom_fields` added with spec #317** (#319): enforced in the database by `refuse_without_plan_feature('custom_fields')` on field definitions and, from #320, on changes to record values; reads are never gated, so a downgraded workspace keeps its values readable. Signup sets it for a Trial, and `admin_update_subscription()` brings the new Plan's value on a `plan_name` change unless the patch sets `custom_fields` itself (like the Campaign limit), so the Admin portal needs no change for it.
 
 ## DB Limit Values per Plan
 
@@ -302,6 +306,7 @@ UPDATE agency_plan SET
   documents_collections      = TRUE,
   campaigns                  = TRUE,
   chat                       = TRUE,
+  custom_fields              = TRUE,
   proposals_limit            = NULL,
   max_team_members           = NULL,
   extra_client_price_inr     = NULL,
@@ -323,6 +328,7 @@ UPDATE agency_plan SET
   documents_collections      = FALSE,
   campaigns                  = TRUE,
   chat                       = FALSE,
+  custom_fields              = FALSE,
   proposals_limit            = 10,
   max_team_members           = 4,
   extra_client_price_inr     = 500,
@@ -344,6 +350,7 @@ UPDATE agency_plan SET
   documents_collections      = TRUE,
   campaigns                  = TRUE,
   chat                       = TRUE,
+  custom_fields              = TRUE,
   proposals_limit            = NULL,
   max_team_members           = 10,
   extra_client_price_inr     = 500,
@@ -365,6 +372,7 @@ UPDATE agency_plan SET
   documents_collections      = TRUE,
   campaigns                  = TRUE,
   chat                       = TRUE,
+  custom_fields              = TRUE,
   proposals_limit            = NULL,
   max_team_members           = NULL,
   extra_client_price_inr     = NULL,

@@ -66,9 +66,9 @@ END $$;
 
 UPDATE agency_plan SET proposals_limit = NULL WHERE user_id = '11111111-1111-4111-8111-111111111111';
 
-INSERT INTO prospects (id, user_id, business_name, status) VALUES
-  ('a2810000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Early lead', 'DISCOVERY_CALL'),
-  ('a2810000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'Late lead',  'CONTRACT_SENT');
+INSERT INTO prospects (id, user_id, business_name, stage) VALUES
+  ('a2810000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Early lead', 'discovery_call'),
+  ('a2810000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'Late lead',  'contract_sent');
 
 SELECT pg_temp.fixture('b2810000-0000-4000-8000-000000000001', 'DRAFT', 'tok-281-a', 'a2810000-0000-4000-8000-000000000001');
 SELECT pg_temp.fixture('b2810000-0000-4000-8000-000000000002', 'DRAFT', 'tok-281-b', 'a2810000-0000-4000-8000-000000000002');
@@ -129,15 +129,15 @@ END $$;
 SELECT pg_temp.expect_status('b2810000-0000-4000-8000-000000000001', 'SENT', 'DRAFT → SENT');
 RESET ROLE;
 DO $$ BEGIN
-  IF (SELECT status FROM prospects WHERE id = 'a2810000-0000-4000-8000-000000000001') <> 'PROPOSAL_SENT' THEN
+  IF (SELECT stage FROM prospects WHERE id = 'a2810000-0000-4000-8000-000000000001') <> 'proposal_sent' THEN
     RAISE EXCEPTION 'FAIL: sending didn''t move an early Prospect to PROPOSAL_SENT';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM prospect_activities
                  WHERE prospect_id = 'a2810000-0000-4000-8000-000000000001' AND type = 'status_change'
-                   AND metadata ->> 'from_status' = 'DISCOVERY_CALL' AND metadata ->> 'to_status' = 'PROPOSAL_SENT') THEN
+                   AND metadata ->> 'from_status' = 'discovery_call' AND metadata ->> 'to_status' = 'proposal_sent') THEN
     RAISE EXCEPTION 'FAIL: the Prospect move wasn''t logged';
   END IF;
-  IF (SELECT status FROM prospects WHERE id = 'a2810000-0000-4000-8000-000000000002') <> 'CONTRACT_SENT' THEN
+  IF (SELECT stage FROM prospects WHERE id = 'a2810000-0000-4000-8000-000000000002') <> 'contract_sent' THEN
     RAISE EXCEPTION 'FAIL: sending moved a Prospect that was further along';
   END IF;
   IF (SELECT sent_at FROM proposals WHERE id = 'b2810000-0000-4000-8000-000000000001') IS NULL THEN
@@ -146,8 +146,8 @@ DO $$ BEGIN
 END $$;
 
 -- Atomic: when the Prospect update fails, the Proposal stays unsent.
-INSERT INTO prospects (id, user_id, business_name, status)
-VALUES ('a2810000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'Fragile lead', 'NEW');
+INSERT INTO prospects (id, user_id, business_name, stage)
+VALUES ('a2810000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'Fragile lead', 'new');
 SELECT pg_temp.fixture('b2810000-0000-4000-8000-000000000007', 'DRAFT', NULL, 'a2810000-0000-4000-8000-000000000003');
 CREATE FUNCTION pg_temp.fail_prospect() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'prospect write failed'; END $$;

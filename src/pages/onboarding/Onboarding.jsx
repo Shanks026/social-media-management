@@ -7,6 +7,8 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { CURRENCIES, LOCALES } from '@/lib/domain/workspaceCurrency'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import {
   useCompleteAgencyOnboarding,
   useMarkOnboardingComplete,
@@ -24,7 +26,7 @@ const AGENCY_STEPS = [
   {
     key: 'identity',
     label: 'Identity',
-    description: 'Name, logo & industry',
+    description: 'Name, logo, industry & currency',
     Component: IdentityStep,
   },
   {
@@ -69,7 +71,7 @@ const ERROR_TOAST_ID = 'onboarding-error'
 // Fields validated when leaving each agency step — so an untouched signatory can
 // never block the user on step 1.
 const STEP_FIELDS = [
-  ['agency_name', 'industry', 'logo_url', 'logo_horizontal_url'],
+  ['agency_name', 'industry', 'logo_url', 'logo_horizontal_url', 'currency', 'locale'],
   ['email', 'mobile_number', 'website', 'location', 'address', 'description'],
   ['signatory_name', 'signatory_designation', 'signature_url'],
   ['platforms', 'social_links'],
@@ -81,6 +83,9 @@ const onboardingSchema = z.object({
   // Logos are intentionally optional — branding degrades gracefully everywhere.
   logo_url: z.string().optional(),
   logo_horizontal_url: z.string().optional(),
+  // Workspace currency and Number format (ADR 0013, #297).
+  currency: z.enum(CURRENCIES),
+  locale: z.enum(LOCALES),
   email: z.string().min(1, 'Email is required').email('Invalid email address'),
   mobile_number: z.string().optional(),
   website: z.string().optional(),
@@ -116,6 +121,10 @@ export default function OnboardingPage({
   includeActivation = true,
 }) {
   const { mutateAsync: markOnboardingComplete } = useMarkOnboardingComplete()
+  // Start from the workspace's own currency and locale, so reopening the wizard
+  // from Settings (Reconfigure) keeps the Owner's choice instead of resetting
+  // it to INR / en-IN on finish.
+  const savedMoney = useWorkspaceMoney()
   const [step, setStep] = useState(0)
   const [agencySaved, setAgencySaved] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
@@ -133,6 +142,8 @@ export default function OnboardingPage({
       industry: '',
       logo_url: '',
       logo_horizontal_url: '',
+      currency: savedMoney.currency,
+      locale: savedMoney.locale,
       email: user?.email || '',
       mobile_number: '',
       website: '',
@@ -148,6 +159,14 @@ export default function OnboardingPage({
   })
 
   const selectedPlatforms = form.watch('platforms')
+
+  // The profile can load after the wizard opens; take up the saved values
+  // until the Owner touches the pickers.
+  useEffect(() => {
+    if (form.getFieldState('currency').isDirty || form.getFieldState('locale').isDirty) return
+    form.setValue('currency', savedMoney.currency)
+    form.setValue('locale', savedMoney.locale)
+  }, [savedMoney.currency, savedMoney.locale, form])
 
   // Keep social_links keys in lockstep with the selected platforms, so the
   // schema never demands a handle for a deselected platform (and no stale

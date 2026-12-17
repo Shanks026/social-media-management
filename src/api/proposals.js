@@ -9,6 +9,7 @@ import { useApiMutation, refresh } from '@/api/mutation'
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/api/useSubscription'
 import { resolveWorkspace } from '@/lib/workspace'
+import { toMoney } from '@/lib/domain/workspaceCurrency'
 import { proposalKeys, prospectActivityKeys, prospectKeys } from '@/api/queryKeys'
 
 export { proposalKeys }
@@ -278,8 +279,9 @@ export function useGenerateProposalToken() {
 /**
  * Marks a Proposal sent (first send, or a resend after the Client asked for
  * changes) through mark_proposal_sent (#281). In the same transaction the
- * database moves its linked Prospect to PROPOSAL_SENT when the Prospect is
- * still at an earlier stage, and logs the move. Owner/Admin only.
+ * database moves its linked Prospect to the proposal_sent Stage when it sits
+ * in an open Stage or in changes_requested, and records the move in its
+ * history (#314). Owner/Admin only.
  *
  * @returns {{ prospectId: string|null, advanced: boolean }}
  */
@@ -310,7 +312,11 @@ export async function fetchProposalByToken(token) {
     p_token: token,
   })
   if (error) throw error
-  return data?.[0] ?? null
+  const row = data?.[0]
+  if (!row) return null
+  // The Workspace currency and locale (#298, ADR 0013), for the money formatters.
+  const { currency, locale, ...proposal } = row
+  return { ...proposal, money: toMoney({ currency, locale }) }
 }
 
 export async function markProposalViewed(token) {

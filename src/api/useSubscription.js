@@ -170,6 +170,7 @@ export function useSubscription() {
         reports: sub.reports ?? false,
         campaigns: true,
         chat: sub.chat ?? false,
+        custom_fields: sub.custom_fields ?? false,
         // Stored per Workspace and enforced by the database (#254); null = unlimited.
         campaigns_limit: sub.campaigns_limit ?? null,
         proposals_limit: sub.proposals_limit ?? null,
@@ -214,6 +215,11 @@ export function useSubscription() {
         signatory_name: sub.signatory_name ?? null,
         signatory_designation: sub.signatory_designation ?? null,
         signature_url: sub.signature_url ?? null,
+        // Workspace currency and locale (ADR 0013): NOT NULL columns of
+        // agency_profile, so always set here. useWorkspaceMoney() shows
+        // INR / en-IN only while this query loads.
+        currency: sub.currency ?? null,
+        locale: sub.locale ?? null,
 
         storage_display: {
           usage_value: usageVal,

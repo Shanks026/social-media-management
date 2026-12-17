@@ -264,7 +264,7 @@ export async function updateInvoice({ id, updates }) {
       type: 'INCOME',
       amount: updatedInvoice.total || 0,
       date: new Date().toISOString().split('T')[0],
-      category: updatedInvoice.category || 'Other',
+      category: updatedInvoice.category || 'other_income',
       description: `Payment received — ${updatedInvoice.invoice_number}${updatedInvoice.client?.name ? ` (${updatedInvoice.client.name})` : ''}`,
       status: 'PAID',
     })

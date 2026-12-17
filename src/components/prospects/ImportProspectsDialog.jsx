@@ -2,7 +2,8 @@ import { useState, useRef, useCallback } from 'react'
 import { toast } from 'sonner'
 import { Upload, FileText, Download, AlertCircle, CheckCircle2, X } from 'lucide-react'
 
-import { useImportProspects, PROSPECT_SOURCES } from '@/api/prospects'
+import { useImportProspects } from '@/api/prospects'
+import VocabularyPicker from '@/components/VocabularyPicker'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,13 +13,6 @@ import {
   DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
 // ── CSV Template ──────────────────────────────────────────────────────────────
@@ -360,21 +354,16 @@ export function ImportProspectsDialog({ open, onOpenChange }) {
 
             {/* Source selector */}
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label htmlFor="import-prospect-source" className="text-sm font-medium text-foreground">
                 Where did these leads come from?
               </label>
-              <Select value={source} onValueChange={setSource}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select source" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PROSPECT_SOURCES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <VocabularyPicker
+                id="import-prospect-source"
+                vocabulary="prospect_source"
+                value={source}
+                onValueChange={setSource}
+                placeholder="Select source"
+              />
             </div>
 
             {/* Preview table */}

@@ -12,12 +12,15 @@ import { isNeedsAttention } from '@/lib/domain/clientStatus'
 import { useHeader } from '@/components/misc/header-context'
 import { useSubscription } from '../../api/useSubscription'
 import { usePermissions } from '@/api/usePermissions'
+import { useCustomFieldColumns } from '@/hooks/useCustomFieldColumns'
+import { AddColumnButton } from '@/components/customFields/AddColumnButton'
+import { customFieldTableColumns } from '@/components/customFields/customFieldTableColumns'
 
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { Toolbar } from '@/components/ui/toolbar'
 import { Filters } from '@/components/ui/filters'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
+import { useVocabularies } from '@/api/vocabularies'
 import { cn } from '@/lib/utils'
 import {
   Empty,
@@ -44,7 +47,16 @@ export default function Clients() {
   const { setHeader } = useHeader()
 
   const { data: subscription, isLoading: isSubLoading } = useSubscription()
-  const { canCreateClients } = usePermissions()
+  const { canCreateClients, isAdmin } = usePermissions()
+  // Custom field columns (#323): each person picks their own; Client writes
+  // are Owner/Admin, so they edit values in the cells on a Plan with them.
+  const customColumns = useCustomFieldColumns('client')
+  const canEditCustomFields = isAdmin && !!subscription?.custom_fields
+  const extraColumns = customFieldTableColumns({
+    fields: customColumns.shownFields,
+    recordType: 'client',
+    writable: canEditCustomFields,
+  })
 
   useEffect(() => {
     setHeader({
@@ -90,6 +102,14 @@ export default function Clients() {
     tier !== 'all' ||
     status !== 'ACTIVE'
   const resetFilters = () => setSearchParams(view === 'card' ? { view: 'card' } : {})
+
+  // Filter options: every industry and tier of the workspace, archived ones
+  // too (old Clients still hold them); the Internal client isn't listed here.
+  const { data: vocabularies } = useVocabularies()
+  const filterOptions = (name) =>
+    (vocabularies?.values(name) ?? [])
+      .filter((v) => v.key !== 'internal')
+      .map((v) => ({ value: v.key, label: v.label }))
 
   const { data, isLoading } = useClientsWithPipeline({
     search,
@@ -202,7 +222,7 @@ export default function Clients() {
                 onChange: (v) => updateParams('industry', v),
                 options: [
                   { value: 'all', label: 'All industries' },
-                  ...INDUSTRY_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+                  ...filterOptions('industry'),
                 ],
               },
               {
@@ -213,15 +233,16 @@ export default function Clients() {
                 onChange: (v) => updateParams('tier', v),
                 options: [
                   { value: 'all', label: 'All tiers' },
-                  { value: 'VIP', label: 'VIP' },
-                  { value: 'PRO', label: 'PRO' },
-                  { value: 'BASIC', label: 'Basic' },
-                  { value: 'INTERNAL', label: 'Internal' },
+                  ...filterOptions('client_tier'),
                 ],
               },
             ]}
           />
-          <div className="ml-auto flex items-center overflow-hidden rounded-md border bg-background">
+          <div className="ml-auto flex items-center gap-2">
+          {view === 'table' && (
+            <AddColumnButton recordType="client" columns={customColumns} canDefine={canEditCustomFields} defineLocked={isAdmin && !canEditCustomFields} />
+          )}
+          <div className="flex items-center overflow-hidden rounded-md border bg-background">
             <Button
               variant="ghost"
               size="icon"
@@ -240,6 +261,7 @@ export default function Clients() {
             >
               <LayoutGrid className="size-3.5" />
             </Button>
+          </div>
           </div>
         </Toolbar>
 
@@ -296,7 +318,7 @@ export default function Clients() {
                 ))}
           </div>
         ) : (
-          <ClientsTable clients={sortedClients} isLoading={isLoading} onOpen={handleOpenClient} />
+          <ClientsTable clients={sortedClients} isLoading={isLoading} onOpen={handleOpenClient} extraColumns={extraColumns} />
         )}
       </div>
 

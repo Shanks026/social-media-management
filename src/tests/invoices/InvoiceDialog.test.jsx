@@ -46,7 +46,7 @@ const invoiceRow = (fields) => ({
   client_id: 'client-a',
   issue_date: '2026-07-01',
   due_date: '2026-07-31',
-  category: 'Retainer',
+  category: 'retainer',
   payment_terms: 'Net 30',
   notes: '',
   campaign_id: null,
@@ -54,6 +54,19 @@ const invoiceRow = (fields) => ({
   client: { id: 'client-a', name: 'Acme' },
   ...fields,
 })
+
+// The workspace's income finance categories (#304): invoices store the Key.
+const financeCategory = (key, label, position, anchor = 'income') => ({
+  id: key, vocabulary: 'finance_category', key, label, color: null, anchor, position,
+  is_archived: false, is_system: false, confidential_by_default: false,
+})
+const FINANCE_CATEGORIES = [
+  financeCategory('retainer', 'Retainer', 0),
+  financeCategory('project_fee', 'Project Fee', 1),
+  financeCategory('ad_management', 'Ad Management', 2),
+  financeCategory('other_income', 'Other', 3),
+  financeCategory('other_expense', 'Other', 0, 'expense'),
+]
 const ITEMS = [{ id: 'it-1', description: 'Monthly retainer', quantity: 1, unit_price: 5000 }]
 
 beforeAll(shimRadix)
@@ -64,6 +77,7 @@ beforeEach(() => {
   sb.answer('auth.getUser', { data: { user: { id: 'owner-uid' } }, error: null })
   sb.answer('agency_members', 'select', { data: [{ agency_user_id: 'owner-uid', is_active: true }], error: null })
   sb.answer('clients', 'select', { data: CLIENTS, error: null })
+  sb.answer('vocabulary_values', 'select', { data: FINANCE_CATEGORIES, error: null })
   sb.answer('agency_usage', 'select', { data: { next_invoice_number: 7 }, error: null })
   sb.answer('campaigns', 'select', { data: [{ id: 'camp-1', name: 'Spring launch' }], error: null })
   sb.answer('rpc.create_invoice', { data: { id: 'inv-new' }, error: null })
@@ -122,7 +136,7 @@ describe('InvoiceDialog: create', () => {
     const { p_invoice, p_items } = sb.rpcs('create_invoice')[0].args
     expect(p_invoice).toMatchObject({
       client_id: 'client-a',
-      category: 'Project Fee',
+      category: 'project_fee',
       campaign_id: null,
     })
     expect(p_items).toEqual([
@@ -131,7 +145,7 @@ describe('InvoiceDialog: create', () => {
   })
 
   it('starts the first row from a prefill', async () => {
-    openDialog({ preselectedClientId: 'client-a', prefill: { category: 'Retainer', amount: '900' } })
+    openDialog({ preselectedClientId: 'client-a', prefill: { category: 'retainer', amount: '900' } })
 
     await waitFor(() => expect(screen.getByLabelText('Item 1 description')).toHaveValue('Retainer'))
     expect(screen.getByLabelText('Item 1 unit price')).toHaveValue(900)
@@ -177,11 +191,11 @@ describe('InvoiceDialog: edit', () => {
 
   it('updates the preview when the category changes', async () => {
     editInvoice()
-    await waitFor(() => expect(screen.getByTestId('preview')).toHaveTextContent('Retainer'))
+    await waitFor(() => expect(screen.getByTestId('preview')).toHaveTextContent('retainer'))
 
     await pick('Category', 'Ad Management')
 
-    expect(screen.getByTestId('preview')).toHaveTextContent('Ad Management')
+    expect(screen.getByTestId('preview')).toHaveTextContent('ad_management')
   })
 
   it('locks client and line items once Sent, and saves a category-only change', async () => {
@@ -198,7 +212,7 @@ describe('InvoiceDialog: edit', () => {
     await userEvent.click(saveChanges())
 
     await waitFor(() => expect(updatePayload()).toBeDefined())
-    expect(updatePayload()).toMatchObject({ category: 'Project Fee' })
+    expect(updatePayload()).toMatchObject({ category: 'project_fee' })
     expect(updatePayload()).not.toHaveProperty('client_id')
     expect(sb.writes('invoice_items', 'delete')).toHaveLength(0)
   })

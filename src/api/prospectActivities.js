@@ -5,7 +5,6 @@ import { supabase } from '@/lib/supabase'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
-import { statusLabel as prospectStatusLabel } from '@/lib/domain/prospectStatus'
 import { prospectActivityKeys } from '@/api/queryKeys'
 
 export { prospectActivityKeys }
@@ -21,7 +20,8 @@ export const ACTIVITY_TYPES = [
   { value: 'others',    label: 'Others',    icon: 'Ellipsis' },
 ]
 
-// status_change is system-generated — not in the manual log list
+// status_change entries are written by the database whenever a Prospect's
+// Stage changes (#314) — not in the manual log list
 
 // ─── Read ──────────────────────────────────────────────────────────────────────
 
@@ -92,27 +92,4 @@ export function useDeleteActivity() {
       queryClient.invalidateQueries({ queryKey: prospectActivityKeys.list(prospect_id) })
     },
   })
-}
-
-// ─── Helper used by updateProspect and markProposalSent ───────────────────────
-
-/**
- * Insert a status_change activity entry. Called from inside other mutations
- * (their hooks invalidate prospectActivityKeys), so it has no hook of its own.
- */
-export async function logStatusChange({ prospect_id, from_status, to_status, workspaceUserId }) {
-  const fromLabel = prospectStatusLabel(from_status)
-  const toLabel   = prospectStatusLabel(to_status)
-
-  const { error } = await supabase.from('prospect_activities').insert({
-    prospect_id,
-    user_id:    workspaceUserId,
-    type:       'status_change',
-    body:       `Status changed from ${fromLabel} to ${toLabel}`,
-    occurred_at: new Date().toISOString(),
-    metadata:   { from_status, to_status },
-  })
-
-  // Non-fatal — log but don't throw
-  if (error) console.warn('Failed to log status change activity:', error)
 }

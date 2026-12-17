@@ -9,7 +9,6 @@ import * as client from '@/lib/domain/clientStatus'
 import * as invoice from '@/lib/domain/invoiceStatus'
 import * as transaction from '@/lib/domain/transactionStatus'
 import * as proposal from '@/lib/domain/proposalStatus'
-import * as prospect from '@/lib/domain/prospectStatus'
 import * as campaign from '@/lib/domain/campaignStatus'
 import * as task from '@/lib/domain/taskStatus'
 
@@ -60,10 +59,9 @@ describe('statusTone', () => {
   })
 })
 
-describe('statusTone for proposals, prospects, campaigns and tasks', () => {
+describe('statusTone for proposals, campaigns and tasks', () => {
   const cases = [
     ['proposal', proposal.DISPLAY_STATUSES],
-    ['prospect', prospect.STATUSES],
     ['campaign', campaign.STATUSES],
     ['task', task.STATUSES],
     ['taskPriority', task.PRIORITIES],
@@ -85,6 +83,6 @@ describe('statusTone for proposals, prospects, campaigns and tasks', () => {
   })
 
   it('exposes a hover class for button-style triggers', () => {
-    expect(statusTone('prospect', 'WON').hover).toContain('hover:')
+    expect(statusTone('proposal', 'ACCEPTED').hover).toContain('hover:')
   })
 })

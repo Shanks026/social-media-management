@@ -40,7 +40,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.expect_key(text, text, text) TO authenticated;
 UPDATE agency_plan SET finance_recurring_invoices = true, finance_subscriptions = true
 WHERE user_id = '11111111-1111-4111-8111-111111111111';
 INSERT INTO recurring_invoices (user_id, client_id, amount, category, description, billing_cycle, next_invoice_date, payment_terms)
-VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 1000, 'Retainer', 'Kept', 'MONTHLY', CURRENT_DATE, 'Net 15');
+VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 1000, 'retainer', 'Kept', 'MONTHLY', CURRENT_DATE, 'Net 15');
 INSERT INTO expenses (user_id, name, cost, billing_cycle, next_billing_date)
 VALUES ('11111111-1111-4111-8111-111111111111', 'Kept tool', 20, 'MONTHLY', CURRENT_DATE + 10);
 
@@ -60,7 +60,7 @@ SELECT pg_temp.act_as('22222222-2222-4222-8222-222222222222');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.expect_key(
   $q$INSERT INTO recurring_invoices (user_id, client_id, amount, category, description, billing_cycle, next_invoice_date, payment_terms)
-     VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 500, 'Retainer', 'New', 'MONTHLY', CURRENT_DATE, 'Net 15')$q$,
+     VALUES ('11111111-1111-4111-8111-111111111111', 'c1111111-1111-4111-8111-111111111111', 500, 'retainer', 'New', 'MONTHLY', CURRENT_DATE, 'Net 15')$q$,
   'plan_feature:finance_recurring_invoices', 'a Recurring invoice was created without the feature');
 SELECT pg_temp.expect_key(
   $q$UPDATE recurring_invoices SET amount = 1 WHERE description = 'Kept'$q$,

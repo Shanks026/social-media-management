@@ -1,3 +1,4 @@
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -43,17 +44,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { ClientLogo } from '@/components/ClientLogo'
-
-const EXPENSE_CATEGORIES = [
-  'Software Subscription',
-  'Content Creation',
-  'Advertising',
-  'Freelancer / Contractor',
-  'Hosting & Server',
-  'Office & Supplies',
-  'Travel',
-  'Other',
-]
+import VocabularyPicker from '@/components/VocabularyPicker'
 
 const expenseSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -75,6 +66,7 @@ export function AddSubscriptionDialog({
   editingData = null,
   defaultClientId = null,
 }) {
+  const { symbol } = useWorkspaceMoney()
   const { mutate: createExpense, isPending: isCreating } = useCreateExpense()
   const { mutate: updateExpense, isPending: isUpdating } = useUpdateExpense()
 
@@ -196,7 +188,7 @@ export function AddSubscriptionDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Cost (₹) <span className="text-destructive">*</span>
+                      Cost ({symbol}) <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input type="number" {...field} />
@@ -216,20 +208,17 @@ export function AddSubscriptionDialog({
                     <FormLabel>
                       Category <span className="text-destructive">*</span>
                     </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select category" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {EXPENSE_CATEGORIES.map((cat) => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <VocabularyPicker
+                        vocabulary="finance_category"
+                        anchor="expense"
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select category"
+                        aria-label="Category"
+                      />
+                    </FormControl>
+                    <FormMessage />
                   </FormItem>
                 )}
               />

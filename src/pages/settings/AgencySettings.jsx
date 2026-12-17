@@ -7,6 +7,7 @@ import { format } from 'date-fns'
 
 // API
 import { useInternalClient } from '@/api/clients'
+import { useVocabularies } from '@/api/vocabularies'
 import {
   useActivateInternalWorkspace,
   useSaveAgencyLogo,
@@ -48,18 +49,14 @@ import {
 } from 'lucide-react'
 
 import { platformById, platformLogo } from '@/lib/domain/platforms'
-import { INDUSTRY_OPTIONS } from '@/lib/industries'
-
-// The database stores the short industry value; show its label.
-const industryLabel = (value) =>
-  value ? INDUSTRY_OPTIONS.find((o) => o.value === value)?.label ?? value : 'Internal'
 import HorizontalLogoCropDialog from '@/components/HorizontalLogoCropDialog'
+import WorkspaceMoneySettings from './WorkspaceMoneySettings'
 
 /**
  * Settings window → Agency. The window passes the shell's agency row and its
  * refresher (`agencySettings`, `refreshAgency`), since it sits outside the
  * route outlet. Three states: the Internal workspace exists (logos, details,
- * platforms); the brand is set but the workspace isn't created; nothing yet.
+ * currency, platforms); the brand is set but the workspace isn't created; nothing yet.
  */
 export default function AgencySettings({ agencySettings, refreshAgency }) {
   const { user } = useAuth()
@@ -94,6 +91,9 @@ export default function AgencySettings({ agencySettings, refreshAgency }) {
   const [isCropOpen, setIsCropOpen] = useState(false) // controls crop dialog visibility
 
   const { data: internalClient, isLoading: isClientLoading } = useInternalClient()
+  const { data: vocabularies } = useVocabularies()
+  // Records store the industry's Key; show its Label.
+  const industryLabel = (key) => vocabularies?.label('industry', key) || key || 'Internal'
 
   // ── Handlers ──
 
@@ -359,6 +359,8 @@ export default function AgencySettings({ agencySettings, refreshAgency }) {
           </SettingsCard>
         </SettingsGroup>
 
+        <WorkspaceMoneySettings />
+
         <PlatformsGroup platforms={internalClient.platforms || []} />
       </div>
     )
@@ -432,6 +434,8 @@ export default function AgencySettings({ agencySettings, refreshAgency }) {
               <ContactRows record={agencySettings} />
             </SettingsCard>
           </SettingsGroup>
+
+          <WorkspaceMoneySettings />
 
           <PlatformsGroup platforms={agencySettings.platforms || []} />
         </div>

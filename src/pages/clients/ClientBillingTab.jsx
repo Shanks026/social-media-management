@@ -1,4 +1,5 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
+import { useVocabularyLabel } from '@/api/vocabularies'
 import { useState, useMemo } from 'react'
 import { format } from 'date-fns'
 import {
@@ -59,6 +60,8 @@ const STATUS_OPTIONS = [
 ]
 
 export function ClientBillingTab({ clientId, client }) {
+  const { formatCurrency, money } = useWorkspaceMoney()
+  const categoryLabel = useVocabularyLabel('finance_category')
   const [activeTab, setActiveTab] = useState('one-off')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editInvoiceId, setEditInvoiceId] = useState(null)
@@ -145,7 +148,7 @@ export function ClientBillingTab({ clientId, client }) {
   const handleDownloadPDF = async (invoice) => {
     try {
       const fullInvoice = { ...invoice, items: await fetchInvoiceItems(invoice.id) }
-      await downloadInvoicePDF(fullInvoice, subscription || {})
+      await downloadInvoicePDF(fullInvoice, subscription || {}, money)
       toast.success('Invoice PDF downloaded')
     } catch (err) {
       console.error('PDF generation error:', err)
@@ -271,7 +274,7 @@ export function ClientBillingTab({ clientId, client }) {
       width: '25%',
       
       
-      render: (inv) => inv.description || inv.category,
+      render: (inv) => inv.description || categoryLabel(inv.category),
     },
     {
       header: 'Amount',
@@ -396,9 +399,9 @@ export function ClientBillingTab({ clientId, client }) {
     return activeInvoices.filter(
       (inv) =>
         inv.description?.toLowerCase().includes(lower) ||
-        inv.category?.toLowerCase().includes(lower),
+        categoryLabel(inv.category).toLowerCase().includes(lower),
     )
-  }, [recurringInvoices, searchTerm])
+  }, [recurringInvoices, searchTerm, categoryLabel])
 
   return (
     <Tabs

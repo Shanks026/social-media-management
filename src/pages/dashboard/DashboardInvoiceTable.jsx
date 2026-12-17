@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/format'
+import { useWorkspaceMoney } from '@/api/useWorkspaceMoney'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import { Building2, FileText, ArrowUpRight } from 'lucide-react'
@@ -15,6 +15,7 @@ import { ClientLogo } from '@/components/ClientLogo'
 
 export default function DashboardInvoiceTable() {
   const navigate = useNavigate()
+  const { formatCurrency } = useWorkspaceMoney()
   const { data: invoices = [], isLoading: isLoadingInvoices } = useInvoices()
 
   // Invoices arrive with their client joined (useInvoices).
