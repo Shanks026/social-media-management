@@ -5,8 +5,6 @@ import { asReadableError } from '@/api/refusal'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { resolveWorkspace } from '@/lib/workspace'
-import { getUrgencyStatus } from '@/lib/client-helpers'
-import { isNeedsAttention } from '@/lib/domain/clientStatus'
 import { useApiMutation } from '@/api/mutation'
 import { clientKeys, subscriptionKeys, postKeys, campaignKeys } from '@/api/queryKeys'
 
@@ -43,28 +41,6 @@ const getPathFromUrl = (url) => {
   // Pattern: .../public/post-media/FOLDER/FILE
   const bucketSegment = '/public/post-media/'
   return url.includes(bucketSegment) ? url.split(bucketSegment)[1] : null
-}
-
-/**
- * Returns clients whose next_post_at is overdue or urgent (< 24h).
- * Shares the same query cache as useClientPipeline (ClientHealthGrid).
- */
-export function useUrgentClients() {
-  const { workspaceUserId } = useAuth()
-  return useQuery({
-    queryKey: clientKeys.pipeline(workspaceUserId),
-    queryFn: () => fetchClients(),
-    enabled: !!workspaceUserId,
-    staleTime: 30000,
-    select: (data) =>
-      (data?.clients ?? [])
-        .filter((c) => !c.is_internal)
-        .filter((c) => {
-          const urgency = getUrgencyStatus(c.pipeline?.next_post_at)
-          return isNeedsAttention(urgency?.key)
-        })
-        .map((c) => ({ id: c.id, name: c.name, logo_url: c.logo_url, next_post_at: c.pipeline.next_post_at })),
-  })
 }
 
 /**

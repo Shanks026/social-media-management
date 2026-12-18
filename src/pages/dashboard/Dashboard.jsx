@@ -1,133 +1,70 @@
-import { formatDate } from '@/lib/format'
 import { useEffect } from 'react'
-import { AlertTriangle } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { format } from 'date-fns'
 import { useHeader } from '@/components/misc/header-context'
-import { useSubscription } from '@/api/useSubscription'
-import { usePermissions } from '@/api/usePermissions'
-import DashboardWelcomeMessage from './DashboardWelcomeMessage'
-import AgencyHealthBar from './AgencyHealthBar'
-import DashboardMeetingsNotes from './DashboardMeetingsNotes'
-import ContentPipelineBar from './ContentPipelineBar'
-import WeekTimeline from '@/components/WeekTimeline'
-import DashboardSocialMediaUsage from './DashboardSocialMediaUsage'
-import LifetimeRevenue from './LifetimeRevenue'
-import FinancialSnapshot from './FinancialSnapshot'
-import DashboardInvoiceTable from './DashboardInvoiceTable'
-import ClientHealthGrid from './ClientHealthGrid'
+import { PageHeader } from '@/components/ui/page-header'
 import SetupChecklistCard from '@/components/onboarding/SetupChecklistCard'
-import { useSettingsWindow } from '@/hooks/useSettingsWindow'
+import { useAuth } from '@/context/AuthContext'
+import { usePermissions } from '@/api/usePermissions'
+import { useSubscription } from '@/api/useSubscription'
+import { AdminStats, MemberStats } from './DashboardStats'
+import { AdminAttention, MemberAttention } from './NeedsAttention'
+import ClientsTable from './ClientsTable'
+import MoneyChart from './MoneyChart'
+import MyDeliverables from './MyDeliverables'
+import PlanNotice from './PlanNotice'
+import ThisWeek from './ThisWeek'
+import UnpaidInvoices from './UnpaidInvoices'
 
-function TrialExpiryBanner({ phase, daysRemaining, endsAt }) {
-  const { open: openSettings } = useSettingsWindow()
-  const endDateStr = endsAt ? formatDate(endsAt) : null
-
-  let message
-  if (phase === 'grace') {
-    message = `Your trial expired${endDateStr ? ` on ${endDateStr}` : ''}. Upgrade today to keep everything running smoothly before your account is locked.`
-  } else if (daysRemaining === 0) {
-    message = `Your trial expires today${endDateStr ? ` (${endDateStr})` : ''}. Upgrade now to keep full access.`
-  } else {
-    message = `Your trial expires tomorrow${endDateStr ? ` (${endDateStr})` : ''}. Upgrade now to keep full access.`
-  }
-
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-destructive/40 bg-destructive/8 px-4 py-3 text-destructive">
-      <div className="flex items-center gap-3">
-        <AlertTriangle className="h-4 w-4 shrink-0" />
-        <p className="text-sm font-medium">{message}</p>
-      </div>
-      <Button variant="destructive" size="sm" onClick={() => openSettings('billing', { upgrade: 'true' })} className="shrink-0">
-        Upgrade Now
-      </Button>
-    </div>
-  )
+function greeting(hour) {
+  if (hour < 12) return 'Good morning'
+  return hour < 17 ? 'Good afternoon' : 'Good evening'
 }
 
-function SubExpiryBanner({ phase, daysRemaining, endsAt, planName }) {
-  const { open: openSettings } = useSettingsWindow()
-  const endDateStr = endsAt ? formatDate(endsAt) : null
-  const plan = planName ? planName.charAt(0).toUpperCase() + planName.slice(1) : 'Your'
-
-  let message
-  if (phase === 'grace') {
-    message = `Your ${plan} subscription expired${endDateStr ? ` on ${endDateStr}` : ''}. Renew today to restore full access before your account is locked.`
-  } else if (daysRemaining === 0) {
-    message = `Your ${plan} subscription expires today. Renew now to keep uninterrupted access.`
-  } else {
-    message = `Your ${plan} subscription expires tomorrow. Renew now to keep uninterrupted access.`
-  }
-
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-destructive/40 bg-destructive/8 px-4 py-3 text-destructive">
-      <div className="flex items-center gap-3">
-        <AlertTriangle className="h-4 w-4 shrink-0" />
-        <p className="text-sm font-medium">{message}</p>
-      </div>
-      <Button variant="destructive" size="sm" onClick={() => openSettings('billing', { upgrade: 'true' })} className="shrink-0">
-        Renew Now
-      </Button>
-    </div>
-  )
-}
-
+/**
+ * What needs the person today, then how the agency is doing. Owner and Admin
+ * see the whole workspace with its money; a Member sees their own work (they
+ * can't read finance, proposals or prospects). Plan warnings are the Owner's.
+ */
 export default function Dashboard() {
   const { setHeader } = useHeader()
+  const { user } = useAuth()
   const { data: sub } = useSubscription()
-  const { finance } = usePermissions()
+  const { isAdmin, canBilling } = usePermissions()
 
   useEffect(() => {
     setHeader({ breadcrumbs: [{ label: 'Dashboard' }], actions: null })
   }, [setHeader])
 
-  const showTrialBanner = sub?.trial_phase === 'critical' || sub?.trial_phase === 'grace'
-  const showSubBanner = !sub?.is_trial && (sub?.sub_phase === 'critical' || sub?.sub_phase === 'grace')
+  const now = new Date()
+  const hello = greeting(now.getHours())
+  const firstName = user?.user_metadata?.full_name?.split(' ')[0]
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-6 pb-20 max-w-[1400px] mx-auto flex flex-col gap-4 animate-in fade-in duration-500">
-      {/* Row 1: Welcome Message */}
-      <DashboardWelcomeMessage />
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 pt-6 pb-20 sm:px-6 lg:px-8">
+      <PageHeader title={firstName ? `${hello}, ${firstName}` : hello}>
+        <p className="text-[13px] text-muted-foreground">{format(now, 'EEEE, d MMMM')}</p>
+      </PageHeader>
 
-      {/* Outstanding onboarding steps — renders nothing once they're done or
-          dismissed, and never appears for established workspaces. */}
+      {canBilling && <PlanNotice sub={sub} />}
+
+      {/* Outstanding onboarding steps: nothing once they're done or dismissed. */}
       <SetupChecklistCard />
 
-      {/* Trial expiry banner (critical + grace phases) */}
-      {showTrialBanner && (
-        <TrialExpiryBanner phase={sub.trial_phase} daysRemaining={sub.trial_days_remaining} endsAt={sub.trial_ends_at} />
-      )}
+      {isAdmin ? <AdminStats /> : <MemberStats />}
 
-      {/* Subscription expiry banner (critical + grace phases) */}
-      {showSubBanner && (
-        <SubExpiryBanner phase={sub.sub_phase} daysRemaining={sub.sub_days_remaining} endsAt={sub.subscription_ends_at} planName={sub.plan_name} />
-      )}
-
-      {/* Row 2: KPI cards — hidden for members */}
-      {finance && <AgencyHealthBar />}
-
-      {/* Row 3: Meetings/Notes + Pipeline + Scheduled Posts */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
-        <DashboardMeetingsNotes />
-        <ContentPipelineBar />
-        <WeekTimeline />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {isAdmin ? <AdminAttention className="lg:col-span-2" /> : <MemberAttention className="lg:col-span-2" />}
+        <ThisWeek />
       </div>
 
-      {/* Row 4: Finance + Social Media (finance widgets hidden for members) */}
-      {finance ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
-          <FinancialSnapshot />
-          <LifetimeRevenue />
-          <DashboardSocialMediaUsage />
+      {isAdmin ? <ClientsTable /> : <MyDeliverables />}
+
+      {isAdmin && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <MoneyChart className="lg:col-span-2" />
+          <UnpaidInvoices />
         </div>
-      ) : (
-        <DashboardSocialMediaUsage />
       )}
-
-      {/* Row 5: Recent invoices table (finance only) */}
-      {finance && <DashboardInvoiceTable />}
-
-      {/* Row 6: Client content health grid */}
-      <ClientHealthGrid />
     </div>
   )
 }

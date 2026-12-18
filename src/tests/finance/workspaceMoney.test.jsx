@@ -32,7 +32,7 @@ vi.mock('@/api/invoices', () => ({
 }))
 
 import { __stub as sb } from '@/lib/supabase'
-import DashboardInvoiceTable from '@/pages/dashboard/DashboardInvoiceTable'
+import UnpaidInvoices from '@/pages/dashboard/UnpaidInvoices'
 
 const norm = (s) => s.replace(/\s/g, ' ')
 
@@ -46,7 +46,7 @@ function answerAgency(profile) {
 
 function renderScreen() {
   const Wrapper = createWrapper()
-  render(<Wrapper><MemoryRouter><DashboardInvoiceTable /></MemoryRouter></Wrapper>)
+  render(<Wrapper><MemoryRouter><UnpaidInvoices /></MemoryRouter></Wrapper>)
 }
 
 describe('useWorkspaceMoney() on a money screen', () => {

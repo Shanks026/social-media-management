@@ -1,138 +1,43 @@
-import { formatDate, initials } from '@/lib/format'
+import { initials } from '@/lib/format'
 import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
 import { useHeader } from './header-context'
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { useSubscription } from '@/api/useSubscription'
-import { useNavigate } from 'react-router-dom'
-import { cn } from '@/lib/utils'
-import { useUrgentClients } from '@/api/clients'
+import { usePermissions } from '@/api/usePermissions'
+import { Badge } from '@/components/ui/badge'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { DevRoleSwitcher } from './DevRoleSwitcher'
 import { useSettingsWindow } from '@/hooks/useSettingsWindow'
 
-function TrialStatusPill({ phase, daysRemaining, endsAt }) {
+/**
+ * The Owner's plan reminder: one small badge that opens Usage & billing. Shown
+ * through a trial and when a paid Plan is about to end; red once it is urgent.
+ */
+function PlanBadge({ sub }) {
   const { open: openSettings } = useSettingsWindow()
 
-  const colorClass = {
-    active:   'bg-muted text-muted-foreground hover:bg-muted/80',
-    warning:  'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:hover:bg-amber-900',
-    critical: 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-950 dark:text-red-400 dark:hover:bg-red-900',
-    grace:    'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-950 dark:text-red-400 dark:hover:bg-red-900',
-  }[phase] ?? 'bg-muted text-muted-foreground'
+  const onTrial = !!sub.trial_phase
+  const phase = onTrial ? sub.trial_phase : sub.sub_phase
+  if (!phase || (!onTrial && (sub.is_trial || phase === 'active'))) return null
 
-  const endDateStr = endsAt ? formatDate(endsAt) : null
-
-  let desktopText
-  let mobileText
-  if (phase === 'grace') {
-    desktopText = 'Trial expired · Grace Period'
-    mobileText = 'Trial exp.'
-  } else if (phase === 'critical' && daysRemaining === 0) {
-    desktopText = 'Trial · expires today'
-    mobileText = 'Exp. today'
-  } else if (phase === 'critical' && daysRemaining === 1) {
-    desktopText = 'Trial · expires tomorrow'
-    mobileText = 'Exp. tmrw'
-  } else {
-    desktopText = `Trial · ${daysRemaining} day${daysRemaining !== 1 ? 's' : ''} left`
-    mobileText = `${daysRemaining}d left`
-  }
+  const name = onTrial ? 'Trial' : 'Plan'
+  const days = onTrial ? sub.trial_days_remaining : sub.sub_days_remaining
+  const text =
+    phase === 'grace'
+      ? `${name} expired`
+      : days === 0
+        ? `${name} ends today`
+        : `${name}, ${days} day${days === 1 ? '' : 's'} left`
+  const tone = phase === 'critical' || phase === 'grace' ? 'red' : phase === 'warning' ? 'amber' : undefined
 
   return (
     <button
+      type="button"
       onClick={() => openSettings('billing')}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer border-0 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        colorClass,
-      )}
+      className="flex cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="hidden sm:inline">{desktopText}</span>
-      <span className="sm:hidden">{mobileText}</span>
-      {endDateStr && (
-        <span className="hidden sm:inline opacity-60">· {endDateStr}</span>
-      )}
+      <Badge tone={tone}>{text}</Badge>
     </button>
-  )
-}
-
-function SubStatusPill({ phase, daysRemaining, endsAt }) {
-  const { open: openSettings } = useSettingsWindow()
-
-  const colorClass = {
-    warning:  'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:hover:bg-amber-900',
-    critical: 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-950 dark:text-red-400 dark:hover:bg-red-900',
-    grace:    'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-950 dark:text-red-400 dark:hover:bg-red-900',
-  }[phase] ?? 'bg-muted text-muted-foreground'
-
-  const endDateStr = endsAt ? formatDate(endsAt) : null
-
-  let desktopText
-  let mobileText
-  if (phase === 'grace') {
-    desktopText = 'Subscription expired · Grace Period'
-    mobileText = 'Sub exp.'
-  } else if (phase === 'critical' && daysRemaining === 0) {
-    desktopText = 'Subscription · expires today'
-    mobileText = 'Exp. today'
-  } else if (phase === 'critical' && daysRemaining === 1) {
-    desktopText = 'Subscription · expires tomorrow'
-    mobileText = 'Exp. tmrw'
-  } else {
-    desktopText = `Renews in ${daysRemaining} day${daysRemaining !== 1 ? 's' : ''}`
-    mobileText = `${daysRemaining}d left`
-  }
-
-  return (
-    <button
-      onClick={() => openSettings('billing')}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer border-0 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        colorClass,
-      )}
-    >
-      <span className="hidden sm:inline">{desktopText}</span>
-      <span className="sm:hidden">{mobileText}</span>
-      {endDateStr && phase !== 'grace' && (
-        <span className="hidden sm:inline opacity-60">· {endDateStr}</span>
-      )}
-    </button>
-  )
-}
-
-function UrgencyAlertIndicator() {
-  const navigate = useNavigate()
-  const { data: urgentClients = [] } = useUrgentClients()
-
-  if (urgentClients.length === 0) return null
-
-  const overdueCount = urgentClients.filter((c) => {
-    const diff = (new Date(c.next_post_at) - new Date()) / (1000 * 60 * 60)
-    return diff < 0
-  }).length
-  const urgentCount = urgentClients.length - overdueCount
-
-  const parts = []
-  if (urgentCount > 0) parts.push(`${urgentCount} urgent`)
-  if (overdueCount > 0) parts.push(`${overdueCount} overdue`)
-  const summary = parts.join(' and ')
-
-  return (
-    <div className="flex items-center gap-2 text-destructive me-2">
-      {/* Pulsating dot */}
-      <span className="relative flex size-2 shrink-0">
-        <span className="animate-ping absolute inline-flex size-full rounded-full bg-rose-500 opacity-75" />
-        <span className="relative inline-flex rounded-full size-2 bg-destructive" />
-      </span>
-      {/* Sentence — hidden on small screens */}
-      <p className="hidden lg:block text-sm font-medium whitespace-nowrap">
-        You have {summary} deliverable{urgentClients.length !== 1 ? 's' : ''}.{' '}
-        <button
-          onClick={() => navigate('/clients')}
-          className="underline underline-offset-2 font-semibold hover:opacity-70 transition-opacity cursor-pointer"
-        >
-          Take action
-        </button>
-      </p>
-    </div>
   )
 }
 
@@ -143,6 +48,7 @@ export function AppHeader({ agencySettings }) {
   const { header } = useHeader()
   const { state: sidebarState } = useSidebar()
   const { data: sub } = useSubscription()
+  const { canBilling } = usePermissions()
 
   const name =
     agencySettings?.name ||
@@ -218,14 +124,9 @@ export function AppHeader({ agencySettings }) {
 
       {/* --- RIGHT ACTIONS SECTION --- */}
       <div className="ml-auto flex items-center gap-2">
-        {sub?.trial_phase && (
-          <TrialStatusPill phase={sub.trial_phase} daysRemaining={sub.trial_days_remaining} endsAt={sub.trial_ends_at} />
-        )}
-        {!sub?.is_trial && sub?.sub_phase && sub.sub_phase !== 'active' && (
-          <SubStatusPill phase={sub.sub_phase} daysRemaining={sub.sub_days_remaining} endsAt={sub.subscription_ends_at} />
-        )}
+        <DevRoleSwitcher />
+        {canBilling && sub && <PlanBadge sub={sub} />}
         {header.actions}
-        <UrgencyAlertIndicator />
         <NotificationBell />
 
         {/* --- MOBILE SIDEBAR TRIGGER --- */}

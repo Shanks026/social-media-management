@@ -114,6 +114,17 @@ export function displayStatus(version) {
   return PARTIALLY_PUBLISHED
 }
 
+// Nothing is left to do on these.
+const FINISHED_STATUSES = ['PUBLISHED', 'DELIVERED', 'ARCHIVED']
+
+/** Whether work remains on a Version (by display status). */
+export const isUnfinished = (version) => !FINISHED_STATUSES.includes(displayStatus(version))
+
+/** Whether a Version is past its target date with work remaining. */
+export function isLate(version, now = new Date()) {
+  return !!version?.target_date && new Date(version.target_date) < now && isUnfinished(version)
+}
+
 /**
  * Client-facing breakdown of a { status: count } object: counts that share a
  * client label (internal review stages all read "In Progress") are summed.

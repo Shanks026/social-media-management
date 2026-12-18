@@ -61,25 +61,6 @@ export function useExpenses(filters = {}, options = {}) {
   })
 }
 
-export function useBurnRate() {
-  const { workspaceUserId } = useAuth()
-
-  return useQuery({
-    queryKey: expenseKeys.burnRate(workspaceUserId),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('view_monthly_burn_rate')
-        .select('total_monthly_burn')
-        .eq('user_id', workspaceUserId)
-        .maybeSingle()
-
-      if (error) throw error
-      return data?.total_monthly_burn || 0
-    },
-    enabled: !!workspaceUserId,
-  })
-}
-
 // ─── Mutations ────────────────────────────────────────────────────────────────
 
 // The form sends 'myself' / '' for "the agency itself".

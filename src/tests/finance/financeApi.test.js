@@ -38,8 +38,6 @@ describe('finance key factories', () => {
     expect(invoiceKeys.list('ws-1')).not.toEqual(invoiceKeys.list('ws-2'))
     expect(invoiceKeys.nextNumber('ws-1')[0]).toBe('invoices')
     expect(recurringInvoiceKeys.list('ws-1')[2]).toBe('ws-1')
-    expect(expenseKeys.burnRate('ws-1')).toEqual(['expenses', 'burn-rate', 'ws-1'])
-    expect(transactionKeys.overview('ws-1')).toEqual(['transactions', 'overview', 'ws-1'])
     // campaign transactions sit under the transactions root, so every money
     // change refreshes them
     expect(transactionKeys.byCampaign('c1').slice(0, 1)).toEqual(transactionKeys.all)

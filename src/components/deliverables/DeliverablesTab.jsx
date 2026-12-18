@@ -1,7 +1,7 @@
 import { PlatformIcon } from '@/components/PlatformIcon'
 import { ENABLED_PLATFORMS } from '@/lib/domain/platforms'
 import { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import {
   Plus,
@@ -46,7 +46,7 @@ import { CustomTable } from '@/components/CustomTable'
 import { CalendarPostCard } from '@/pages/calendar/CalendarPostCard'
 import DraftPostForm from '@/pages/posts/DraftPostForm'
 import StatusBadge from '@/components/StatusBadge'
-import { statusLabel, displayStatus, filterStatuses } from '@/lib/domain/deliverableStatus'
+import { statusLabel, displayStatus, filterStatuses, isLate } from '@/lib/domain/deliverableStatus'
 import { useGlobalPosts, usePostCounts } from '@/api/useGlobalPosts'
 import { useClients } from '@/api/clients'
 import { useCampaigns } from '@/api/campaigns'
@@ -117,6 +117,9 @@ export function DeliverablesTab({ clientId = null }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const scoped = !!clientId
+  // A link can open the list already filtered: ?status=, ?health=, ?mine=1
+  // (the dashboard's numbers do). Read once; the controls own it afterwards.
+  const [linked] = useSearchParams()
 
   // View mode
   const [viewMode, setViewMode] = useState('card') // 'card' | 'table'
@@ -127,14 +130,14 @@ export function DeliverablesTab({ clientId = null }) {
   // Filter states
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [statusTab, setStatusTab] = useState('ALL')
+  const [statusTab, setStatusTab] = useState(() => linked.get('status') ?? 'ALL')
   const [selectedClient, setSelectedClient] = useState('all')
   const [platform, setPlatform] = useState('all')
   const [dateRange, setDateRange] = useState({ from: undefined, to: undefined })
   const [selectedCampaign, setSelectedCampaign] = useState('all')
   const [selectedType, setSelectedType] = useState('all')
-  const [healthFilter, setHealthFilter] = useState('all')
-  const [myWorkOnly, setMyWorkOnly] = useState(false)
+  const [healthFilter, setHealthFilter] = useState(() => linked.get('health') ?? 'all')
+  const [myWorkOnly, setMyWorkOnly] = useState(() => linked.get('mine') === '1')
   const [sortBy, setSortBy] = useState('newest')
 
   // Debounce search
@@ -185,7 +188,7 @@ export function DeliverablesTab({ clientId = null }) {
 
   // Health counts derived from the current fetched posts (respects all other filters)
   const healthCounts = useMemo(() => {
-    const c = { all: posts.length, urgent: 0, upcoming: 0, idle: 0 }
+    const c = { all: posts.length, late: posts.filter((p) => isLate(p)).length, urgent: 0, upcoming: 0, idle: 0 }
     posts.forEach((p) => {
       c[getPostHealth(p)]++
     })
@@ -195,7 +198,9 @@ export function DeliverablesTab({ clientId = null }) {
   // Apply health + myWork filters client-side on top of server-side filters
   const filteredPosts = useMemo(() => {
     let result = posts
-    if (healthFilter !== 'all') result = result.filter((p) => getPostHealth(p) === healthFilter)
+    // Late is part of Urgent: past its date, not only due within a day.
+    if (healthFilter === 'late') result = result.filter((p) => isLate(p))
+    else if (healthFilter !== 'all') result = result.filter((p) => getPostHealth(p) === healthFilter)
     if (myWorkOnly) result = result.filter((p) => p.created_by === user?.id)
     const sort = SORTS.find((x) => x.value === sortBy) ?? SORTS[0]
     return [...result].sort(sort.compare)
@@ -388,6 +393,7 @@ export function DeliverablesTab({ clientId = null }) {
       onChange: setHealthFilter,
       options: [
         { value: 'all', label: `All health (${healthCounts.all})` },
+        { value: 'late', label: `Late (${healthCounts.late})` },
         { value: 'urgent', label: `Urgent (${healthCounts.urgent})` },
         { value: 'upcoming', label: `Upcoming (${healthCounts.upcoming})` },
         { value: 'idle', label: `Idle (${healthCounts.idle})` },

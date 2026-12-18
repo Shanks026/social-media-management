@@ -55,32 +55,6 @@ export function useTransactions(filters = {}, options = {}) {
   })
 }
 
-export function useFinanceOverview() {
-  const { workspaceUserId } = useAuth()
-
-  return useQuery({
-    queryKey: transactionKeys.overview(workspaceUserId),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('view_finance_overview')
-        .select('*')
-        .eq('user_id', workspaceUserId)
-        .maybeSingle()
-
-      if (error) throw error
-
-      return (
-        data || {
-          total_income: 0,
-          total_one_off_expenses: 0,
-          monthly_recurring_burn: 0,
-        }
-      )
-    },
-    enabled: !!workspaceUserId,
-  })
-}
-
 export function useCampaignTransactions(campaignId) {
   return useQuery({
     queryKey: transactionKeys.byCampaign(campaignId),

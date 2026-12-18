@@ -112,14 +112,12 @@ export const recurringInvoiceKeys = {
 export const transactionKeys = {
   all: ['transactions'],
   list: (workspaceId, filters = {}) => ['transactions', 'list', workspaceId, { ...filters }],
-  overview: (workspaceId) => ['transactions', 'overview', workspaceId],
   byCampaign: (campaignId) => ['transactions', 'campaign', campaignId],
 }
 
 export const expenseKeys = {
   all: ['expenses'],
   list: (workspaceId, filters = {}) => ['expenses', 'list', workspaceId, { ...filters }],
-  burnRate: (workspaceId) => ['expenses', 'burn-rate', workspaceId],
 }
 
 // ─── Sales ────────────────────────────────────────────────────────────────────
