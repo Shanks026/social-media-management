@@ -1,11 +1,12 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { TOOLBAR_CONTROL } from '@/components/ui/toolbar'
+import StatusIcon from '@/components/StatusIcon'
 import { statusTone, toneClasses } from '@/lib/statusTone'
 import { cn } from '@/lib/utils'
 
 /**
  * The status filter in a page toolbar: a Select whose options each carry the
- * status colour as a small dot before the label and the count at the far
+ * status's StatusIcon (or a dot) before the label and the count at the far
  * right. Colours come from `statusTone(entity, key)`, labels from the caller
  * (the entity's domain module), never from here.
  *
@@ -30,12 +31,17 @@ export function StatusSelect({
   ]
   const current = options.find((o) => o.key === value) ?? options[0]
 
-  const dot = (o) => (
-    <span
-      aria-hidden
-      className={cn('size-2 shrink-0 rounded-full', o.all ? 'bg-muted-foreground/40' : (o.tone ? toneClasses(o.tone)?.dot : statusTone(entity, o.key).dot))}
-    />
-  )
+  // A status the entity knows shows its StatusIcon; "all" and workspace-defined
+  // values (a `tone`, such as Prospect stages) show a dot.
+  const dot = (o) =>
+    !o.all && !o.tone && statusTone(entity, o.key).ring ? (
+      <StatusIcon entity={entity} status={o.key} />
+    ) : (
+      <span
+        aria-hidden
+        className={cn('size-2 shrink-0 rounded-full', o.all ? 'bg-muted-foreground/40' : (o.tone ? toneClasses(o.tone)?.dot : statusTone(entity, o.key).dot))}
+      />
+    )
 
   return (
     <Select value={value} onValueChange={onValueChange}>

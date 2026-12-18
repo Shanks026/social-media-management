@@ -1,37 +1,42 @@
 import { cn } from '@/lib/utils'
 
-// Task priority as a small circle glyph, so severity reads at a glance
-// without looking like a checkbox: Low, Normal and High are a ring with its
-// left half filled, in green, slate and amber; Urgent is a filled red circle
-// with an exclamation mark.
-const TONE = {
-  LOW: { ring: 'border-emerald-500', fill: 'bg-emerald-500' },
-  NORMAL: { ring: 'border-slate-400 dark:border-slate-500', fill: 'bg-slate-400 dark:bg-slate-500' },
-  HIGH: { ring: 'border-amber-500', fill: 'bg-amber-500' },
-}
+// Task priority as signal bars, Linear style, so it never reads as a status
+// (statuses are rings, StatusIcon): Low, Normal and High fill one, two and
+// three rising bars in the text colour over faint empty ones; Urgent is a
+// filled red square with an exclamation mark, the only colour.
+const FILLED = { LOW: 1, NORMAL: 2, HIGH: 3 }
+const BARS = [
+  { x: 2, y: 10, h: 4 },
+  { x: 6.25, y: 6.5, h: 7.5 },
+  { x: 10.5, y: 3, h: 11 },
+]
 
 export function PriorityIcon({ priority, className }) {
   if (priority === 'URGENT') {
     return (
-      <span
-        aria-hidden
-        className={cn(
-          'inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold leading-none text-white',
-          className,
-        )}
-      >
-        !
-      </span>
+      <svg viewBox="0 0 16 16" className={cn('size-3.5 shrink-0 text-red-500', className)} aria-hidden>
+        <rect x="1" y="1" width="14" height="14" rx="3.5" fill="currentColor" />
+        <path d="M8 4.5 V9" strokeWidth="2" strokeLinecap="round" className="stroke-background" />
+        <circle cx="8" cy="11.6" r="1.1" className="fill-background" />
+      </svg>
     )
   }
-  const tone = TONE[priority]
-  if (!tone) return null
+  const filled = FILLED[priority]
+  if (!filled) return null
   return (
-    <span
-      aria-hidden
-      className={cn('relative inline-flex size-3.5 shrink-0 overflow-hidden rounded-full border-2', tone.ring, className)}
-    >
-      <span className={cn('absolute inset-y-0 left-0 w-1/2', tone.fill)} />
-    </span>
+    <svg viewBox="0 0 16 16" className={cn('size-3.5 shrink-0 text-muted-foreground', className)} aria-hidden>
+      {BARS.map((b, i) => (
+        <rect
+          key={i}
+          x={b.x}
+          y={b.y}
+          width="3.5"
+          height={b.h}
+          rx="1"
+          fill="currentColor"
+          fillOpacity={i < filled ? 1 : 0.3}
+        />
+      ))}
+    </svg>
   )
 }

@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
-import { statusTone } from '@/lib/statusTone'
+import StatusIcon from '@/components/StatusIcon'
+import { statusRing, statusTone } from '@/lib/statusTone'
 import * as deliverable from '@/lib/domain/deliverableStatus'
 import * as client from '@/lib/domain/clientStatus'
 import * as invoice from '@/lib/domain/invoiceStatus'
@@ -24,9 +25,11 @@ const LABEL_FOR = {
 }
 
 /**
- * A status badge, Attio style: tinted, softly rounded, a coloured dot.
- * `entity` picks the vocabulary (default: Deliverable); `audience="client"`
- * uses the client-facing Deliverable labels. `size="sm"` for dense spots.
+ * A status badge, Attio style: tinted in the status's phase colour, softly
+ * rounded, led by its StatusIcon. Values that aren't a status (task priority,
+ * cadence) keep their own colour and a dot. `entity` picks the vocabulary
+ * (default: Deliverable); `audience="client"` uses the client-facing
+ * Deliverable labels. `size="sm"` for dense spots.
  */
 export default function StatusBadge({ status, entity = 'deliverable', audience, size, className }) {
   const label =
@@ -34,8 +37,18 @@ export default function StatusBadge({ status, entity = 'deliverable', audience, 
       ? deliverable.clientStatusLabel(status)
       : (LABEL_FOR[entity] ?? titleCase)(status)
 
+  const tone = statusTone(entity, status)
+  if (!tone.ring) {
+    return (
+      <Badge tone={tone.tone} dot size={size} className={className}>
+        {label}
+      </Badge>
+    )
+  }
+
   return (
-    <Badge tone={statusTone(entity, status).tone} dot size={size} className={className}>
+    <Badge tone={statusRing(entity, status).tone} size={size} className={className}>
+      <StatusIcon entity={entity} status={status} className={size === 'sm' ? 'size-3' : undefined} />
       {label}
     </Badge>
   )

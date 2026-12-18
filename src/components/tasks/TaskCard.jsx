@@ -4,10 +4,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Building2,
-  Circle,
-  CircleDashed,
-  CheckCircle2,
-  Archive,
   Pencil,
   Trash2,
   MoreHorizontal,
@@ -22,6 +18,7 @@ import { useUpdateTaskStatus, useDeleteTask, useTaskDeliverables } from '@/api/t
 import { usePermissions } from '@/api/usePermissions'
 import { getUrgencyStatus } from '@/lib/client-helpers'
 import StatusBadge from '@/components/StatusBadge'
+import StatusIcon from '@/components/StatusIcon'
 
 // Matches the icon treatment used in the campaign's Deliverables table
 // (CampaignDetailPage) — a distinct, PNG-based icon set from the shared
@@ -60,18 +57,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  * reads straight off the two maps above.
  */
 export function StatusChip({ status }) {
-  const cfg = taskStatusCfg(status)
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 align-middle text-xs font-medium',
-        cfg.className,
-      )}
-    >
-      <span className={cn('size-1.5 shrink-0 rounded-full', cfg.dot)} />
-      {cfg.label || 'Unknown'}
-    </span>
-  )
+  return <StatusBadge entity="task" status={status} size="sm" className="align-middle" />
 }
 
 // ─── Deliverable Preview Row ───────────────────────────────────────────────────
@@ -271,22 +257,22 @@ export default function TaskCard({ task, clientMap, campaignMap = {}, memberMap 
                 <DropdownMenuContent align="end" className="w-44">
                   {canToggle && task.status !== 'IN_PROGRESS' && (
                     <DropdownMenuItem onClick={() => setStatus('IN_PROGRESS')}>
-                      <CircleDashed className="size-3.5 mr-2 text-amber-500" /> {taskStatusCfg('IN_PROGRESS').label}
+                      <StatusIcon entity="task" status="IN_PROGRESS" className="mr-2" /> {taskStatusCfg('IN_PROGRESS').label}
                     </DropdownMenuItem>
                   )}
                   {canToggle && task.status !== 'COMPLETED' && (
                     <DropdownMenuItem onClick={() => setStatus('COMPLETED')}>
-                      <CheckCircle2 className="size-3.5 mr-2 text-emerald-500" /> {taskStatusCfg('COMPLETED').label}
+                      <StatusIcon entity="task" status="COMPLETED" className="mr-2" /> {taskStatusCfg('COMPLETED').label}
                     </DropdownMenuItem>
                   )}
                   {canToggle && task.status !== 'TODO' && (
                     <DropdownMenuItem onClick={() => setStatus('TODO')}>
-                      <Circle className="size-3.5 mr-2" /> {taskStatusCfg('TODO').label}
+                      <StatusIcon entity="task" status="TODO" className="mr-2" /> {taskStatusCfg('TODO').label}
                     </DropdownMenuItem>
                   )}
                   {canToggle && task.status !== 'ARCHIVED' && (
                     <DropdownMenuItem onClick={() => setStatus('ARCHIVED')}>
-                      <Archive className="size-3.5 mr-2" /> Archived
+                      <StatusIcon entity="task" status="ARCHIVED" className="mr-2" /> Archived
                     </DropdownMenuItem>
                   )}
                   {canToggle && canEdit && <DropdownMenuSeparator />}

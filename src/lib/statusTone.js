@@ -47,58 +47,82 @@ export function toneClasses(name) {
 
 const t = (tone, icon, extra) => ({ ...TONES[tone], tone, icon, ...extra })
 
+// ── Status rings (StatusIcon, StatusBadge) ─────────────────────────────────
+// Icons colour a status by its phase, not its own hue: six phases instead of a
+// colour per status, so a colour means one thing everywhere. The per-status
+// hues above stay for charts and calendar blocks. `shape` is what StatusIcon
+// draws: a dashed or empty ring, a pie filled to `fill` (where the status sits
+// in its flow), a pause, or a filled check / alert / x / minus.
+export const PHASES = {
+  idle: { label: 'Not started', tone: 'slate', text: 'text-zinc-400 dark:text-zinc-500' },
+  working: { label: 'With us', tone: 'amber', text: 'text-amber-500' },
+  waiting: { label: 'With the client', tone: 'blue', text: 'text-blue-500' },
+  done: { label: 'Approved or done', tone: 'green', text: 'text-green-500' },
+  attention: { label: 'Needs you', tone: 'red', text: 'text-red-500' },
+  closed: { label: 'Closed', tone: 'slate', text: 'text-zinc-400 dark:text-zinc-500' },
+}
+
+const ring = (phase, shape, fill = 0) => ({ ring: { phase, shape, fill } })
+const FALLBACK_RING = { phase: 'idle', shape: 'ring', fill: 0 }
+
+/** How StatusIcon draws a status: { phase, shape, fill, tone, text }. */
+export function statusRing(entity, status) {
+  const r = BY_ENTITY[entity]?.[status]?.ring ?? FALLBACK_RING
+  return { ...r, ...PHASES[r.phase] }
+}
+
 const BY_ENTITY = {
   deliverable: {
-    DRAFT: t('blue', Pencil),
-    SUBMITTED: t('amber', Send),
-    CHANGES_REQUESTED: t('rose', MessageSquareWarning, { pulse: true }),
-    READY: t('violet', ShieldCheck),
-    PENDING_APPROVAL: t('orange', Clock),
-    APPROVED: t('green', CheckCircle2),
-    NEEDS_REVISION: t('pink', CircleDashed, { pulse: true }),
-    SCHEDULED: t('purple', CalendarClock),
-    DELIVERED: t('teal', PackageCheck),
-    PARTIALLY_PUBLISHED: t('lime', UploadCloud),
-    PUBLISHED: t('emerald', UploadCloud),
-    ARCHIVED: t('slate', Archive),
+    DRAFT: t('blue', Pencil, ring('idle', 'dashed')),
+    SUBMITTED: t('amber', Send, ring('working', 'pie', 0.25)),
+    CHANGES_REQUESTED: t('rose', MessageSquareWarning, { pulse: true, ...ring('attention', 'alert') }),
+    READY: t('violet', ShieldCheck, ring('working', 'pie', 0.5)),
+    PENDING_APPROVAL: t('orange', Clock, ring('waiting', 'pie', 0.75)),
+    APPROVED: t('green', CheckCircle2, ring('done', 'pie', 0.875)),
+    NEEDS_REVISION: t('pink', CircleDashed, { pulse: true, ...ring('attention', 'alert') }),
+    SCHEDULED: t('purple', CalendarClock, ring('done', 'pie', 0.875)),
+    DELIVERED: t('teal', PackageCheck, ring('done', 'check')),
+    PARTIALLY_PUBLISHED: t('lime', UploadCloud, ring('done', 'pie', 1)),
+    PUBLISHED: t('emerald', UploadCloud, ring('done', 'check')),
+    ARCHIVED: t('slate', Archive, ring('closed', 'minus')),
   },
   client: {
-    ACTIVE: t('green', PlayCircle),
-    PAUSED: t('amber', PauseCircle),
-    ARCHIVED: t('slate', Archive),
+    ACTIVE: t('green', PlayCircle, ring('done', 'pie', 1)),
+    PAUSED: t('amber', PauseCircle, ring('working', 'pause')),
+    ARCHIVED: t('slate', Archive, ring('closed', 'minus')),
   },
   invoice: {
-    DRAFT: t('blue'),
-    SENT: t('sky', UploadCloud),
-    PAID: t('emerald'),
-    OVERDUE: t('rose'),
-    VOID: t('slate'),
+    DRAFT: t('blue', undefined, ring('idle', 'dashed')),
+    SENT: t('sky', UploadCloud, ring('waiting', 'pie', 0.5)),
+    PAID: t('emerald', undefined, ring('done', 'check')),
+    OVERDUE: t('rose', undefined, ring('attention', 'alert')),
+    VOID: t('slate', undefined, ring('closed', 'x')),
   },
   transaction: {
-    PAID: t('emerald'),
-    PENDING: t('amber'),
-    OVERDUE: t('rose'),
+    PAID: t('emerald', undefined, ring('done', 'check')),
+    PENDING: t('amber', undefined, ring('waiting', 'pie', 0.5)),
+    OVERDUE: t('rose', undefined, ring('attention', 'alert')),
   },
   proposal: {
-    DRAFT: t('slate'),
-    SENT: t('blue'),
-    VIEWED: t('violet'),
-    ACCEPTED: t('green'),
-    DECLINED: t('red'),
-    CHANGES_REQUESTED: t('orange'),
-    EXPIRED: t('amber'),
-    ARCHIVED: t('slate'),
+    DRAFT: t('slate', undefined, ring('idle', 'dashed')),
+    SENT: t('blue', undefined, ring('waiting', 'pie', 0.5)),
+    VIEWED: t('violet', undefined, ring('waiting', 'pie', 0.75)),
+    ACCEPTED: t('green', undefined, ring('done', 'check')),
+    DECLINED: t('red', undefined, ring('closed', 'x')),
+    CHANGES_REQUESTED: t('orange', undefined, ring('attention', 'alert')),
+    EXPIRED: t('amber', undefined, ring('attention', 'alert')),
+    ARCHIVED: t('slate', undefined, ring('closed', 'minus')),
   },
   campaign: {
-    ACTIVE: t('emerald'),
-    COMPLETED: t('blue'),
-    ARCHIVED: t('slate'),
+    ACTIVE: t('emerald', undefined, ring('working', 'pie', 0.5)),
+    COMPLETED: t('blue', undefined, ring('done', 'check')),
+    ARCHIVED: t('slate', undefined, ring('closed', 'minus')),
   },
   task: {
-    TODO: t('blue'),
-    IN_PROGRESS: t('amber'),
-    COMPLETED: t('emerald'),
-    ARCHIVED: t('slate'),
+    TODO: t('blue', undefined, ring('idle', 'ring')),
+    IN_PROGRESS: t('amber', undefined, ring('working', 'pie', 0.5)),
+    COMPLETED: t('emerald', undefined, ring('done', 'check')),
+    ARCHIVED: t('slate', undefined, ring('closed', 'minus')),
   },
   taskPriority: {
     LOW: t('emerald'),

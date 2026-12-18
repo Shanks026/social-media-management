@@ -83,4 +83,4 @@ Use `lucide-react` exclusively:
 import { Plus, Trash2, Pencil } from 'lucide-react'
 ```
 
-Do not mix in other icon libraries.
+Do not mix in other icon libraries. The one custom icon is the progress pie inside `StatusIcon` (`src/components/StatusIcon.jsx`), drawn on Lucide's 24-unit grid with its stroke, because Lucide has no partly filled ring. A filled Lucide icon fills its circle and draws the mark in the page colour (`fill="currentColor"` with `[&>:not(circle)]:stroke-background`).
